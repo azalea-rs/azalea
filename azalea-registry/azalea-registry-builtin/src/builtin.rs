@@ -158,6 +158,7 @@ enum BlockPredicateKind => "minecraft:block_predicate_type" {
     Unobstructed => "unobstructed",
     HeightRange => "height_range",
     VolumeMatch => "volume_match",
+    BelowHeightmap => "below_heightmap",
 }
 }
 
@@ -1130,21 +1131,6 @@ enum RecipeKind => "minecraft:recipe_type" {
     Stonecutting => "stonecutting",
     Smithing => "smithing",
     Brewing => "brewing",
-}
-}
-
-registry! {
-enum RuleTest => "minecraft:rule_test" {
-    AllOf => "all_of",
-    AlwaysTrue => "always_true",
-    AnyOf => "any_of",
-    BlockMatch => "block_match",
-    BlockstateMatch => "blockstate_match",
-    Not => "not",
-    TagMatch => "tag_match",
-    HeightMatch => "height_match",
-    RandomBlockMatch => "random_block_match",
-    RandomBlockstateMatch => "random_blockstate_match",
 }
 }
 
@@ -3081,6 +3067,7 @@ enum SoundEvent => "minecraft:sound_event" {
     EntityZombieNautilusEat => "entity.zombie_nautilus.eat",
     EntityZombieNautilusHurt => "entity.zombie_nautilus.hurt",
     EntityZombieNautilusHurtLand => "entity.zombie_nautilus.hurt_land",
+    EntityZombieNautilusRiding => "entity.zombie_nautilus.riding",
     EntityZombieNautilusSwim => "entity.zombie_nautilus.swim",
     EntityZombifiedPiglinAmbient => "entity.zombified_piglin.ambient",
     EntityZombifiedPiglinAngry => "entity.zombified_piglin.angry",
@@ -5569,6 +5556,7 @@ enum EnvironmentAttribute => "minecraft:environment_attribute" {
     VisualStarAngle => "visual/star_angle",
     VisualMoonPhase => "visual/moon_phase",
     VisualStarBrightness => "visual/star_brightness",
+    VisualHasSkyOccluder => "visual/has_sky_occluder",
     VisualBlockLightTint => "visual/block_light_tint",
     VisualSkyLightColor => "visual/sky_light_color",
     VisualSkyLightFactor => "visual/sky_light_factor",
@@ -7558,5 +7546,20 @@ enum ContextKeySet => "minecraft:context_key_set" {
     EnchantedLocation => "enchanted_location",
     EnchantedEntity => "enchanted_entity",
     HitBlock => "hit_block",
+}
+}
+
+registry! {
+enum RuleTestKind => "minecraft:rule_test_type" {
+    AllOf => "all_of",
+    AlwaysTrue => "always_true",
+    AnyOf => "any_of",
+    BlockMatch => "block_match",
+    BlockstateMatch => "blockstate_match",
+    HeightMatch => "height_match",
+    Not => "not",
+    RandomBlockMatch => "random_block_match",
+    RandomBlockstateMatch => "random_blockstate_match",
+    TagMatch => "tag_match",
 }
 }
