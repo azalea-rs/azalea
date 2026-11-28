@@ -74,6 +74,7 @@ pub static BURN_IN_DAYLIGHT: LazyLock<RegistryTag<EntityKind>> = LazyLock::new(|
     RegistryTag::new(vec![
         EntityKind::Bogged,
         EntityKind::Drowned,
+        EntityKind::Frostbite,
         EntityKind::Phantom,
         EntityKind::Skeleton,
         EntityKind::Stray,
@@ -95,6 +96,7 @@ pub static CAN_BREATHE_UNDER_WATER: LazyLock<RegistryTag<EntityKind>> = LazyLock
         EntityKind::Drowned,
         EntityKind::ElderGuardian,
         EntityKind::Frog,
+        EntityKind::Frostbite,
         EntityKind::GlowSquid,
         EntityKind::Guardian,
         EntityKind::Husk,
@@ -261,6 +263,7 @@ pub static FREEZE_HURTS_EXTRA_TYPES: LazyLock<RegistryTag<EntityKind>> = LazyLoc
 });
 pub static FREEZE_IMMUNE_ENTITY_TYPES: LazyLock<RegistryTag<EntityKind>> = LazyLock::new(|| {
     RegistryTag::new(vec![
+        EntityKind::Frostbite,
         EntityKind::PolarBear,
         EntityKind::SnowGolem,
         EntityKind::Stray,
@@ -274,6 +277,7 @@ pub static IGNORES_POISON_AND_REGEN: LazyLock<RegistryTag<EntityKind>> = LazyLoc
         EntityKind::Bogged,
         EntityKind::CamelHusk,
         EntityKind::Drowned,
+        EntityKind::Frostbite,
         EntityKind::Husk,
         EntityKind::Parched,
         EntityKind::Phantom,
@@ -318,6 +322,7 @@ pub static IMPACT_PROJECTILES: LazyLock<RegistryTag<EntityKind>> = LazyLock::new
         EntityKind::Egg,
         EntityKind::Fireball,
         EntityKind::FireworkRocket,
+        EntityKind::IceBall,
         EntityKind::SmallFireball,
         EntityKind::Snowball,
         EntityKind::SpectralArrow,
@@ -331,6 +336,7 @@ pub static INVERTED_HEALING_AND_HARM: LazyLock<RegistryTag<EntityKind>> = LazyLo
         EntityKind::Bogged,
         EntityKind::CamelHusk,
         EntityKind::Drowned,
+        EntityKind::Frostbite,
         EntityKind::Husk,
         EntityKind::Parched,
         EntityKind::Phantom,
@@ -354,6 +360,7 @@ pub static NO_ANGER_FROM_WIND_CHARGE: LazyLock<RegistryTag<EntityKind>> = LazyLo
         EntityKind::Bogged,
         EntityKind::Breeze,
         EntityKind::CaveSpider,
+        EntityKind::Frostbite,
         EntityKind::Husk,
         EntityKind::Skeleton,
         EntityKind::Slime,
@@ -393,6 +400,7 @@ pub static POWDER_SNOW_WALKABLE_MOBS: LazyLock<RegistryTag<EntityKind>> = LazyLo
     RegistryTag::new(vec![
         EntityKind::Endermite,
         EntityKind::Fox,
+        EntityKind::Frostbite,
         EntityKind::Rabbit,
         EntityKind::Silverfish,
     ])
@@ -447,6 +455,7 @@ pub static SENSITIVE_TO_SMITE: LazyLock<RegistryTag<EntityKind>> = LazyLock::new
         EntityKind::Bogged,
         EntityKind::CamelHusk,
         EntityKind::Drowned,
+        EntityKind::Frostbite,
         EntityKind::Husk,
         EntityKind::Parched,
         EntityKind::Phantom,
@@ -478,6 +487,7 @@ pub static UNDEAD: LazyLock<RegistryTag<EntityKind>> = LazyLock::new(|| {
         EntityKind::Bogged,
         EntityKind::CamelHusk,
         EntityKind::Drowned,
+        EntityKind::Frostbite,
         EntityKind::Husk,
         EntityKind::Parched,
         EntityKind::Phantom,
@@ -499,6 +509,7 @@ pub static WITHER_FRIENDS: LazyLock<RegistryTag<EntityKind>> = LazyLock::new(|| 
         EntityKind::Bogged,
         EntityKind::CamelHusk,
         EntityKind::Drowned,
+        EntityKind::Frostbite,
         EntityKind::Husk,
         EntityKind::Parched,
         EntityKind::Phantom,
@@ -519,6 +530,7 @@ pub static ZOMBIES: LazyLock<RegistryTag<EntityKind>> = LazyLock::new(|| {
     RegistryTag::new(vec![
         EntityKind::CamelHusk,
         EntityKind::Drowned,
+        EntityKind::Frostbite,
         EntityKind::Husk,
         EntityKind::Zoglin,
         EntityKind::Zombie,

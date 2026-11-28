@@ -145,6 +145,7 @@
 //!           - [Zoglin]
 //!           - [Zombie]
 //!             - [Drowned]
+//!             - [Frostbite]
 //!             - [Husk]
 //!             - [ZombieVillager]
 //!             - [ZombifiedPiglin]
@@ -163,6 +164,7 @@
 //!     - [Egg]
 //!     - [EnderPearl]
 //!     - [ExperienceBottle]
+//!     - [IceBall]
 //!     - [LingeringPotion]
 //!     - [Snowball]
 //!     - [SplashPotion]
@@ -440,6 +442,7 @@ pub struct TicksFrozen(pub i32);
 ///         - [Zoglin]
 ///         - [Zombie]
 ///           - [Drowned]
+///           - [Frostbite]
 ///           - [Husk]
 ///           - [ZombieVillager]
 ///           - [ZombifiedPiglin]
@@ -458,6 +461,7 @@ pub struct TicksFrozen(pub i32);
 ///   - [Egg]
 ///   - [EnderPearl]
 ///   - [ExperienceBottle]
+///   - [IceBall]
 ///   - [LingeringPotion]
 ///   - [Snowball]
 ///   - [SplashPotion]
@@ -3282,6 +3286,7 @@ pub struct SleepingPos(pub Option<BlockPos>);
 ///       - [Zoglin]
 ///       - [Zombie]
 ///         - [Drowned]
+///         - [Frostbite]
 ///         - [Husk]
 ///         - [ZombieVillager]
 ///         - [ZombifiedPiglin]
@@ -3950,6 +3955,7 @@ pub struct Aggressive(pub bool);
 ///     - [Zoglin]
 ///     - [Zombie]
 ///       - [Drowned]
+///       - [Frostbite]
 ///       - [Husk]
 ///       - [ZombieVillager]
 ///       - [ZombifiedPiglin]
@@ -4373,6 +4379,7 @@ impl Default for PhantomMetadataBundle {
 ///   - [Zoglin]
 ///   - [Zombie]
 ///     - [Drowned]
+///     - [Frostbite]
 ///     - [Husk]
 ///     - [ZombieVillager]
 ///     - [ZombifiedPiglin]
@@ -9214,6 +9221,7 @@ impl Default for TropicalFishMetadataBundle {
 /// - [Zoglin]
 /// - [Zombie]
 ///   - [Drowned]
+///   - [Frostbite]
 ///   - [Husk]
 ///   - [ZombieVillager]
 ///   - [ZombifiedPiglin]
@@ -10685,6 +10693,9 @@ pub struct SpecialType(pub i32);
 /// A metadata field for [Zombie].
 #[derive(Component, Deref, DerefMut, Clone, PartialEq)]
 pub struct DrownedConversion(pub bool);
+/// A metadata field for [Zombie].
+#[derive(Component, Deref, DerefMut, Clone, PartialEq)]
+pub struct FrostbiteConversion(pub bool);
 /// The marker component for entities of type `minecraft:zombie`.
 ///
 /// # Metadata
@@ -10695,6 +10706,7 @@ pub struct DrownedConversion(pub bool);
 /// - [ZombieBaby]
 /// - [SpecialType]
 /// - [DrownedConversion]
+/// - [FrostbiteConversion]
 ///
 /// # Parents
 ///
@@ -10710,6 +10722,7 @@ pub struct DrownedConversion(pub bool);
 /// # Children
 ///
 /// - [Drowned]
+/// - [Frostbite]
 /// - [Husk]
 /// - [ZombieVillager]
 /// - [ZombifiedPiglin]
@@ -10743,6 +10756,13 @@ impl Zombie {
                         .map_err(|v| e(v, d.index, "DrownedConversion"))?,
                 ));
             }
+            19 => {
+                entity.insert(FrostbiteConversion(
+                    d.value
+                        .into_boolean()
+                        .map_err(|v| e(v, d.index, "FrostbiteConversion"))?,
+                ));
+            }
             _ => {}
         }
         Ok(())
@@ -10759,6 +10779,7 @@ pub struct ZombieMetadataBundle {
     zombie_baby: ZombieBaby,
     special_type: SpecialType,
     drowned_conversion: DrownedConversion,
+    frostbite_conversion: FrostbiteConversion,
 }
 impl Default for ZombieMetadataBundle {
     fn default() -> Self {
@@ -10768,6 +10789,7 @@ impl Default for ZombieMetadataBundle {
             zombie_baby: ZombieBaby(false),
             special_type: SpecialType(0),
             drowned_conversion: DrownedConversion(false),
+            frostbite_conversion: FrostbiteConversion(false),
         }
     }
 }
@@ -10802,7 +10824,7 @@ impl Drowned {
         d: EntityDataItem,
     ) -> Result<(), UpdateMetadataError> {
         match d.index {
-            0..=18 => Zombie::apply_metadata(entity, d)?,
+            0..=19 => Zombie::apply_metadata(entity, d)?,
             _ => {}
         }
         Ok(())
@@ -10821,6 +10843,60 @@ impl Default for DrownedMetadataBundle {
     fn default() -> Self {
         Self {
             _marker: Drowned,
+            parent: Default::default(),
+        }
+    }
+}
+
+/// The marker component for entities of type `minecraft:frostbite`.
+///
+/// # Metadata
+///
+/// This entity type does not add any additional metadata. It will still have
+/// metadata from parent types.
+///
+/// # Parents
+///
+/// Entities with `Frostbite` will also have the following marker components and
+/// their metadata fields:
+///
+/// - [Zombie]
+/// - [AbstractMonster]
+/// - [AbstractCreature]
+/// - [AbstractInsentient]
+/// - [AbstractLiving]
+/// - [AbstractEntity]
+///
+/// # Children
+///
+/// This entity type has no children types.
+#[derive(Component)]
+pub struct Frostbite;
+impl Frostbite {
+    fn apply_metadata(
+        entity: &mut bevy_ecs::system::EntityCommands,
+        d: EntityDataItem,
+    ) -> Result<(), UpdateMetadataError> {
+        match d.index {
+            0..=19 => Zombie::apply_metadata(entity, d)?,
+            _ => {}
+        }
+        Ok(())
+    }
+}
+
+/// The metadata bundle for [Frostbite].
+///
+/// This type should generally not be used directly.
+#[derive(Bundle)]
+pub struct FrostbiteMetadataBundle {
+    _marker: Frostbite,
+    parent: ZombieMetadataBundle,
+}
+impl Default for FrostbiteMetadataBundle {
+    fn default() -> Self {
+        Self {
+            _marker: Frostbite,
             parent: Default::default(),
         }
     }
@@ -10856,7 +10932,7 @@ impl Husk {
         d: EntityDataItem,
     ) -> Result<(), UpdateMetadataError> {
         match d.index {
-            0..=18 => Zombie::apply_metadata(entity, d)?,
+            0..=19 => Zombie::apply_metadata(entity, d)?,
             _ => {}
         }
         Ok(())
@@ -10924,22 +11000,22 @@ impl ZombieVillager {
         d: EntityDataItem,
     ) -> Result<(), UpdateMetadataError> {
         match d.index {
-            0..=18 => Zombie::apply_metadata(entity, d)?,
-            19 => {
+            0..=19 => Zombie::apply_metadata(entity, d)?,
+            20 => {
                 entity.insert(Converting(
                     d.value
                         .into_boolean()
                         .map_err(|v| e(v, d.index, "Converting"))?,
                 ));
             }
-            20 => {
+            21 => {
                 entity.insert(ZombieVillagerVillagerData(
                     d.value
                         .into_villager_data()
                         .map_err(|v| e(v, d.index, "ZombieVillagerVillagerData"))?,
                 ));
             }
-            21 => {
+            22 => {
                 entity.insert(ZombieVillagerVillagerDataFinalized(
                     d.value
                         .into_boolean()
@@ -11009,7 +11085,7 @@ impl ZombifiedPiglin {
         d: EntityDataItem,
     ) -> Result<(), UpdateMetadataError> {
         match d.index {
-            0..=18 => Zombie::apply_metadata(entity, d)?,
+            0..=19 => Zombie::apply_metadata(entity, d)?,
             _ => {}
         }
         Ok(())
@@ -11774,6 +11850,7 @@ pub struct AbstractThrownItemProjectileItemStack(pub ItemStack);
 /// - [Egg]
 /// - [EnderPearl]
 /// - [ExperienceBottle]
+/// - [IceBall]
 /// - [LingeringPotion]
 /// - [Snowball]
 /// - [SplashPotion]
@@ -11965,6 +12042,56 @@ impl Default for ExperienceBottleMetadataBundle {
     fn default() -> Self {
         Self {
             _marker: ExperienceBottle,
+            parent: Default::default(),
+        }
+    }
+}
+
+/// The marker component for entities of type `minecraft:ice_ball`.
+///
+/// # Metadata
+///
+/// This entity type does not add any additional metadata. It will still have
+/// metadata from parent types.
+///
+/// # Parents
+///
+/// Entities with `IceBall` will also have the following marker components and
+/// their metadata fields:
+///
+/// - [AbstractThrownItemProjectile]
+/// - [AbstractEntity]
+///
+/// # Children
+///
+/// This entity type has no children types.
+#[derive(Component)]
+pub struct IceBall;
+impl IceBall {
+    fn apply_metadata(
+        entity: &mut bevy_ecs::system::EntityCommands,
+        d: EntityDataItem,
+    ) -> Result<(), UpdateMetadataError> {
+        match d.index {
+            0..=8 => AbstractThrownItemProjectile::apply_metadata(entity, d)?,
+            _ => {}
+        }
+        Ok(())
+    }
+}
+
+/// The metadata bundle for [IceBall].
+///
+/// This type should generally not be used directly.
+#[derive(Bundle)]
+pub struct IceBallMetadataBundle {
+    _marker: IceBall,
+    parent: AbstractThrownItemProjectileMetadataBundle,
+}
+impl Default for IceBallMetadataBundle {
+    fn default() -> Self {
+        Self {
+            _marker: IceBall,
             parent: Default::default(),
         }
     }
@@ -14245,6 +14372,11 @@ pub fn apply_metadata(
                 Frog::apply_metadata(entity, d)?;
             }
         }
+        EntityKind::Frostbite => {
+            for d in items {
+                Frostbite::apply_metadata(entity, d)?;
+            }
+        }
         EntityKind::FurnaceMinecart => {
             for d in items {
                 FurnaceMinecart::apply_metadata(entity, d)?;
@@ -14303,6 +14435,11 @@ pub fn apply_metadata(
         EntityKind::Husk => {
             for d in items {
                 Husk::apply_metadata(entity, d)?;
+            }
+        }
+        EntityKind::IceBall => {
+            for d in items {
+                IceBall::apply_metadata(entity, d)?;
             }
         }
         EntityKind::Illusioner => {
@@ -14940,6 +15077,9 @@ pub fn apply_default_metadata(entity: &mut bevy_ecs::system::EntityCommands, kin
         EntityKind::Frog => {
             entity.insert(FrogMetadataBundle::default());
         }
+        EntityKind::Frostbite => {
+            entity.insert(FrostbiteMetadataBundle::default());
+        }
         EntityKind::FurnaceMinecart => {
             entity.insert(FurnaceMinecartMetadataBundle::default());
         }
@@ -14975,6 +15115,9 @@ pub fn apply_default_metadata(entity: &mut bevy_ecs::system::EntityCommands, kin
         }
         EntityKind::Husk => {
             entity.insert(HuskMetadataBundle::default());
+        }
+        EntityKind::IceBall => {
+            entity.insert(IceBallMetadataBundle::default());
         }
         EntityKind::Illusioner => {
             entity.insert(IllusionerMetadataBundle::default());

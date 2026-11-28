@@ -1391,6 +1391,7 @@ pub static BLOCKS_DOLPHIN_JUMP: LazyLock<RegistryTag<BlockKind>> = LazyLock::new
         BlockKind::WaxedWeatheredLightningRod,
         BlockKind::WaxedOxidizedLightningRod,
         BlockKind::DripstoneBlock,
+        BlockKind::Icicle,
         BlockKind::PointedDripstone,
         BlockKind::SulfurSpike,
         BlockKind::MossBlock,
@@ -2447,6 +2448,7 @@ pub static BLOCKS_FLUID_FLOW: LazyLock<RegistryTag<BlockKind>> = LazyLock::new(|
         BlockKind::WaxedWeatheredLightningRod,
         BlockKind::WaxedOxidizedLightningRod,
         BlockKind::DripstoneBlock,
+        BlockKind::Icicle,
         BlockKind::PointedDripstone,
         BlockKind::SulfurSpike,
         BlockKind::MossBlock,
@@ -3451,6 +3453,7 @@ pub static BLOCKS_LAVA_FIRE_SPREAD: LazyLock<RegistryTag<BlockKind>> = LazyLock:
         BlockKind::WaxedWeatheredLightningRod,
         BlockKind::WaxedOxidizedLightningRod,
         BlockKind::DripstoneBlock,
+        BlockKind::Icicle,
         BlockKind::PointedDripstone,
         BlockKind::SulfurSpike,
         BlockKind::MossBlock,
@@ -4455,6 +4458,7 @@ pub static BLOCKS_MOTION: LazyLock<RegistryTag<BlockKind>> = LazyLock::new(|| {
         BlockKind::WaxedWeatheredLightningRod,
         BlockKind::WaxedOxidizedLightningRod,
         BlockKind::DripstoneBlock,
+        BlockKind::Icicle,
         BlockKind::PointedDripstone,
         BlockKind::SulfurSpike,
         BlockKind::MossBlock,
@@ -5459,6 +5463,7 @@ pub static BLOCKS_MOTION_IN_HEIGHTMAP: LazyLock<RegistryTag<BlockKind>> = LazyLo
         BlockKind::WaxedWeatheredLightningRod,
         BlockKind::WaxedOxidizedLightningRod,
         BlockKind::DripstoneBlock,
+        BlockKind::Icicle,
         BlockKind::PointedDripstone,
         BlockKind::SulfurSpike,
         BlockKind::MossBlock,
@@ -6450,6 +6455,7 @@ pub static BLOCKS_MOTION_IN_HEIGHTMAP_NO_LEAVES: LazyLock<RegistryTag<BlockKind>
             BlockKind::WaxedWeatheredLightningRod,
             BlockKind::WaxedOxidizedLightningRod,
             BlockKind::DripstoneBlock,
+            BlockKind::Icicle,
             BlockKind::PointedDripstone,
             BlockKind::SulfurSpike,
             BlockKind::MossBlock,
@@ -7440,6 +7446,7 @@ pub static BLOCKS_MOTION_NO_LEAVES: LazyLock<RegistryTag<BlockKind>> = LazyLock:
         BlockKind::WaxedWeatheredLightningRod,
         BlockKind::WaxedOxidizedLightningRod,
         BlockKind::DripstoneBlock,
+        BlockKind::Icicle,
         BlockKind::PointedDripstone,
         BlockKind::SulfurSpike,
         BlockKind::MossBlock,
@@ -7618,13 +7625,8 @@ pub static CANNOT_SUPPORT_KELP: LazyLock<RegistryTag<BlockKind>> =
     LazyLock::new(|| RegistryTag::new(vec![BlockKind::MagmaBlock]));
 pub static CANNOT_SUPPORT_SEAGRASS: LazyLock<RegistryTag<BlockKind>> =
     LazyLock::new(|| RegistryTag::new(vec![BlockKind::MagmaBlock]));
-pub static CANNOT_SUPPORT_SNOW_LAYER: LazyLock<RegistryTag<BlockKind>> = LazyLock::new(|| {
-    RegistryTag::new(vec![
-        BlockKind::Ice,
-        BlockKind::Barrier,
-        BlockKind::PackedIce,
-    ])
-});
+pub static CANNOT_SUPPORT_SNOW_LAYER: LazyLock<RegistryTag<BlockKind>> =
+    LazyLock::new(|| RegistryTag::new(vec![BlockKind::Ice, BlockKind::Barrier]));
 pub static CAT_DOES_NOT_TELEPORT_TO: LazyLock<RegistryTag<BlockKind>> = LazyLock::new(|| {
     RegistryTag::new(vec![
         BlockKind::WitherRose,
@@ -8657,6 +8659,7 @@ pub static CAUSES_SUFFOCATION: LazyLock<RegistryTag<BlockKind>> = LazyLock::new(
         BlockKind::WaxedWeatheredLightningRod,
         BlockKind::WaxedOxidizedLightningRod,
         BlockKind::DripstoneBlock,
+        BlockKind::Icicle,
         BlockKind::PointedDripstone,
         BlockKind::SulfurSpike,
         BlockKind::MossBlock,
@@ -10291,6 +10294,7 @@ pub static ENTITIES_CAN_TELEPORT_TO: LazyLock<RegistryTag<BlockKind>> = LazyLock
         BlockKind::WaxedWeatheredLightningRod,
         BlockKind::WaxedOxidizedLightningRod,
         BlockKind::DripstoneBlock,
+        BlockKind::Icicle,
         BlockKind::PointedDripstone,
         BlockKind::SulfurSpike,
         BlockKind::MossBlock,
@@ -10617,6 +10621,7 @@ pub static HAPPY_GHAST_AVOIDS: LazyLock<RegistryTag<BlockKind>> = LazyLock::new(
         BlockKind::Cactus,
         BlockKind::MagmaBlock,
         BlockKind::SweetBerryBush,
+        BlockKind::Icicle,
         BlockKind::PointedDripstone,
         BlockKind::SulfurSpike,
     ])
@@ -10676,6 +10681,8 @@ pub static ICE: LazyLock<RegistryTag<BlockKind>> = LazyLock::new(|| {
         BlockKind::BlueIce,
     ])
 });
+pub static ICE_CAVE_ORE_REPLACEABLES: LazyLock<RegistryTag<BlockKind>> =
+    LazyLock::new(|| RegistryTag::new(vec![BlockKind::PackedIce, BlockKind::Calcite]));
 pub static ICE_MELTS_WHEN_DESTROYED_ABOVE: LazyLock<RegistryTag<BlockKind>> = LazyLock::new(|| {
     RegistryTag::new(vec![
         BlockKind::Stone,
@@ -11639,6 +11646,7 @@ pub static ICE_MELTS_WHEN_DESTROYED_ABOVE: LazyLock<RegistryTag<BlockKind>> = La
         BlockKind::WaxedWeatheredLightningRod,
         BlockKind::WaxedOxidizedLightningRod,
         BlockKind::DripstoneBlock,
+        BlockKind::Icicle,
         BlockKind::PointedDripstone,
         BlockKind::SulfurSpike,
         BlockKind::MossBlock,
@@ -12049,6 +12057,14 @@ pub static LANTERNS: LazyLock<RegistryTag<BlockKind>> = LazyLock::new(|| {
 });
 pub static LAPIS_ORES: LazyLock<RegistryTag<BlockKind>> =
     LazyLock::new(|| RegistryTag::new(vec![BlockKind::LapisOre, BlockKind::DeepslateLapisOre]));
+pub static LARGE_ICICLE_REPLACEABLE: LazyLock<RegistryTag<BlockKind>> = LazyLock::new(|| {
+    RegistryTag::new(vec![
+        BlockKind::Stone,
+        BlockKind::PackedIce,
+        BlockKind::Calcite,
+        BlockKind::Deepslate,
+    ])
+});
 pub static LAVA_POOL_STONE_CANNOT_REPLACE: LazyLock<RegistryTag<BlockKind>> = LazyLock::new(|| {
     RegistryTag::new(vec![
         BlockKind::PaleOakWood,
@@ -12334,6 +12350,8 @@ pub static MANGROVE_ROOTS_CAN_GROW_THROUGH: LazyLock<RegistryTag<BlockKind>> =
             BlockKind::Mud,
         ])
     });
+pub static MELTS_ICICLE_ABOVE: LazyLock<RegistryTag<BlockKind>> =
+    LazyLock::new(|| RegistryTag::new(vec![BlockKind::MagmaBlock]));
 pub static MINEABLE_AXE: LazyLock<RegistryTag<BlockKind>> = LazyLock::new(|| {
     RegistryTag::new(vec![
         BlockKind::OakPlanks,
@@ -13049,6 +13067,7 @@ pub static MINEABLE_PICKAXE: LazyLock<RegistryTag<BlockKind>> = LazyLock::new(||
         BlockKind::CrackedNetherBricks,
         BlockKind::QuartzBricks,
         BlockKind::AmethystBlock,
+        BlockKind::IceCrystal,
         BlockKind::BuddingAmethyst,
         BlockKind::AmethystCluster,
         BlockKind::LargeAmethystBud,
@@ -13204,6 +13223,7 @@ pub static MINEABLE_PICKAXE: LazyLock<RegistryTag<BlockKind>> = LazyLock::new(||
         BlockKind::WaxedWeatheredLightningRod,
         BlockKind::WaxedOxidizedLightningRod,
         BlockKind::DripstoneBlock,
+        BlockKind::Icicle,
         BlockKind::PointedDripstone,
         BlockKind::SulfurSpike,
         BlockKind::Deepslate,
@@ -13601,6 +13621,79 @@ pub static PARROTS_SPAWNABLE_ON: LazyLock<RegistryTag<BlockKind>> = LazyLock::ne
         BlockKind::StrippedCrimsonHyphae,
     ])
 });
+pub static PATHFINDING_AVOID_IN_AIR: LazyLock<RegistryTag<BlockKind>> =
+    LazyLock::new(|| RegistryTag::new(vec![BlockKind::Cocoa]));
+pub static PATHFINDING_DAMAGE_CAUTIOUS: LazyLock<RegistryTag<BlockKind>> = LazyLock::new(|| {
+    RegistryTag::new(vec![
+        BlockKind::WitherRose,
+        BlockKind::Icicle,
+        BlockKind::PointedDripstone,
+        BlockKind::SulfurSpike,
+    ])
+});
+pub static PATHFINDING_DAMAGING: LazyLock<RegistryTag<BlockKind>> =
+    LazyLock::new(|| RegistryTag::new(vec![BlockKind::Cactus, BlockKind::SweetBerryBush]));
+pub static PATHFINDING_DROP_DOWN: LazyLock<RegistryTag<BlockKind>> = LazyLock::new(|| {
+    RegistryTag::new(vec![
+        BlockKind::OakTrapdoor,
+        BlockKind::SpruceTrapdoor,
+        BlockKind::BirchTrapdoor,
+        BlockKind::JungleTrapdoor,
+        BlockKind::AcaciaTrapdoor,
+        BlockKind::CherryTrapdoor,
+        BlockKind::DarkOakTrapdoor,
+        BlockKind::PaleOakTrapdoor,
+        BlockKind::MangroveTrapdoor,
+        BlockKind::PoplarTrapdoor,
+        BlockKind::BambooTrapdoor,
+        BlockKind::LilyPad,
+        BlockKind::IronTrapdoor,
+        BlockKind::CrimsonTrapdoor,
+        BlockKind::WarpedTrapdoor,
+        BlockKind::CopperTrapdoor,
+        BlockKind::ExposedCopperTrapdoor,
+        BlockKind::WeatheredCopperTrapdoor,
+        BlockKind::OxidizedCopperTrapdoor,
+        BlockKind::WaxedCopperTrapdoor,
+        BlockKind::WaxedExposedCopperTrapdoor,
+        BlockKind::WaxedWeatheredCopperTrapdoor,
+        BlockKind::WaxedOxidizedCopperTrapdoor,
+        BlockKind::BigDripleaf,
+    ])
+});
+pub static PATHFINDING_LEAVES: LazyLock<RegistryTag<BlockKind>> = LazyLock::new(|| {
+    RegistryTag::new(vec![
+        BlockKind::OakLeaves,
+        BlockKind::SpruceLeaves,
+        BlockKind::BirchLeaves,
+        BlockKind::JungleLeaves,
+        BlockKind::AcaciaLeaves,
+        BlockKind::CherryLeaves,
+        BlockKind::DarkOakLeaves,
+        BlockKind::PaleOakLeaves,
+        BlockKind::MangroveLeaves,
+        BlockKind::RedPoplarLeaves,
+        BlockKind::OrangePoplarLeaves,
+        BlockKind::YellowPoplarLeaves,
+        BlockKind::AzaleaLeaves,
+        BlockKind::FloweringAzaleaLeaves,
+    ])
+});
+pub static PATHFINDING_OPEN: LazyLock<RegistryTag<BlockKind>> = LazyLock::new(|| {
+    RegistryTag::new(vec![BlockKind::Air, BlockKind::VoidAir, BlockKind::CaveAir])
+});
+pub static PATHFINDING_POWDER_SNOW: LazyLock<RegistryTag<BlockKind>> =
+    LazyLock::new(|| RegistryTag::new(vec![BlockKind::PowderSnow]));
+pub static PATHFINDING_RAILS: LazyLock<RegistryTag<BlockKind>> = LazyLock::new(|| {
+    RegistryTag::new(vec![
+        BlockKind::PoweredRail,
+        BlockKind::DetectorRail,
+        BlockKind::Rail,
+        BlockKind::ActivatorRail,
+    ])
+});
+pub static PATHFINDING_STICKY: LazyLock<RegistryTag<BlockKind>> =
+    LazyLock::new(|| RegistryTag::new(vec![BlockKind::HoneyBlock]));
 pub static PIGLIN_REPELLENTS: LazyLock<RegistryTag<BlockKind>> = LazyLock::new(|| {
     RegistryTag::new(vec![
         BlockKind::SoulFire,
@@ -14401,8 +14494,13 @@ pub static SPEEDS_UP_ZOMBIE_VILLAGER_CURING: LazyLock<RegistryTag<BlockKind>> =
             BlockKind::IronBars,
         ])
     });
-pub static SPELEOTHEMS: LazyLock<RegistryTag<BlockKind>> =
-    LazyLock::new(|| RegistryTag::new(vec![BlockKind::PointedDripstone, BlockKind::SulfurSpike]));
+pub static SPELEOTHEMS: LazyLock<RegistryTag<BlockKind>> = LazyLock::new(|| {
+    RegistryTag::new(vec![
+        BlockKind::Icicle,
+        BlockKind::PointedDripstone,
+        BlockKind::SulfurSpike,
+    ])
+});
 pub static SPRUCE_LOGS: LazyLock<RegistryTag<BlockKind>> = LazyLock::new(|| {
     RegistryTag::new(vec![
         BlockKind::SpruceLog,

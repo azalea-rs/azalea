@@ -1461,6 +1461,8 @@ pub static FREEZE_IMMUNE_WEARABLES: LazyLock<RegistryTag<ItemKind>> = LazyLock::
 });
 pub static FROG_FOOD: LazyLock<RegistryTag<ItemKind>> =
     LazyLock::new(|| RegistryTag::new(vec![ItemKind::SlimeBall]));
+pub static FROSTBITE_PREFERRED_WEAPONS: LazyLock<RegistryTag<ItemKind>> =
+    LazyLock::new(|| RegistryTag::new(vec![ItemKind::IceBall]));
 pub static FURNACE_FUEL_BOTTOM_TAKEABLE: LazyLock<RegistryTag<ItemKind>> =
     LazyLock::new(|| RegistryTag::new(vec![ItemKind::Bucket, ItemKind::WaterBucket]));
 pub static FURNACE_MINECART_FUEL: LazyLock<RegistryTag<ItemKind>> =
@@ -1623,6 +1625,8 @@ pub static JUNGLE_LOGS: LazyLock<RegistryTag<ItemKind>> = LazyLock::new(|| {
         ItemKind::JungleWood,
     ])
 });
+pub static KNOCKS_BACK_PLAYERS_EVEN_WITH_ZERO_DAMAGE: LazyLock<RegistryTag<ItemKind>> =
+    LazyLock::new(|| RegistryTag::new(vec![ItemKind::Snowball]));
 pub static LANTERNS: LazyLock<RegistryTag<ItemKind>> = LazyLock::new(|| {
     RegistryTag::new(vec![
         ItemKind::Lantern,
@@ -2142,6 +2146,26 @@ pub static SHEARABLE_FROM_COPPER_GOLEM: LazyLock<RegistryTag<ItemKind>> =
     LazyLock::new(|| RegistryTag::new(vec![ItemKind::Poppy]));
 pub static SHEEP_FOOD: LazyLock<RegistryTag<ItemKind>> =
     LazyLock::new(|| RegistryTag::new(vec![ItemKind::Wheat]));
+pub static SHEEP_WOOL_DYES: LazyLock<RegistryTag<ItemKind>> = LazyLock::new(|| {
+    RegistryTag::new(vec![
+        ItemKind::WhiteDye,
+        ItemKind::OrangeDye,
+        ItemKind::MagentaDye,
+        ItemKind::LightBlueDye,
+        ItemKind::YellowDye,
+        ItemKind::LimeDye,
+        ItemKind::PinkDye,
+        ItemKind::GrayDye,
+        ItemKind::LightGrayDye,
+        ItemKind::CyanDye,
+        ItemKind::PurpleDye,
+        ItemKind::BlueDye,
+        ItemKind::BrownDye,
+        ItemKind::GreenDye,
+        ItemKind::RedDye,
+        ItemKind::BlackDye,
+    ])
+});
 pub static SHOVELS: LazyLock<RegistryTag<ItemKind>> = LazyLock::new(|| {
     RegistryTag::new(vec![
         ItemKind::WoodenShovel,

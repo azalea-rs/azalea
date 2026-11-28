@@ -4647,6 +4647,10 @@ make_block_states! {
             "lit": Lit(false),
         },
         amethyst_block => BlockBehavior::new().requires_correct_tool_for_drops().strength(1.5, 1.5), {},
+        ice_crystal => BlockBehavior::new().strength(1.5, 1.5), {
+            "facing": FacingCubic::Up,
+            "waterlogged": Waterlogged(false),
+        },
         budding_amethyst => BlockBehavior::new().requires_correct_tool_for_drops().strength(1.5, 1.5), {},
         amethyst_cluster => BlockBehavior::new().strength(1.5, 1.5).force_solid(true), {
             "facing": FacingCubic::Up,
@@ -5269,6 +5273,12 @@ make_block_states! {
             "waterlogged": Waterlogged(false),
         },
         dripstone_block => BlockBehavior::new().requires_correct_tool_for_drops().strength(1.5, 1.0), {},
+        icicle => BlockBehavior::new().strength(0.5, 0.5).force_solid(true), {
+            "attached": Attached(false),
+            "thickness": Thickness::Tip,
+            "vertical_direction": VerticalDirection::Up,
+            "waterlogged": Waterlogged(false),
+        },
         pointed_dripstone => BlockBehavior::new().strength(1.5, 3.0).force_solid(true), {
             "thickness": Thickness::Tip,
             "vertical_direction": VerticalDirection::Up,
