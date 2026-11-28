@@ -166,6 +166,7 @@ enum ChunkStatus => "minecraft:chunk_status" {
     Empty => "empty",
     StructureStarts => "structure_starts",
     StructureReferences => "structure_references",
+    NoiseBiomes => "noise_biomes",
     Biomes => "biomes",
     Terrain => "terrain",
     Features => "features",

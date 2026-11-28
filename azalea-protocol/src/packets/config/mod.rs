@@ -6,7 +6,7 @@ use azalea_protocol_macros::declare_state_packets;
 declare_state_packets!(ConfigPacket,
     Clientbound => [
         cookie_request,
-        custom_payload,
+        custom_payload: super::common::c_custom_payload,
         disconnect,
         finish_configuration,
         keep_alive,
@@ -30,7 +30,7 @@ declare_state_packets!(ConfigPacket,
     Serverbound => [
         client_information,
         cookie_response,
-        custom_payload,
+        custom_payload: super::common::s_custom_payload,
         finish_configuration,
         keep_alive,
         pong,
