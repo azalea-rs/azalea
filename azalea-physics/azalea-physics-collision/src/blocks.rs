@@ -14,136 +14,87 @@ use std::{borrow::Cow, sync::LazyLock};
 use azalea_block::*;
 use azalea_core::position::BlockPos;
 
-use super::VoxelShape;
-use crate::collision::{self, Shapes};
+use crate::{
+    BlockWithShape,
+    shape::{self, Shapes, VoxelShape},
+};
 
-pub trait BlockWithShape {
-    /// The hitbox for blocks that's used when simulating physics.
-    fn collision_shape(&self, pos: BlockPos) -> Cow<'static, VoxelShape>;
-    /// The hitbox for blocks that's used for determining whether we're looking
-    /// at it.
-    ///
-    /// This is often but not always the same as the collision shape. For
-    /// example, tall grass has a normal outline shape but an empty collision
-    /// shape.
-    fn outline_shape(&self, pos: BlockPos) -> Cow<'static, VoxelShape>;
-
-    /// The collision shape of the block, before applying random coordinate
-    /// offsets.
-    ///
-    /// This is almost always the same as [`Self::collision_shape`], except for
-    /// a few blocks like bamboo.
-    fn base_collision_shape(&self) -> &'static VoxelShape;
-    /// The outline shape of the block, before applying random coordinate
-    /// offsets.
-    ///
-    /// This is almost always the same as [`Self::outline_shape`], except for
-    /// a few blocks like bamboo.
-    fn base_outline_shape(&self) -> &'static VoxelShape;
-
-    /// Tells you whether the block has an empty shape.
-    ///
-    /// This is slightly more efficient than calling [`Self::collision_shape`]
-    /// and comparing against `EMPTY_SHAPE`.
-    fn is_collision_shape_empty(&self) -> bool;
-    /// Returns true if the block's shape is exactly 1×1×1.
-    fn is_collision_shape_full(&self) -> bool;
-}
-
-static SHAPE0: &LazyLock<VoxelShape> = &collision::EMPTY_SHAPE;
-static SHAPE1: LazyLock<VoxelShape> =
-    LazyLock::new(|| collision::box_shape(0., 0., 0., 1., 1., 1.));
+static SHAPE0: &LazyLock<VoxelShape> = &shape::EMPTY_SHAPE;
+static SHAPE1: LazyLock<VoxelShape> = LazyLock::new(|| shape::box_shape(0., 0., 0., 1., 1., 1.));
 static SHAPE2: LazyLock<VoxelShape> =
-    LazyLock::new(|| collision::box_shape(0.125, 0., 0.125, 0.875, 0.75, 0.875));
+    LazyLock::new(|| shape::box_shape(0.125, 0., 0.125, 0.875, 0.75, 0.875));
 static SHAPE3: LazyLock<VoxelShape> =
-    LazyLock::new(|| collision::box_shape(0.4375, 0.8125, 0.4375, 0.5625, 1., 0.5625));
+    LazyLock::new(|| shape::box_shape(0.4375, 0.8125, 0.4375, 0.5625, 1., 0.5625));
 static SHAPE4: LazyLock<VoxelShape> =
-    LazyLock::new(|| collision::box_shape(0.4375, 0., 0.4375, 0.5625, 1., 0.5625));
+    LazyLock::new(|| shape::box_shape(0.4375, 0., 0.4375, 0.5625, 1., 0.5625));
 static SHAPE5: LazyLock<VoxelShape> =
-    LazyLock::new(|| collision::box_shape(0.4375, 0.625, 0.4375, 0.5625, 1., 0.5625));
+    LazyLock::new(|| shape::box_shape(0.4375, 0.625, 0.4375, 0.5625, 1., 0.5625));
 static SHAPE6: LazyLock<VoxelShape> =
-    LazyLock::new(|| collision::box_shape(0.4375, 0.4375, 0.4375, 0.5625, 1., 0.5625));
+    LazyLock::new(|| shape::box_shape(0.4375, 0.4375, 0.4375, 0.5625, 1., 0.5625));
 static SHAPE7: LazyLock<VoxelShape> =
-    LazyLock::new(|| collision::box_shape(0.4375, 0.1875, 0.4375, 0.5625, 1., 0.5625));
+    LazyLock::new(|| shape::box_shape(0.4375, 0.1875, 0.4375, 0.5625, 1., 0.5625));
 static SHAPE8: LazyLock<VoxelShape> = LazyLock::new(|| {
-    let s = collision::box_shape(0., 0., 0., 0.1875, 0.5625, 0.1875);
-    let s = Shapes::or(s, collision::box_shape(0.8125, 0., 0., 1., 0.5625, 0.1875));
-    let s = Shapes::or(s, collision::box_shape(0., 0.1875, 0.1875, 1., 0.5625, 1.));
+    let s = shape::box_shape(0., 0., 0., 0.1875, 0.5625, 0.1875);
+    let s = Shapes::or(s, shape::box_shape(0.8125, 0., 0., 1., 0.5625, 0.1875));
+    let s = Shapes::or(s, shape::box_shape(0., 0.1875, 0.1875, 1., 0.5625, 1.));
     Shapes::or(
         s,
-        collision::box_shape(0.1875, 0.1875, 0., 0.8125, 0.5625, 0.1875),
+        shape::box_shape(0.1875, 0.1875, 0., 0.8125, 0.5625, 0.1875),
     )
 });
 static SHAPE9: LazyLock<VoxelShape> = LazyLock::new(|| {
-    let s = collision::box_shape(0., 0., 0.8125, 0.1875, 0.5625, 1.);
-    let s = Shapes::or(s, collision::box_shape(0.8125, 0., 0.8125, 1., 0.5625, 1.));
-    let s = Shapes::or(s, collision::box_shape(0., 0.1875, 0., 1., 0.5625, 0.8125));
+    let s = shape::box_shape(0., 0., 0.8125, 0.1875, 0.5625, 1.);
+    let s = Shapes::or(s, shape::box_shape(0.8125, 0., 0.8125, 1., 0.5625, 1.));
+    let s = Shapes::or(s, shape::box_shape(0., 0.1875, 0., 1., 0.5625, 0.8125));
     Shapes::or(
         s,
-        collision::box_shape(0.1875, 0.1875, 0.8125, 0.8125, 0.5625, 1.),
+        shape::box_shape(0.1875, 0.1875, 0.8125, 0.8125, 0.5625, 1.),
     )
 });
 static SHAPE10: LazyLock<VoxelShape> = LazyLock::new(|| {
-    let s = collision::box_shape(0., 0., 0., 0.1875, 0.5625, 0.1875);
-    let s = Shapes::or(s, collision::box_shape(0., 0., 0.8125, 0.1875, 0.5625, 1.));
-    let s = Shapes::or(
-        s,
-        collision::box_shape(0., 0.1875, 0.1875, 1., 0.5625, 0.8125),
-    );
-    let s = Shapes::or(
-        s,
-        collision::box_shape(0.1875, 0.1875, 0., 1., 0.5625, 0.1875),
-    );
-    Shapes::or(
-        s,
-        collision::box_shape(0.1875, 0.1875, 0.8125, 1., 0.5625, 1.),
-    )
+    let s = shape::box_shape(0., 0., 0., 0.1875, 0.5625, 0.1875);
+    let s = Shapes::or(s, shape::box_shape(0., 0., 0.8125, 0.1875, 0.5625, 1.));
+    let s = Shapes::or(s, shape::box_shape(0., 0.1875, 0.1875, 1., 0.5625, 0.8125));
+    let s = Shapes::or(s, shape::box_shape(0.1875, 0.1875, 0., 1., 0.5625, 0.1875));
+    Shapes::or(s, shape::box_shape(0.1875, 0.1875, 0.8125, 1., 0.5625, 1.))
 });
 static SHAPE11: LazyLock<VoxelShape> = LazyLock::new(|| {
-    let s = collision::box_shape(0.8125, 0., 0., 1., 0.5625, 0.1875);
-    let s = Shapes::or(s, collision::box_shape(0.8125, 0., 0.8125, 1., 0.5625, 1.));
-    let s = Shapes::or(s, collision::box_shape(0., 0.1875, 0., 0.8125, 0.5625, 1.));
+    let s = shape::box_shape(0.8125, 0., 0., 1., 0.5625, 0.1875);
+    let s = Shapes::or(s, shape::box_shape(0.8125, 0., 0.8125, 1., 0.5625, 1.));
+    let s = Shapes::or(s, shape::box_shape(0., 0.1875, 0., 0.8125, 0.5625, 1.));
     Shapes::or(
         s,
-        collision::box_shape(0.8125, 0.1875, 0.1875, 1., 0.5625, 0.8125),
+        shape::box_shape(0.8125, 0.1875, 0.1875, 1., 0.5625, 0.8125),
     )
 });
 static SHAPE12: LazyLock<VoxelShape> = LazyLock::new(|| {
-    let s = collision::box_shape(0., 0., 0., 1., 0.25, 1.);
-    Shapes::or(s, collision::box_shape(0., 0.25, 0., 1., 0.3125, 0.5))
+    let s = shape::box_shape(0., 0., 0., 1., 0.25, 1.);
+    Shapes::or(s, shape::box_shape(0., 0.25, 0., 1., 0.3125, 0.5))
 });
-static SHAPE13: LazyLock<VoxelShape> =
-    LazyLock::new(|| collision::box_shape(0., 0., 0., 1., 0.25, 1.));
+static SHAPE13: LazyLock<VoxelShape> = LazyLock::new(|| shape::box_shape(0., 0., 0., 1., 0.25, 1.));
 static SHAPE14: LazyLock<VoxelShape> = LazyLock::new(|| {
-    let s = collision::box_shape(0., 0., 0., 1., 0.25, 1.);
-    Shapes::or(s, collision::box_shape(0., 0.25, 0.5, 1., 0.3125, 1.))
+    let s = shape::box_shape(0., 0., 0., 1., 0.25, 1.);
+    Shapes::or(s, shape::box_shape(0., 0.25, 0.5, 1., 0.3125, 1.))
 });
 static SHAPE15: LazyLock<VoxelShape> = LazyLock::new(|| {
-    let s = collision::box_shape(0., 0., 0., 1., 0.25, 1.);
-    Shapes::or(s, collision::box_shape(0., 0.25, 0., 0.5, 0.3125, 1.))
+    let s = shape::box_shape(0., 0., 0., 1., 0.25, 1.);
+    Shapes::or(s, shape::box_shape(0., 0.25, 0., 0.5, 0.3125, 1.))
 });
 static SHAPE16: LazyLock<VoxelShape> = LazyLock::new(|| {
-    let s = collision::box_shape(0., 0., 0., 1., 0.25, 1.);
-    Shapes::or(s, collision::box_shape(0.5, 0.25, 0., 1., 0.3125, 1.))
+    let s = shape::box_shape(0., 0., 0., 1., 0.25, 1.);
+    Shapes::or(s, shape::box_shape(0.5, 0.25, 0., 1., 0.3125, 1.))
 });
 static SHAPE17: LazyLock<VoxelShape> =
-    LazyLock::new(|| collision::box_shape(0., 0., 0., 1., 0.125, 1.));
-static SHAPE18: LazyLock<VoxelShape> =
-    LazyLock::new(|| collision::box_shape(0., 0., 0., 1., 0.5, 1.));
-static SHAPE19: LazyLock<VoxelShape> =
-    LazyLock::new(|| collision::box_shape(0., 0., 0.25, 1., 1., 1.));
-static SHAPE20: LazyLock<VoxelShape> =
-    LazyLock::new(|| collision::box_shape(0., 0., 0., 0.75, 1., 1.));
-static SHAPE21: LazyLock<VoxelShape> =
-    LazyLock::new(|| collision::box_shape(0., 0., 0., 1., 1., 0.75));
-static SHAPE22: LazyLock<VoxelShape> =
-    LazyLock::new(|| collision::box_shape(0.25, 0., 0., 1., 1., 1.));
-static SHAPE23: LazyLock<VoxelShape> =
-    LazyLock::new(|| collision::box_shape(0., 0., 0., 1., 0.75, 1.));
-static SHAPE24: LazyLock<VoxelShape> =
-    LazyLock::new(|| collision::box_shape(0., 0.25, 0., 1., 1., 1.));
+    LazyLock::new(|| shape::box_shape(0., 0., 0., 1., 0.125, 1.));
+static SHAPE18: LazyLock<VoxelShape> = LazyLock::new(|| shape::box_shape(0., 0., 0., 1., 0.5, 1.));
+static SHAPE19: LazyLock<VoxelShape> = LazyLock::new(|| shape::box_shape(0., 0., 0.25, 1., 1., 1.));
+static SHAPE20: LazyLock<VoxelShape> = LazyLock::new(|| shape::box_shape(0., 0., 0., 0.75, 1., 1.));
+static SHAPE21: LazyLock<VoxelShape> = LazyLock::new(|| shape::box_shape(0., 0., 0., 1., 1., 0.75));
+static SHAPE22: LazyLock<VoxelShape> = LazyLock::new(|| shape::box_shape(0.25, 0., 0., 1., 1., 1.));
+static SHAPE23: LazyLock<VoxelShape> = LazyLock::new(|| shape::box_shape(0., 0., 0., 1., 0.75, 1.));
+static SHAPE24: LazyLock<VoxelShape> = LazyLock::new(|| shape::box_shape(0., 0.25, 0., 1., 1., 1.));
 static SHAPE25: LazyLock<VoxelShape> = LazyLock::new(|| {
-    collision::box_shape(
+    shape::box_shape(
         0.375,
         0.20000000298023224,
         0.375,
@@ -153,11 +104,11 @@ static SHAPE25: LazyLock<VoxelShape> = LazyLock::new(|| {
     )
 });
 static SHAPE26: LazyLock<VoxelShape> =
-    LazyLock::new(|| collision::box_shape(0.125, 0., 0.125, 0.875, 0.8125, 0.875));
+    LazyLock::new(|| shape::box_shape(0.125, 0., 0.125, 0.875, 0.8125, 0.875));
 static SHAPE27: LazyLock<VoxelShape> =
-    LazyLock::new(|| collision::box_shape(0., 0., 0., 1., 0.8125, 1.));
+    LazyLock::new(|| shape::box_shape(0., 0., 0., 1., 0.8125, 1.));
 static SHAPE28: LazyLock<VoxelShape> = LazyLock::new(|| {
-    collision::box_shape(
+    shape::box_shape(
         0.375,
         0.20000000298023224,
         0.375,
@@ -167,7 +118,7 @@ static SHAPE28: LazyLock<VoxelShape> = LazyLock::new(|| {
     )
 });
 static SHAPE29: LazyLock<VoxelShape> = LazyLock::new(|| {
-    collision::box_shape(
+    shape::box_shape(
         0.3125,
         0.20000000298023224,
         0.3125,
@@ -177,4957 +128,3852 @@ static SHAPE29: LazyLock<VoxelShape> = LazyLock::new(|| {
     )
 });
 static SHAPE30: LazyLock<VoxelShape> =
-    LazyLock::new(|| collision::box_shape(0.375, 0., 0.375, 1.125, 1., 1.125));
+    LazyLock::new(|| shape::box_shape(0.375, 0., 0.375, 1.125, 1., 1.125));
 static SHAPE31: LazyLock<VoxelShape> = LazyLock::new(|| {
-    let s = collision::box_shape(0., 0., 0., 1., 1., 0.25);
-    Shapes::or(
-        s,
-        collision::box_shape(0.375, 0.375, 0.25, 0.625, 0.625, 1.),
-    )
+    let s = shape::box_shape(0., 0., 0., 1., 1., 0.25);
+    Shapes::or(s, shape::box_shape(0.375, 0.375, 0.25, 0.625, 0.625, 1.))
 });
 static SHAPE32: LazyLock<VoxelShape> = LazyLock::new(|| {
-    let s = collision::box_shape(0., 0., 0., 1., 1., 0.25);
-    Shapes::or(
-        s,
-        collision::box_shape(0.375, 0.375, 0.25, 0.625, 0.625, 1.25),
-    )
+    let s = shape::box_shape(0., 0., 0., 1., 1., 0.25);
+    Shapes::or(s, shape::box_shape(0.375, 0.375, 0.25, 0.625, 0.625, 1.25))
 });
 static SHAPE33: LazyLock<VoxelShape> = LazyLock::new(|| {
-    let s = collision::box_shape(0.75, 0., 0., 1., 1., 1.);
-    Shapes::or(
-        s,
-        collision::box_shape(0., 0.375, 0.375, 0.75, 0.625, 0.625),
-    )
+    let s = shape::box_shape(0.75, 0., 0., 1., 1., 1.);
+    Shapes::or(s, shape::box_shape(0., 0.375, 0.375, 0.75, 0.625, 0.625))
 });
 static SHAPE34: LazyLock<VoxelShape> = LazyLock::new(|| {
-    let s = collision::box_shape(0.75, 0., 0., 1., 1., 1.);
-    Shapes::or(
-        s,
-        collision::box_shape(-0.25, 0.375, 0.375, 0.75, 0.625, 0.625),
-    )
+    let s = shape::box_shape(0.75, 0., 0., 1., 1., 1.);
+    Shapes::or(s, shape::box_shape(-0.25, 0.375, 0.375, 0.75, 0.625, 0.625))
 });
 static SHAPE35: LazyLock<VoxelShape> = LazyLock::new(|| {
-    let s = collision::box_shape(0., 0., 0.75, 1., 1., 1.);
-    Shapes::or(
-        s,
-        collision::box_shape(0.375, 0.375, 0., 0.625, 0.625, 0.75),
-    )
+    let s = shape::box_shape(0., 0., 0.75, 1., 1., 1.);
+    Shapes::or(s, shape::box_shape(0.375, 0.375, 0., 0.625, 0.625, 0.75))
 });
 static SHAPE36: LazyLock<VoxelShape> = LazyLock::new(|| {
-    let s = collision::box_shape(0., 0., 0.75, 1., 1., 1.);
-    Shapes::or(
-        s,
-        collision::box_shape(0.375, 0.375, -0.25, 0.625, 0.625, 0.75),
-    )
+    let s = shape::box_shape(0., 0., 0.75, 1., 1., 1.);
+    Shapes::or(s, shape::box_shape(0.375, 0.375, -0.25, 0.625, 0.625, 0.75))
 });
 static SHAPE37: LazyLock<VoxelShape> = LazyLock::new(|| {
-    let s = collision::box_shape(0., 0., 0., 0.25, 1., 1.);
-    Shapes::or(
-        s,
-        collision::box_shape(0.25, 0.375, 0.375, 1., 0.625, 0.625),
-    )
+    let s = shape::box_shape(0., 0., 0., 0.25, 1., 1.);
+    Shapes::or(s, shape::box_shape(0.25, 0.375, 0.375, 1., 0.625, 0.625))
 });
 static SHAPE38: LazyLock<VoxelShape> = LazyLock::new(|| {
-    let s = collision::box_shape(0., 0., 0., 0.25, 1., 1.);
-    Shapes::or(
-        s,
-        collision::box_shape(0.25, 0.375, 0.375, 1.25, 0.625, 0.625),
-    )
+    let s = shape::box_shape(0., 0., 0., 0.25, 1., 1.);
+    Shapes::or(s, shape::box_shape(0.25, 0.375, 0.375, 1.25, 0.625, 0.625))
 });
 static SHAPE39: LazyLock<VoxelShape> = LazyLock::new(|| {
-    let s = collision::box_shape(0.375, 0., 0.375, 0.625, 1., 0.625);
-    let s = Shapes::or(s, collision::box_shape(0., 0.75, 0., 0.375, 1., 1.));
-    let s = Shapes::or(s, collision::box_shape(0.375, 0.75, 0., 1., 1., 0.375));
-    let s = Shapes::or(s, collision::box_shape(0.375, 0.75, 0.625, 1., 1., 1.));
-    Shapes::or(s, collision::box_shape(0.625, 0.75, 0.375, 1., 1., 0.625))
+    let s = shape::box_shape(0.375, 0., 0.375, 0.625, 1., 0.625);
+    let s = Shapes::or(s, shape::box_shape(0., 0.75, 0., 0.375, 1., 1.));
+    let s = Shapes::or(s, shape::box_shape(0.375, 0.75, 0., 1., 1., 0.375));
+    let s = Shapes::or(s, shape::box_shape(0.375, 0.75, 0.625, 1., 1., 1.));
+    Shapes::or(s, shape::box_shape(0.625, 0.75, 0.375, 1., 1., 0.625))
 });
 static SHAPE40: LazyLock<VoxelShape> = LazyLock::new(|| {
-    let s = collision::box_shape(0.375, -0.25, 0.375, 0.625, 1., 0.625);
-    let s = Shapes::or(s, collision::box_shape(0., 0.75, 0., 0.375, 1., 1.));
-    let s = Shapes::or(s, collision::box_shape(0.375, 0.75, 0., 1., 1., 0.375));
-    let s = Shapes::or(s, collision::box_shape(0.375, 0.75, 0.625, 1., 1., 1.));
-    Shapes::or(s, collision::box_shape(0.625, 0.75, 0.375, 1., 1., 0.625))
+    let s = shape::box_shape(0.375, -0.25, 0.375, 0.625, 1., 0.625);
+    let s = Shapes::or(s, shape::box_shape(0., 0.75, 0., 0.375, 1., 1.));
+    let s = Shapes::or(s, shape::box_shape(0.375, 0.75, 0., 1., 1., 0.375));
+    let s = Shapes::or(s, shape::box_shape(0.375, 0.75, 0.625, 1., 1., 1.));
+    Shapes::or(s, shape::box_shape(0.625, 0.75, 0.375, 1., 1., 0.625))
 });
 static SHAPE41: LazyLock<VoxelShape> = LazyLock::new(|| {
-    let s = collision::box_shape(0., 0., 0., 1., 0.25, 1.);
-    Shapes::or(
-        s,
-        collision::box_shape(0.375, 0.25, 0.375, 0.625, 1., 0.625),
-    )
+    let s = shape::box_shape(0., 0., 0., 1., 0.25, 1.);
+    Shapes::or(s, shape::box_shape(0.375, 0.25, 0.375, 0.625, 1., 0.625))
 });
 static SHAPE42: LazyLock<VoxelShape> = LazyLock::new(|| {
-    let s = collision::box_shape(0., 0., 0., 1., 0.25, 1.);
-    Shapes::or(
-        s,
-        collision::box_shape(0.375, 0.25, 0.375, 0.625, 1.25, 0.625),
-    )
+    let s = shape::box_shape(0., 0., 0., 1., 0.25, 1.);
+    Shapes::or(s, shape::box_shape(0.375, 0.25, 0.375, 0.625, 1.25, 0.625))
 });
 static SHAPE43: LazyLock<VoxelShape> = LazyLock::new(|| {
-    let s = collision::box_shape(0., 0., 0., 1., 1., 0.5);
-    Shapes::or(s, collision::box_shape(0., 0.5, 0.5, 1., 1., 1.))
+    let s = shape::box_shape(0., 0., 0., 1., 1., 0.5);
+    Shapes::or(s, shape::box_shape(0., 0.5, 0.5, 1., 1., 1.))
 });
 static SHAPE44: LazyLock<VoxelShape> = LazyLock::new(|| {
-    let s = collision::box_shape(0., 0., 0., 0.5, 1., 1.);
-    let s = Shapes::or(s, collision::box_shape(0.5, 0., 0., 1., 1., 0.5));
-    Shapes::or(s, collision::box_shape(0.5, 0.5, 0.5, 1., 1., 1.))
+    let s = shape::box_shape(0., 0., 0., 0.5, 1., 1.);
+    let s = Shapes::or(s, shape::box_shape(0.5, 0., 0., 1., 1., 0.5));
+    Shapes::or(s, shape::box_shape(0.5, 0.5, 0.5, 1., 1., 1.))
 });
 static SHAPE45: LazyLock<VoxelShape> = LazyLock::new(|| {
-    let s = collision::box_shape(0., 0., 0., 1., 1., 0.5);
-    let s = Shapes::or(s, collision::box_shape(0.5, 0., 0.5, 1., 1., 1.));
-    Shapes::or(s, collision::box_shape(0., 0.5, 0.5, 0.5, 1., 1.))
+    let s = shape::box_shape(0., 0., 0., 1., 1., 0.5);
+    let s = Shapes::or(s, shape::box_shape(0.5, 0., 0.5, 1., 1., 1.));
+    Shapes::or(s, shape::box_shape(0., 0.5, 0.5, 0.5, 1., 1.))
 });
 static SHAPE46: LazyLock<VoxelShape> = LazyLock::new(|| {
-    let s = collision::box_shape(0., 0., 0., 0.5, 1., 0.5);
-    let s = Shapes::or(s, collision::box_shape(0., 0.5, 0.5, 1., 1., 1.));
-    Shapes::or(s, collision::box_shape(0.5, 0.5, 0., 1., 1., 0.5))
+    let s = shape::box_shape(0., 0., 0., 0.5, 1., 0.5);
+    let s = Shapes::or(s, shape::box_shape(0., 0.5, 0.5, 1., 1., 1.));
+    Shapes::or(s, shape::box_shape(0.5, 0.5, 0., 1., 1., 0.5))
 });
 static SHAPE47: LazyLock<VoxelShape> = LazyLock::new(|| {
-    let s = collision::box_shape(0.5, 0., 0., 1., 1., 0.5);
-    let s = Shapes::or(s, collision::box_shape(0., 0.5, 0., 0.5, 1., 1.));
-    Shapes::or(s, collision::box_shape(0.5, 0.5, 0.5, 1., 1., 1.))
+    let s = shape::box_shape(0.5, 0., 0., 1., 1., 0.5);
+    let s = Shapes::or(s, shape::box_shape(0., 0.5, 0., 0.5, 1., 1.));
+    Shapes::or(s, shape::box_shape(0.5, 0.5, 0.5, 1., 1., 1.))
 });
 static SHAPE48: LazyLock<VoxelShape> = LazyLock::new(|| {
-    let s = collision::box_shape(0., 0., 0., 1., 0.5, 1.);
-    Shapes::or(s, collision::box_shape(0., 0.5, 0., 1., 1., 0.5))
+    let s = shape::box_shape(0., 0., 0., 1., 0.5, 1.);
+    Shapes::or(s, shape::box_shape(0., 0.5, 0., 1., 1., 0.5))
 });
 static SHAPE49: LazyLock<VoxelShape> = LazyLock::new(|| {
-    let s = collision::box_shape(0., 0., 0., 1., 0.5, 1.);
-    let s = Shapes::or(s, collision::box_shape(0., 0.5, 0., 0.5, 1., 1.));
-    Shapes::or(s, collision::box_shape(0.5, 0.5, 0., 1., 1., 0.5))
+    let s = shape::box_shape(0., 0., 0., 1., 0.5, 1.);
+    let s = Shapes::or(s, shape::box_shape(0., 0.5, 0., 0.5, 1., 1.));
+    Shapes::or(s, shape::box_shape(0.5, 0.5, 0., 1., 1., 0.5))
 });
 static SHAPE50: LazyLock<VoxelShape> = LazyLock::new(|| {
-    let s = collision::box_shape(0., 0., 0., 1., 0.5, 1.);
-    let s = Shapes::or(s, collision::box_shape(0., 0.5, 0., 1., 1., 0.5));
-    Shapes::or(s, collision::box_shape(0.5, 0.5, 0.5, 1., 1., 1.))
+    let s = shape::box_shape(0., 0., 0., 1., 0.5, 1.);
+    let s = Shapes::or(s, shape::box_shape(0., 0.5, 0., 1., 1., 0.5));
+    Shapes::or(s, shape::box_shape(0.5, 0.5, 0.5, 1., 1., 1.))
 });
 static SHAPE51: LazyLock<VoxelShape> = LazyLock::new(|| {
-    let s = collision::box_shape(0., 0., 0., 1., 0.5, 1.);
-    Shapes::or(s, collision::box_shape(0., 0.5, 0., 0.5, 1., 0.5))
+    let s = shape::box_shape(0., 0., 0., 1., 0.5, 1.);
+    Shapes::or(s, shape::box_shape(0., 0.5, 0., 0.5, 1., 0.5))
 });
 static SHAPE52: LazyLock<VoxelShape> = LazyLock::new(|| {
-    let s = collision::box_shape(0., 0., 0., 1., 0.5, 1.);
-    Shapes::or(s, collision::box_shape(0.5, 0.5, 0., 1., 1., 0.5))
+    let s = shape::box_shape(0., 0., 0., 1., 0.5, 1.);
+    Shapes::or(s, shape::box_shape(0.5, 0.5, 0., 1., 1., 0.5))
 });
 static SHAPE53: LazyLock<VoxelShape> = LazyLock::new(|| {
-    let s = collision::box_shape(0., 0., 0.5, 1., 1., 1.);
-    Shapes::or(s, collision::box_shape(0., 0.5, 0., 1., 1., 0.5))
+    let s = shape::box_shape(0., 0., 0.5, 1., 1., 1.);
+    Shapes::or(s, shape::box_shape(0., 0.5, 0., 1., 1., 0.5))
 });
 static SHAPE54: LazyLock<VoxelShape> = LazyLock::new(|| {
-    let s = collision::box_shape(0., 0., 0.5, 1., 1., 1.);
-    let s = Shapes::or(s, collision::box_shape(0.5, 0., 0., 1., 1., 0.5));
-    Shapes::or(s, collision::box_shape(0., 0.5, 0., 0.5, 1., 0.5))
+    let s = shape::box_shape(0., 0., 0.5, 1., 1., 1.);
+    let s = Shapes::or(s, shape::box_shape(0.5, 0., 0., 1., 1., 0.5));
+    Shapes::or(s, shape::box_shape(0., 0.5, 0., 0.5, 1., 0.5))
 });
 static SHAPE55: LazyLock<VoxelShape> = LazyLock::new(|| {
-    let s = collision::box_shape(0., 0., 0., 0.5, 1., 1.);
-    let s = Shapes::or(s, collision::box_shape(0.5, 0., 0.5, 1., 1., 1.));
-    Shapes::or(s, collision::box_shape(0.5, 0.5, 0., 1., 1., 0.5))
+    let s = shape::box_shape(0., 0., 0., 0.5, 1., 1.);
+    let s = Shapes::or(s, shape::box_shape(0.5, 0., 0.5, 1., 1., 1.));
+    Shapes::or(s, shape::box_shape(0.5, 0.5, 0., 1., 1., 0.5))
 });
 static SHAPE56: LazyLock<VoxelShape> = LazyLock::new(|| {
-    let s = collision::box_shape(0.5, 0., 0.5, 1., 1., 1.);
-    let s = Shapes::or(s, collision::box_shape(0., 0.5, 0., 0.5, 1., 1.));
-    Shapes::or(s, collision::box_shape(0.5, 0.5, 0., 1., 1., 0.5))
+    let s = shape::box_shape(0.5, 0., 0.5, 1., 1., 1.);
+    let s = Shapes::or(s, shape::box_shape(0., 0.5, 0., 0.5, 1., 1.));
+    Shapes::or(s, shape::box_shape(0.5, 0.5, 0., 1., 1., 0.5))
 });
 static SHAPE57: LazyLock<VoxelShape> = LazyLock::new(|| {
-    let s = collision::box_shape(0., 0., 0.5, 0.5, 1., 1.);
-    let s = Shapes::or(s, collision::box_shape(0., 0.5, 0., 1., 1., 0.5));
-    Shapes::or(s, collision::box_shape(0.5, 0.5, 0.5, 1., 1., 1.))
+    let s = shape::box_shape(0., 0., 0.5, 0.5, 1., 1.);
+    let s = Shapes::or(s, shape::box_shape(0., 0.5, 0., 1., 1., 0.5));
+    Shapes::or(s, shape::box_shape(0.5, 0.5, 0.5, 1., 1., 1.))
 });
 static SHAPE58: LazyLock<VoxelShape> = LazyLock::new(|| {
-    let s = collision::box_shape(0., 0., 0., 1., 0.5, 1.);
-    Shapes::or(s, collision::box_shape(0., 0.5, 0.5, 1., 1., 1.))
+    let s = shape::box_shape(0., 0., 0., 1., 0.5, 1.);
+    Shapes::or(s, shape::box_shape(0., 0.5, 0.5, 1., 1., 1.))
 });
 static SHAPE59: LazyLock<VoxelShape> = LazyLock::new(|| {
-    let s = collision::box_shape(0., 0., 0., 1., 0.5, 1.);
-    let s = Shapes::or(s, collision::box_shape(0., 0.5, 0.5, 1., 1., 1.));
-    Shapes::or(s, collision::box_shape(0.5, 0.5, 0., 1., 1., 0.5))
+    let s = shape::box_shape(0., 0., 0., 1., 0.5, 1.);
+    let s = Shapes::or(s, shape::box_shape(0., 0.5, 0.5, 1., 1., 1.));
+    Shapes::or(s, shape::box_shape(0.5, 0.5, 0., 1., 1., 0.5))
 });
 static SHAPE60: LazyLock<VoxelShape> = LazyLock::new(|| {
-    let s = collision::box_shape(0., 0., 0., 1., 0.5, 1.);
-    let s = Shapes::or(s, collision::box_shape(0., 0.5, 0., 0.5, 1., 1.));
-    Shapes::or(s, collision::box_shape(0.5, 0.5, 0.5, 1., 1., 1.))
+    let s = shape::box_shape(0., 0., 0., 1., 0.5, 1.);
+    let s = Shapes::or(s, shape::box_shape(0., 0.5, 0., 0.5, 1., 1.));
+    Shapes::or(s, shape::box_shape(0.5, 0.5, 0.5, 1., 1., 1.))
 });
 static SHAPE61: LazyLock<VoxelShape> = LazyLock::new(|| {
-    let s = collision::box_shape(0., 0., 0., 1., 0.5, 1.);
-    Shapes::or(s, collision::box_shape(0.5, 0.5, 0.5, 1., 1., 1.))
+    let s = shape::box_shape(0., 0., 0., 1., 0.5, 1.);
+    Shapes::or(s, shape::box_shape(0.5, 0.5, 0.5, 1., 1., 1.))
 });
 static SHAPE62: LazyLock<VoxelShape> = LazyLock::new(|| {
-    let s = collision::box_shape(0., 0., 0., 1., 0.5, 1.);
-    Shapes::or(s, collision::box_shape(0., 0.5, 0.5, 0.5, 1., 1.))
+    let s = shape::box_shape(0., 0., 0., 1., 0.5, 1.);
+    Shapes::or(s, shape::box_shape(0., 0.5, 0.5, 0.5, 1., 1.))
 });
 static SHAPE63: LazyLock<VoxelShape> = LazyLock::new(|| {
-    let s = collision::box_shape(0., 0., 0., 0.5, 1., 1.);
-    Shapes::or(s, collision::box_shape(0.5, 0.5, 0., 1., 1., 1.))
+    let s = shape::box_shape(0., 0., 0., 0.5, 1., 1.);
+    Shapes::or(s, shape::box_shape(0.5, 0.5, 0., 1., 1., 1.))
 });
 static SHAPE64: LazyLock<VoxelShape> = LazyLock::new(|| {
-    let s = collision::box_shape(0., 0., 0., 1., 0.5, 1.);
-    Shapes::or(s, collision::box_shape(0., 0.5, 0., 0.5, 1., 1.))
+    let s = shape::box_shape(0., 0., 0., 1., 0.5, 1.);
+    Shapes::or(s, shape::box_shape(0., 0.5, 0., 0.5, 1., 1.))
 });
 static SHAPE65: LazyLock<VoxelShape> = LazyLock::new(|| {
-    let s = collision::box_shape(0.5, 0., 0., 1., 1., 1.);
-    Shapes::or(s, collision::box_shape(0., 0.5, 0., 0.5, 1., 1.))
+    let s = shape::box_shape(0.5, 0., 0., 1., 1., 1.);
+    Shapes::or(s, shape::box_shape(0., 0.5, 0., 0.5, 1., 1.))
 });
 static SHAPE66: LazyLock<VoxelShape> = LazyLock::new(|| {
-    let s = collision::box_shape(0., 0., 0., 1., 0.5, 1.);
-    Shapes::or(s, collision::box_shape(0.5, 0.5, 0., 1., 1., 1.))
+    let s = shape::box_shape(0., 0., 0., 1., 0.5, 1.);
+    Shapes::or(s, shape::box_shape(0.5, 0.5, 0., 1., 1., 1.))
 });
-static SHAPE67: LazyLock<VoxelShape> =
-    LazyLock::new(|| collision::box_shape(0., 0.5, 0., 1., 1., 1.));
+static SHAPE67: LazyLock<VoxelShape> = LazyLock::new(|| shape::box_shape(0., 0.5, 0., 1., 1., 1.));
 static SHAPE68: LazyLock<VoxelShape> =
-    LazyLock::new(|| collision::box_shape(0.3125, 0., 0.3125, 0.6875, 0.625, 0.6875));
+    LazyLock::new(|| shape::box_shape(0.3125, 0., 0.3125, 0.6875, 0.625, 0.6875));
 static SHAPE69: LazyLock<VoxelShape> =
-    LazyLock::new(|| collision::box_shape(0.3125, 0., 0.3125, 0.6875, 0.375, 0.6875));
+    LazyLock::new(|| shape::box_shape(0.3125, 0., 0.3125, 0.6875, 0.375, 0.6875));
 static SHAPE70: LazyLock<VoxelShape> = LazyLock::new(|| {
-    let s = collision::box_shape(0., 0., 0.6875, 1., 0.25, 1.);
-    let s = Shapes::or(s, collision::box_shape(0., 0.25, 0.8125, 1., 1., 1.));
-    Shapes::or(s, collision::box_shape(0., 0.75, 0.6875, 1., 1., 0.8125))
+    let s = shape::box_shape(0., 0., 0.6875, 1., 0.25, 1.);
+    let s = Shapes::or(s, shape::box_shape(0., 0.25, 0.8125, 1., 1., 1.));
+    Shapes::or(s, shape::box_shape(0., 0.75, 0.6875, 1., 1., 0.8125))
 });
 static SHAPE71: LazyLock<VoxelShape> = LazyLock::new(|| {
-    let s = collision::box_shape(0., 0., 0., 1., 0.25, 0.3125);
-    let s = Shapes::or(s, collision::box_shape(0., 0.25, 0., 1., 1., 0.1875));
-    Shapes::or(s, collision::box_shape(0., 0.75, 0.1875, 1., 1., 0.3125))
+    let s = shape::box_shape(0., 0., 0., 1., 0.25, 0.3125);
+    let s = Shapes::or(s, shape::box_shape(0., 0.25, 0., 1., 1., 0.1875));
+    Shapes::or(s, shape::box_shape(0., 0.75, 0.1875, 1., 1., 0.3125))
 });
 static SHAPE72: LazyLock<VoxelShape> = LazyLock::new(|| {
-    let s = collision::box_shape(0.6875, 0., 0., 1., 0.25, 1.);
-    let s = Shapes::or(s, collision::box_shape(0.8125, 0.25, 0., 1., 1., 1.));
-    Shapes::or(s, collision::box_shape(0.6875, 0.75, 0., 0.8125, 1., 1.))
+    let s = shape::box_shape(0.6875, 0., 0., 1., 0.25, 1.);
+    let s = Shapes::or(s, shape::box_shape(0.8125, 0.25, 0., 1., 1., 1.));
+    Shapes::or(s, shape::box_shape(0.6875, 0.75, 0., 0.8125, 1., 1.))
 });
 static SHAPE73: LazyLock<VoxelShape> = LazyLock::new(|| {
-    let s = collision::box_shape(0., 0., 0., 0.3125, 0.25, 1.);
-    let s = Shapes::or(s, collision::box_shape(0., 0.25, 0., 0.1875, 1., 1.));
-    Shapes::or(s, collision::box_shape(0.1875, 0.75, 0., 0.3125, 1., 1.))
+    let s = shape::box_shape(0., 0., 0., 0.3125, 0.25, 1.);
+    let s = Shapes::or(s, shape::box_shape(0., 0.25, 0., 0.1875, 1., 1.));
+    Shapes::or(s, shape::box_shape(0.1875, 0.75, 0., 0.3125, 1., 1.))
 });
 static SHAPE74: LazyLock<VoxelShape> =
-    LazyLock::new(|| collision::box_shape(0.375, 0., 0.375, 0.625, 0.625, 0.625));
+    LazyLock::new(|| shape::box_shape(0.375, 0., 0.375, 0.625, 0.625, 0.625));
 static SHAPE75: LazyLock<VoxelShape> =
-    LazyLock::new(|| collision::box_shape(0.34375, 0.1875, 0.6875, 0.65625, 0.8125, 1.));
+    LazyLock::new(|| shape::box_shape(0.34375, 0.1875, 0.6875, 0.65625, 0.8125, 1.));
 static SHAPE76: LazyLock<VoxelShape> =
-    LazyLock::new(|| collision::box_shape(0.34375, 0.1875, 0., 0.65625, 0.8125, 0.3125));
+    LazyLock::new(|| shape::box_shape(0.34375, 0.1875, 0., 0.65625, 0.8125, 0.3125));
 static SHAPE77: LazyLock<VoxelShape> =
-    LazyLock::new(|| collision::box_shape(0.6875, 0.1875, 0.34375, 1., 0.8125, 0.65625));
+    LazyLock::new(|| shape::box_shape(0.6875, 0.1875, 0.34375, 1., 0.8125, 0.65625));
 static SHAPE78: LazyLock<VoxelShape> =
-    LazyLock::new(|| collision::box_shape(0., 0.1875, 0.34375, 0.3125, 0.8125, 0.65625));
+    LazyLock::new(|| shape::box_shape(0., 0.1875, 0.34375, 0.3125, 0.8125, 0.65625));
 static SHAPE79: LazyLock<VoxelShape> = LazyLock::new(|| {
-    let s = collision::box_shape(0., 0., 0., 0.0625, 1., 1.);
-    let s = Shapes::or(s, collision::box_shape(0.0625, 0., 0., 1., 1., 0.0625));
-    let s = Shapes::or(s, collision::box_shape(0.0625, 0., 0.9375, 1., 1., 1.));
-    let s = Shapes::or(s, collision::box_shape(0.9375, 0., 0.0625, 1., 1., 0.9375));
+    let s = shape::box_shape(0., 0., 0., 0.0625, 1., 1.);
+    let s = Shapes::or(s, shape::box_shape(0.0625, 0., 0., 1., 1., 0.0625));
+    let s = Shapes::or(s, shape::box_shape(0.0625, 0., 0.9375, 1., 1., 1.));
+    let s = Shapes::or(s, shape::box_shape(0.9375, 0., 0.0625, 1., 1., 0.9375));
     Shapes::or(
         s,
-        collision::box_shape(0.0625, 0.9375, 0.0625, 0.9375, 1., 0.9375),
+        shape::box_shape(0.0625, 0.9375, 0.0625, 0.9375, 1., 0.9375),
     )
 });
 static SHAPE80: LazyLock<VoxelShape> = LazyLock::new(|| {
-    let s = collision::box_shape(0., 0., 0., 1., 1., 0.0625);
-    let s = Shapes::or(s, collision::box_shape(0., 0., 0.9375, 1., 1., 1.));
-    let s = Shapes::or(s, collision::box_shape(0.9375, 0., 0.0625, 1., 1., 0.9375));
-    Shapes::or(
-        s,
-        collision::box_shape(0., 0.9375, 0.0625, 0.9375, 1., 0.9375),
-    )
+    let s = shape::box_shape(0., 0., 0., 1., 1., 0.0625);
+    let s = Shapes::or(s, shape::box_shape(0., 0., 0.9375, 1., 1., 1.));
+    let s = Shapes::or(s, shape::box_shape(0.9375, 0., 0.0625, 1., 1., 0.9375));
+    Shapes::or(s, shape::box_shape(0., 0.9375, 0.0625, 0.9375, 1., 0.9375))
 });
 static SHAPE81: LazyLock<VoxelShape> = LazyLock::new(|| {
-    let s = collision::box_shape(0., 0., 0., 0.0625, 1., 1.);
-    let s = Shapes::or(s, collision::box_shape(0.0625, 0., 0., 1., 1., 0.0625));
-    let s = Shapes::or(s, collision::box_shape(0.0625, 0., 0.9375, 1., 1., 1.));
-    Shapes::or(s, collision::box_shape(0.9375, 0., 0.0625, 1., 1., 0.9375))
+    let s = shape::box_shape(0., 0., 0., 0.0625, 1., 1.);
+    let s = Shapes::or(s, shape::box_shape(0.0625, 0., 0., 1., 1., 0.0625));
+    let s = Shapes::or(s, shape::box_shape(0.0625, 0., 0.9375, 1., 1., 1.));
+    Shapes::or(s, shape::box_shape(0.9375, 0., 0.0625, 1., 1., 0.9375))
 });
 static SHAPE82: LazyLock<VoxelShape> = LazyLock::new(|| {
-    let s = collision::box_shape(0., 0., 0., 1., 1., 0.0625);
-    let s = Shapes::or(s, collision::box_shape(0., 0., 0.9375, 1., 1., 1.));
-    Shapes::or(s, collision::box_shape(0.9375, 0., 0.0625, 1., 1., 0.9375))
+    let s = shape::box_shape(0., 0., 0., 1., 1., 0.0625);
+    let s = Shapes::or(s, shape::box_shape(0., 0., 0.9375, 1., 1., 1.));
+    Shapes::or(s, shape::box_shape(0.9375, 0., 0.0625, 1., 1., 0.9375))
 });
 static SHAPE83: LazyLock<VoxelShape> = LazyLock::new(|| {
-    let s = collision::box_shape(0., 0., 0., 0.0625, 1., 1.);
-    let s = Shapes::or(s, collision::box_shape(0.0625, 0., 0., 1., 1., 0.0625));
-    let s = Shapes::or(s, collision::box_shape(0.9375, 0., 0.0625, 1., 1., 1.));
-    Shapes::or(
-        s,
-        collision::box_shape(0.0625, 0.9375, 0.0625, 0.9375, 1., 1.),
-    )
+    let s = shape::box_shape(0., 0., 0., 0.0625, 1., 1.);
+    let s = Shapes::or(s, shape::box_shape(0.0625, 0., 0., 1., 1., 0.0625));
+    let s = Shapes::or(s, shape::box_shape(0.9375, 0., 0.0625, 1., 1., 1.));
+    Shapes::or(s, shape::box_shape(0.0625, 0.9375, 0.0625, 0.9375, 1., 1.))
 });
 static SHAPE84: LazyLock<VoxelShape> = LazyLock::new(|| {
-    let s = collision::box_shape(0., 0., 0., 1., 1., 0.0625);
-    let s = Shapes::or(s, collision::box_shape(0.9375, 0., 0.0625, 1., 1., 1.));
-    Shapes::or(s, collision::box_shape(0., 0.9375, 0.0625, 0.9375, 1., 1.))
+    let s = shape::box_shape(0., 0., 0., 1., 1., 0.0625);
+    let s = Shapes::or(s, shape::box_shape(0.9375, 0., 0.0625, 1., 1., 1.));
+    Shapes::or(s, shape::box_shape(0., 0.9375, 0.0625, 0.9375, 1., 1.))
 });
 static SHAPE85: LazyLock<VoxelShape> = LazyLock::new(|| {
-    let s = collision::box_shape(0., 0., 0., 0.0625, 1., 1.);
-    let s = Shapes::or(s, collision::box_shape(0.0625, 0., 0., 1., 1., 0.0625));
-    Shapes::or(s, collision::box_shape(0.9375, 0., 0.0625, 1., 1., 1.))
+    let s = shape::box_shape(0., 0., 0., 0.0625, 1., 1.);
+    let s = Shapes::or(s, shape::box_shape(0.0625, 0., 0., 1., 1., 0.0625));
+    Shapes::or(s, shape::box_shape(0.9375, 0., 0.0625, 1., 1., 1.))
 });
 static SHAPE86: LazyLock<VoxelShape> = LazyLock::new(|| {
-    let s = collision::box_shape(0., 0., 0., 1., 1., 0.0625);
-    Shapes::or(s, collision::box_shape(0.9375, 0., 0.0625, 1., 1., 1.))
+    let s = shape::box_shape(0., 0., 0., 1., 1., 0.0625);
+    Shapes::or(s, shape::box_shape(0.9375, 0., 0.0625, 1., 1., 1.))
 });
 static SHAPE87: LazyLock<VoxelShape> = LazyLock::new(|| {
-    let s = collision::box_shape(0., 0., 0., 0.0625, 1., 1.);
-    let s = Shapes::or(s, collision::box_shape(0.0625, 0., 0.9375, 1., 1., 1.));
-    let s = Shapes::or(s, collision::box_shape(0.9375, 0., 0., 1., 1., 0.9375));
-    Shapes::or(
-        s,
-        collision::box_shape(0.0625, 0.9375, 0., 0.9375, 1., 0.9375),
-    )
+    let s = shape::box_shape(0., 0., 0., 0.0625, 1., 1.);
+    let s = Shapes::or(s, shape::box_shape(0.0625, 0., 0.9375, 1., 1., 1.));
+    let s = Shapes::or(s, shape::box_shape(0.9375, 0., 0., 1., 1., 0.9375));
+    Shapes::or(s, shape::box_shape(0.0625, 0.9375, 0., 0.9375, 1., 0.9375))
 });
 static SHAPE88: LazyLock<VoxelShape> = LazyLock::new(|| {
-    let s = collision::box_shape(0., 0., 0.9375, 1., 1., 1.);
-    let s = Shapes::or(s, collision::box_shape(0.9375, 0., 0., 1., 1., 0.9375));
-    Shapes::or(s, collision::box_shape(0., 0.9375, 0., 0.9375, 1., 0.9375))
+    let s = shape::box_shape(0., 0., 0.9375, 1., 1., 1.);
+    let s = Shapes::or(s, shape::box_shape(0.9375, 0., 0., 1., 1., 0.9375));
+    Shapes::or(s, shape::box_shape(0., 0.9375, 0., 0.9375, 1., 0.9375))
 });
 static SHAPE89: LazyLock<VoxelShape> = LazyLock::new(|| {
-    let s = collision::box_shape(0., 0., 0., 0.0625, 1., 1.);
-    let s = Shapes::or(s, collision::box_shape(0.0625, 0., 0.9375, 1., 1., 1.));
-    Shapes::or(s, collision::box_shape(0.9375, 0., 0., 1., 1., 0.9375))
+    let s = shape::box_shape(0., 0., 0., 0.0625, 1., 1.);
+    let s = Shapes::or(s, shape::box_shape(0.0625, 0., 0.9375, 1., 1., 1.));
+    Shapes::or(s, shape::box_shape(0.9375, 0., 0., 1., 1., 0.9375))
 });
 static SHAPE90: LazyLock<VoxelShape> = LazyLock::new(|| {
-    let s = collision::box_shape(0., 0., 0.9375, 1., 1., 1.);
-    Shapes::or(s, collision::box_shape(0.9375, 0., 0., 1., 1., 0.9375))
+    let s = shape::box_shape(0., 0., 0.9375, 1., 1., 1.);
+    Shapes::or(s, shape::box_shape(0.9375, 0., 0., 1., 1., 0.9375))
 });
 static SHAPE91: LazyLock<VoxelShape> = LazyLock::new(|| {
-    let s = collision::box_shape(0., 0., 0., 0.0625, 1., 1.);
-    let s = Shapes::or(s, collision::box_shape(0.9375, 0., 0., 1., 1., 1.));
-    Shapes::or(s, collision::box_shape(0.0625, 0.9375, 0., 0.9375, 1., 1.))
+    let s = shape::box_shape(0., 0., 0., 0.0625, 1., 1.);
+    let s = Shapes::or(s, shape::box_shape(0.9375, 0., 0., 1., 1., 1.));
+    Shapes::or(s, shape::box_shape(0.0625, 0.9375, 0., 0.9375, 1., 1.))
 });
 static SHAPE92: LazyLock<VoxelShape> = LazyLock::new(|| {
-    let s = collision::box_shape(0.9375, 0., 0., 1., 1., 1.);
-    Shapes::or(s, collision::box_shape(0., 0.9375, 0., 0.9375, 1., 1.))
+    let s = shape::box_shape(0.9375, 0., 0., 1., 1., 1.);
+    Shapes::or(s, shape::box_shape(0., 0.9375, 0., 0.9375, 1., 1.))
 });
 static SHAPE93: LazyLock<VoxelShape> = LazyLock::new(|| {
-    let s = collision::box_shape(0., 0., 0., 0.0625, 1., 1.);
-    Shapes::or(s, collision::box_shape(0.9375, 0., 0., 1., 1., 1.))
+    let s = shape::box_shape(0., 0., 0., 0.0625, 1., 1.);
+    Shapes::or(s, shape::box_shape(0.9375, 0., 0., 1., 1., 1.))
 });
 static SHAPE94: LazyLock<VoxelShape> =
-    LazyLock::new(|| collision::box_shape(0.9375, 0., 0., 1., 1., 1.));
+    LazyLock::new(|| shape::box_shape(0.9375, 0., 0., 1., 1., 1.));
 static SHAPE95: LazyLock<VoxelShape> = LazyLock::new(|| {
-    let s = collision::box_shape(0., 0., 0., 0.0625, 1., 1.);
-    let s = Shapes::or(s, collision::box_shape(0.0625, 0., 0., 1., 1., 0.0625));
-    let s = Shapes::or(s, collision::box_shape(0.0625, 0., 0.9375, 1., 1., 1.));
-    Shapes::or(
-        s,
-        collision::box_shape(0.0625, 0.9375, 0.0625, 1., 1., 0.9375),
-    )
+    let s = shape::box_shape(0., 0., 0., 0.0625, 1., 1.);
+    let s = Shapes::or(s, shape::box_shape(0.0625, 0., 0., 1., 1., 0.0625));
+    let s = Shapes::or(s, shape::box_shape(0.0625, 0., 0.9375, 1., 1., 1.));
+    Shapes::or(s, shape::box_shape(0.0625, 0.9375, 0.0625, 1., 1., 0.9375))
 });
 static SHAPE96: LazyLock<VoxelShape> = LazyLock::new(|| {
-    let s = collision::box_shape(0., 0., 0., 1., 1., 0.0625);
-    let s = Shapes::or(s, collision::box_shape(0., 0., 0.9375, 1., 1., 1.));
-    Shapes::or(s, collision::box_shape(0., 0.9375, 0.0625, 1., 1., 0.9375))
+    let s = shape::box_shape(0., 0., 0., 1., 1., 0.0625);
+    let s = Shapes::or(s, shape::box_shape(0., 0., 0.9375, 1., 1., 1.));
+    Shapes::or(s, shape::box_shape(0., 0.9375, 0.0625, 1., 1., 0.9375))
 });
 static SHAPE97: LazyLock<VoxelShape> = LazyLock::new(|| {
-    let s = collision::box_shape(0., 0., 0., 0.0625, 1., 1.);
-    let s = Shapes::or(s, collision::box_shape(0.0625, 0., 0., 1., 1., 0.0625));
-    Shapes::or(s, collision::box_shape(0.0625, 0., 0.9375, 1., 1., 1.))
+    let s = shape::box_shape(0., 0., 0., 0.0625, 1., 1.);
+    let s = Shapes::or(s, shape::box_shape(0.0625, 0., 0., 1., 1., 0.0625));
+    Shapes::or(s, shape::box_shape(0.0625, 0., 0.9375, 1., 1., 1.))
 });
 static SHAPE98: LazyLock<VoxelShape> = LazyLock::new(|| {
-    let s = collision::box_shape(0., 0., 0., 1., 1., 0.0625);
-    Shapes::or(s, collision::box_shape(0., 0., 0.9375, 1., 1., 1.))
+    let s = shape::box_shape(0., 0., 0., 1., 1., 0.0625);
+    Shapes::or(s, shape::box_shape(0., 0., 0.9375, 1., 1., 1.))
 });
 static SHAPE99: LazyLock<VoxelShape> = LazyLock::new(|| {
-    let s = collision::box_shape(0., 0., 0., 0.0625, 1., 1.);
-    let s = Shapes::or(s, collision::box_shape(0.0625, 0., 0., 1., 1., 0.0625));
-    Shapes::or(s, collision::box_shape(0.0625, 0.9375, 0.0625, 1., 1., 1.))
+    let s = shape::box_shape(0., 0., 0., 0.0625, 1., 1.);
+    let s = Shapes::or(s, shape::box_shape(0.0625, 0., 0., 1., 1., 0.0625));
+    Shapes::or(s, shape::box_shape(0.0625, 0.9375, 0.0625, 1., 1., 1.))
 });
 static SHAPE100: LazyLock<VoxelShape> = LazyLock::new(|| {
-    let s = collision::box_shape(0., 0., 0., 1., 1., 0.0625);
-    Shapes::or(s, collision::box_shape(0., 0.9375, 0.0625, 1., 1., 1.))
+    let s = shape::box_shape(0., 0., 0., 1., 1., 0.0625);
+    Shapes::or(s, shape::box_shape(0., 0.9375, 0.0625, 1., 1., 1.))
 });
 static SHAPE101: LazyLock<VoxelShape> = LazyLock::new(|| {
-    let s = collision::box_shape(0., 0., 0., 0.0625, 1., 1.);
-    Shapes::or(s, collision::box_shape(0.0625, 0., 0., 1., 1., 0.0625))
+    let s = shape::box_shape(0., 0., 0., 0.0625, 1., 1.);
+    Shapes::or(s, shape::box_shape(0.0625, 0., 0., 1., 1., 0.0625))
 });
 static SHAPE102: LazyLock<VoxelShape> =
-    LazyLock::new(|| collision::box_shape(0., 0., 0., 1., 1., 0.0625));
+    LazyLock::new(|| shape::box_shape(0., 0., 0., 1., 1., 0.0625));
 static SHAPE103: LazyLock<VoxelShape> = LazyLock::new(|| {
-    let s = collision::box_shape(0., 0., 0., 0.0625, 1., 1.);
-    let s = Shapes::or(s, collision::box_shape(0.0625, 0., 0.9375, 1., 1., 1.));
-    Shapes::or(s, collision::box_shape(0.0625, 0.9375, 0., 1., 1., 0.9375))
+    let s = shape::box_shape(0., 0., 0., 0.0625, 1., 1.);
+    let s = Shapes::or(s, shape::box_shape(0.0625, 0., 0.9375, 1., 1., 1.));
+    Shapes::or(s, shape::box_shape(0.0625, 0.9375, 0., 1., 1., 0.9375))
 });
 static SHAPE104: LazyLock<VoxelShape> = LazyLock::new(|| {
-    let s = collision::box_shape(0., 0., 0.9375, 1., 1., 1.);
-    Shapes::or(s, collision::box_shape(0., 0.9375, 0., 1., 1., 0.9375))
+    let s = shape::box_shape(0., 0., 0.9375, 1., 1., 1.);
+    Shapes::or(s, shape::box_shape(0., 0.9375, 0., 1., 1., 0.9375))
 });
 static SHAPE105: LazyLock<VoxelShape> = LazyLock::new(|| {
-    let s = collision::box_shape(0., 0., 0., 0.0625, 1., 1.);
-    Shapes::or(s, collision::box_shape(0.0625, 0., 0.9375, 1., 1., 1.))
+    let s = shape::box_shape(0., 0., 0., 0.0625, 1., 1.);
+    Shapes::or(s, shape::box_shape(0.0625, 0., 0.9375, 1., 1., 1.))
 });
 static SHAPE106: LazyLock<VoxelShape> =
-    LazyLock::new(|| collision::box_shape(0., 0., 0.9375, 1., 1., 1.));
+    LazyLock::new(|| shape::box_shape(0., 0., 0.9375, 1., 1., 1.));
 static SHAPE107: LazyLock<VoxelShape> = LazyLock::new(|| {
-    let s = collision::box_shape(0., 0., 0., 0.0625, 1., 1.);
-    Shapes::or(s, collision::box_shape(0.0625, 0.9375, 0., 1., 1., 1.))
+    let s = shape::box_shape(0., 0., 0., 0.0625, 1., 1.);
+    Shapes::or(s, shape::box_shape(0.0625, 0.9375, 0., 1., 1., 1.))
 });
 static SHAPE108: LazyLock<VoxelShape> =
-    LazyLock::new(|| collision::box_shape(0., 0.9375, 0., 1., 1., 1.));
+    LazyLock::new(|| shape::box_shape(0., 0.9375, 0., 1., 1., 1.));
 static SHAPE109: LazyLock<VoxelShape> =
-    LazyLock::new(|| collision::box_shape(0., 0., 0., 0.0625, 1., 1.));
+    LazyLock::new(|| shape::box_shape(0., 0., 0., 0.0625, 1., 1.));
 static SHAPE110: LazyLock<VoxelShape> =
-    LazyLock::new(|| collision::box_shape(0., 0., 0., 1., 0.0625, 1.));
+    LazyLock::new(|| shape::box_shape(0., 0., 0., 1., 0.0625, 1.));
 static SHAPE111: LazyLock<VoxelShape> =
-    LazyLock::new(|| collision::box_shape(0.0625, 0., 0.0625, 0.9375, 0.875, 0.9375));
+    LazyLock::new(|| shape::box_shape(0.0625, 0., 0.0625, 0.9375, 0.875, 0.9375));
 static SHAPE112: LazyLock<VoxelShape> =
-    LazyLock::new(|| collision::box_shape(0.0625, 0., 0.0625, 1., 0.875, 0.9375));
+    LazyLock::new(|| shape::box_shape(0.0625, 0., 0.0625, 1., 0.875, 0.9375));
 static SHAPE113: LazyLock<VoxelShape> =
-    LazyLock::new(|| collision::box_shape(0., 0., 0.0625, 0.9375, 0.875, 0.9375));
+    LazyLock::new(|| shape::box_shape(0., 0., 0.0625, 0.9375, 0.875, 0.9375));
 static SHAPE114: LazyLock<VoxelShape> =
-    LazyLock::new(|| collision::box_shape(0.0625, 0., 0., 0.9375, 0.875, 0.9375));
+    LazyLock::new(|| shape::box_shape(0.0625, 0., 0., 0.9375, 0.875, 0.9375));
 static SHAPE115: LazyLock<VoxelShape> =
-    LazyLock::new(|| collision::box_shape(0.0625, 0., 0.0625, 0.9375, 0.875, 1.));
+    LazyLock::new(|| shape::box_shape(0.0625, 0., 0.0625, 0.9375, 0.875, 1.));
 static SHAPE116: LazyLock<VoxelShape> = LazyLock::new(|| {
-    let s = collision::box_shape(0., 0., 0.1875, 1., 0.0625, 0.8125);
-    let s = Shapes::or(
-        s,
-        collision::box_shape(0.1875, 0., 0., 0.8125, 0.0625, 0.1875),
-    );
-    let s = Shapes::or(
-        s,
-        collision::box_shape(0.1875, 0., 0.8125, 0.8125, 0.0625, 1.),
-    );
-    let s = Shapes::or(
-        s,
-        collision::box_shape(0., 0.0625, 0.1875, 0.0625, 1., 0.8125),
-    );
-    let s = Shapes::or(
-        s,
-        collision::box_shape(0.1875, 0.0625, 0., 0.8125, 1., 0.0625),
-    );
-    let s = Shapes::or(
-        s,
-        collision::box_shape(0.1875, 0.0625, 0.9375, 0.8125, 1., 1.),
-    );
-    Shapes::or(
-        s,
-        collision::box_shape(0.9375, 0.0625, 0.1875, 1., 1., 0.8125),
-    )
+    let s = shape::box_shape(0., 0., 0.1875, 1., 0.0625, 0.8125);
+    let s = Shapes::or(s, shape::box_shape(0.1875, 0., 0., 0.8125, 0.0625, 0.1875));
+    let s = Shapes::or(s, shape::box_shape(0.1875, 0., 0.8125, 0.8125, 0.0625, 1.));
+    let s = Shapes::or(s, shape::box_shape(0., 0.0625, 0.1875, 0.0625, 1., 0.8125));
+    let s = Shapes::or(s, shape::box_shape(0.1875, 0.0625, 0., 0.8125, 1., 0.0625));
+    let s = Shapes::or(s, shape::box_shape(0.1875, 0.0625, 0.9375, 0.8125, 1., 1.));
+    Shapes::or(s, shape::box_shape(0.9375, 0.0625, 0.1875, 1., 1., 0.8125))
 });
 static SHAPE117: LazyLock<VoxelShape> = LazyLock::new(|| {
-    let s = collision::box_shape(0., 0., 0.1875, 1., 0.0625, 0.8125);
-    let s = Shapes::or(
-        s,
-        collision::box_shape(0.1875, 0., 0., 0.8125, 0.0625, 0.1875),
-    );
-    let s = Shapes::or(
-        s,
-        collision::box_shape(0.1875, 0., 0.8125, 0.8125, 0.0625, 1.),
-    );
-    let s = Shapes::or(
-        s,
-        collision::box_shape(0.1875, 0.0625, 0., 0.8125, 1., 0.0625),
-    );
-    let s = Shapes::or(
-        s,
-        collision::box_shape(0.1875, 0.0625, 0.9375, 0.8125, 1., 1.),
-    );
-    Shapes::or(
-        s,
-        collision::box_shape(0.9375, 0.0625, 0.1875, 1., 1., 0.8125),
-    )
+    let s = shape::box_shape(0., 0., 0.1875, 1., 0.0625, 0.8125);
+    let s = Shapes::or(s, shape::box_shape(0.1875, 0., 0., 0.8125, 0.0625, 0.1875));
+    let s = Shapes::or(s, shape::box_shape(0.1875, 0., 0.8125, 0.8125, 0.0625, 1.));
+    let s = Shapes::or(s, shape::box_shape(0.1875, 0.0625, 0., 0.8125, 1., 0.0625));
+    let s = Shapes::or(s, shape::box_shape(0.1875, 0.0625, 0.9375, 0.8125, 1., 1.));
+    Shapes::or(s, shape::box_shape(0.9375, 0.0625, 0.1875, 1., 1., 0.8125))
 });
 static SHAPE118: LazyLock<VoxelShape> = LazyLock::new(|| {
-    let s = collision::box_shape(0.1875, 0., 0., 0.8125, 0.0625, 1.);
-    let s = Shapes::or(
-        s,
-        collision::box_shape(0.8125, 0., 0.1875, 1., 0.0625, 0.8125),
-    );
-    let s = Shapes::or(
-        s,
-        collision::box_shape(0.1875, 0.0625, 0., 0.8125, 1., 0.0625),
-    );
-    let s = Shapes::or(
-        s,
-        collision::box_shape(0.1875, 0.0625, 0.9375, 0.8125, 1., 1.),
-    );
-    Shapes::or(
-        s,
-        collision::box_shape(0.9375, 0.0625, 0.1875, 1., 1., 0.8125),
-    )
+    let s = shape::box_shape(0.1875, 0., 0., 0.8125, 0.0625, 1.);
+    let s = Shapes::or(s, shape::box_shape(0.8125, 0., 0.1875, 1., 0.0625, 0.8125));
+    let s = Shapes::or(s, shape::box_shape(0.1875, 0.0625, 0., 0.8125, 1., 0.0625));
+    let s = Shapes::or(s, shape::box_shape(0.1875, 0.0625, 0.9375, 0.8125, 1., 1.));
+    Shapes::or(s, shape::box_shape(0.9375, 0.0625, 0.1875, 1., 1., 0.8125))
 });
 static SHAPE119: LazyLock<VoxelShape> = LazyLock::new(|| {
-    let s = collision::box_shape(0., 0., 0.1875, 1., 0.0625, 0.8125);
-    let s = Shapes::or(
-        s,
-        collision::box_shape(0.1875, 0., 0., 0.8125, 0.0625, 0.1875),
-    );
-    let s = Shapes::or(
-        s,
-        collision::box_shape(0.1875, 0., 0.8125, 0.8125, 0.0625, 1.),
-    );
-    let s = Shapes::or(
-        s,
-        collision::box_shape(0., 0.0625, 0.1875, 0.0625, 1., 0.8125),
-    );
-    let s = Shapes::or(
-        s,
-        collision::box_shape(0.1875, 0.0625, 0., 0.8125, 1., 0.0625),
-    );
-    Shapes::or(
-        s,
-        collision::box_shape(0.9375, 0.0625, 0.1875, 1., 1., 0.8125),
-    )
+    let s = shape::box_shape(0., 0., 0.1875, 1., 0.0625, 0.8125);
+    let s = Shapes::or(s, shape::box_shape(0.1875, 0., 0., 0.8125, 0.0625, 0.1875));
+    let s = Shapes::or(s, shape::box_shape(0.1875, 0., 0.8125, 0.8125, 0.0625, 1.));
+    let s = Shapes::or(s, shape::box_shape(0., 0.0625, 0.1875, 0.0625, 1., 0.8125));
+    let s = Shapes::or(s, shape::box_shape(0.1875, 0.0625, 0., 0.8125, 1., 0.0625));
+    Shapes::or(s, shape::box_shape(0.9375, 0.0625, 0.1875, 1., 1., 0.8125))
 });
 static SHAPE120: LazyLock<VoxelShape> = LazyLock::new(|| {
-    let s = collision::box_shape(0., 0., 0.1875, 1., 0.0625, 0.8125);
-    let s = Shapes::or(
-        s,
-        collision::box_shape(0.1875, 0., 0., 0.8125, 0.0625, 0.1875),
-    );
-    let s = Shapes::or(
-        s,
-        collision::box_shape(0.1875, 0., 0.8125, 0.8125, 0.0625, 1.),
-    );
-    let s = Shapes::or(
-        s,
-        collision::box_shape(0.1875, 0.0625, 0., 0.8125, 1., 0.0625),
-    );
-    Shapes::or(
-        s,
-        collision::box_shape(0.9375, 0.0625, 0.1875, 1., 1., 0.8125),
-    )
+    let s = shape::box_shape(0., 0., 0.1875, 1., 0.0625, 0.8125);
+    let s = Shapes::or(s, shape::box_shape(0.1875, 0., 0., 0.8125, 0.0625, 0.1875));
+    let s = Shapes::or(s, shape::box_shape(0.1875, 0., 0.8125, 0.8125, 0.0625, 1.));
+    let s = Shapes::or(s, shape::box_shape(0.1875, 0.0625, 0., 0.8125, 1., 0.0625));
+    Shapes::or(s, shape::box_shape(0.9375, 0.0625, 0.1875, 1., 1., 0.8125))
 });
 static SHAPE121: LazyLock<VoxelShape> = LazyLock::new(|| {
-    let s = collision::box_shape(0.1875, 0., 0., 0.8125, 0.0625, 1.);
-    let s = Shapes::or(
-        s,
-        collision::box_shape(0.8125, 0., 0.1875, 1., 0.0625, 0.8125),
-    );
-    let s = Shapes::or(
-        s,
-        collision::box_shape(0.1875, 0.0625, 0., 0.8125, 1., 0.0625),
-    );
-    Shapes::or(
-        s,
-        collision::box_shape(0.9375, 0.0625, 0.1875, 1., 1., 0.8125),
-    )
+    let s = shape::box_shape(0.1875, 0., 0., 0.8125, 0.0625, 1.);
+    let s = Shapes::or(s, shape::box_shape(0.8125, 0., 0.1875, 1., 0.0625, 0.8125));
+    let s = Shapes::or(s, shape::box_shape(0.1875, 0.0625, 0., 0.8125, 1., 0.0625));
+    Shapes::or(s, shape::box_shape(0.9375, 0.0625, 0.1875, 1., 1., 0.8125))
 });
 static SHAPE122: LazyLock<VoxelShape> = LazyLock::new(|| {
-    let s = collision::box_shape(0., 0., 0.1875, 1., 0.0625, 0.8125);
-    let s = Shapes::or(
-        s,
-        collision::box_shape(0.1875, 0., 0., 0.8125, 0.0625, 0.1875),
-    );
-    let s = Shapes::or(
-        s,
-        collision::box_shape(0., 0.0625, 0.1875, 0.0625, 1., 0.8125),
-    );
-    let s = Shapes::or(
-        s,
-        collision::box_shape(0.1875, 0.0625, 0., 0.8125, 1., 0.0625),
-    );
-    Shapes::or(
-        s,
-        collision::box_shape(0.9375, 0.0625, 0.1875, 1., 1., 0.8125),
-    )
+    let s = shape::box_shape(0., 0., 0.1875, 1., 0.0625, 0.8125);
+    let s = Shapes::or(s, shape::box_shape(0.1875, 0., 0., 0.8125, 0.0625, 0.1875));
+    let s = Shapes::or(s, shape::box_shape(0., 0.0625, 0.1875, 0.0625, 1., 0.8125));
+    let s = Shapes::or(s, shape::box_shape(0.1875, 0.0625, 0., 0.8125, 1., 0.0625));
+    Shapes::or(s, shape::box_shape(0.9375, 0.0625, 0.1875, 1., 1., 0.8125))
 });
 static SHAPE123: LazyLock<VoxelShape> = LazyLock::new(|| {
-    let s = collision::box_shape(0., 0., 0.1875, 1., 0.0625, 0.8125);
-    let s = Shapes::or(
-        s,
-        collision::box_shape(0.1875, 0., 0., 0.8125, 0.0625, 0.1875),
-    );
-    let s = Shapes::or(
-        s,
-        collision::box_shape(0.1875, 0.0625, 0., 0.8125, 1., 0.0625),
-    );
-    Shapes::or(
-        s,
-        collision::box_shape(0.9375, 0.0625, 0.1875, 1., 1., 0.8125),
-    )
+    let s = shape::box_shape(0., 0., 0.1875, 1., 0.0625, 0.8125);
+    let s = Shapes::or(s, shape::box_shape(0.1875, 0., 0., 0.8125, 0.0625, 0.1875));
+    let s = Shapes::or(s, shape::box_shape(0.1875, 0.0625, 0., 0.8125, 1., 0.0625));
+    Shapes::or(s, shape::box_shape(0.9375, 0.0625, 0.1875, 1., 1., 0.8125))
 });
 static SHAPE124: LazyLock<VoxelShape> = LazyLock::new(|| {
-    let s = collision::box_shape(0.1875, 0., 0., 0.8125, 0.0625, 0.8125);
-    let s = Shapes::or(
-        s,
-        collision::box_shape(0.8125, 0., 0.1875, 1., 0.0625, 0.8125),
-    );
-    let s = Shapes::or(
-        s,
-        collision::box_shape(0.1875, 0.0625, 0., 0.8125, 1., 0.0625),
-    );
-    Shapes::or(
-        s,
-        collision::box_shape(0.9375, 0.0625, 0.1875, 1., 1., 0.8125),
-    )
+    let s = shape::box_shape(0.1875, 0., 0., 0.8125, 0.0625, 0.8125);
+    let s = Shapes::or(s, shape::box_shape(0.8125, 0., 0.1875, 1., 0.0625, 0.8125));
+    let s = Shapes::or(s, shape::box_shape(0.1875, 0.0625, 0., 0.8125, 1., 0.0625));
+    Shapes::or(s, shape::box_shape(0.9375, 0.0625, 0.1875, 1., 1., 0.8125))
 });
 static SHAPE125: LazyLock<VoxelShape> = LazyLock::new(|| {
-    let s = collision::box_shape(0., 0., 0.1875, 1., 0.0625, 0.8125);
-    let s = Shapes::or(
-        s,
-        collision::box_shape(0.1875, 0., 0., 0.8125, 0.0625, 0.1875),
-    );
-    let s = Shapes::or(
-        s,
-        collision::box_shape(0.1875, 0., 0.8125, 0.8125, 0.0625, 1.),
-    );
-    let s = Shapes::or(
-        s,
-        collision::box_shape(0., 0.0625, 0.1875, 0.0625, 1., 0.8125),
-    );
-    let s = Shapes::or(
-        s,
-        collision::box_shape(0.1875, 0.0625, 0.9375, 0.8125, 1., 1.),
-    );
-    Shapes::or(
-        s,
-        collision::box_shape(0.9375, 0.0625, 0.1875, 1., 1., 0.8125),
-    )
+    let s = shape::box_shape(0., 0., 0.1875, 1., 0.0625, 0.8125);
+    let s = Shapes::or(s, shape::box_shape(0.1875, 0., 0., 0.8125, 0.0625, 0.1875));
+    let s = Shapes::or(s, shape::box_shape(0.1875, 0., 0.8125, 0.8125, 0.0625, 1.));
+    let s = Shapes::or(s, shape::box_shape(0., 0.0625, 0.1875, 0.0625, 1., 0.8125));
+    let s = Shapes::or(s, shape::box_shape(0.1875, 0.0625, 0.9375, 0.8125, 1., 1.));
+    Shapes::or(s, shape::box_shape(0.9375, 0.0625, 0.1875, 1., 1., 0.8125))
 });
 static SHAPE126: LazyLock<VoxelShape> = LazyLock::new(|| {
-    let s = collision::box_shape(0., 0., 0.1875, 1., 0.0625, 0.8125);
-    let s = Shapes::or(
-        s,
-        collision::box_shape(0.1875, 0., 0., 0.8125, 0.0625, 0.1875),
-    );
-    let s = Shapes::or(
-        s,
-        collision::box_shape(0.1875, 0., 0.8125, 0.8125, 0.0625, 1.),
-    );
-    let s = Shapes::or(
-        s,
-        collision::box_shape(0.1875, 0.0625, 0.9375, 0.8125, 1., 1.),
-    );
-    Shapes::or(
-        s,
-        collision::box_shape(0.9375, 0.0625, 0.1875, 1., 1., 0.8125),
-    )
+    let s = shape::box_shape(0., 0., 0.1875, 1., 0.0625, 0.8125);
+    let s = Shapes::or(s, shape::box_shape(0.1875, 0., 0., 0.8125, 0.0625, 0.1875));
+    let s = Shapes::or(s, shape::box_shape(0.1875, 0., 0.8125, 0.8125, 0.0625, 1.));
+    let s = Shapes::or(s, shape::box_shape(0.1875, 0.0625, 0.9375, 0.8125, 1., 1.));
+    Shapes::or(s, shape::box_shape(0.9375, 0.0625, 0.1875, 1., 1., 0.8125))
 });
 static SHAPE127: LazyLock<VoxelShape> = LazyLock::new(|| {
-    let s = collision::box_shape(0.1875, 0., 0., 0.8125, 0.0625, 1.);
-    let s = Shapes::or(
-        s,
-        collision::box_shape(0.8125, 0., 0.1875, 1., 0.0625, 0.8125),
-    );
-    let s = Shapes::or(
-        s,
-        collision::box_shape(0.1875, 0.0625, 0.9375, 0.8125, 1., 1.),
-    );
-    Shapes::or(
-        s,
-        collision::box_shape(0.9375, 0.0625, 0.1875, 1., 1., 0.8125),
-    )
+    let s = shape::box_shape(0.1875, 0., 0., 0.8125, 0.0625, 1.);
+    let s = Shapes::or(s, shape::box_shape(0.8125, 0., 0.1875, 1., 0.0625, 0.8125));
+    let s = Shapes::or(s, shape::box_shape(0.1875, 0.0625, 0.9375, 0.8125, 1., 1.));
+    Shapes::or(s, shape::box_shape(0.9375, 0.0625, 0.1875, 1., 1., 0.8125))
 });
 static SHAPE128: LazyLock<VoxelShape> = LazyLock::new(|| {
-    let s = collision::box_shape(0., 0., 0.1875, 1., 0.0625, 0.8125);
-    let s = Shapes::or(
-        s,
-        collision::box_shape(0.1875, 0., 0., 0.8125, 0.0625, 0.1875),
-    );
-    let s = Shapes::or(
-        s,
-        collision::box_shape(0.1875, 0., 0.8125, 0.8125, 0.0625, 1.),
-    );
-    let s = Shapes::or(
-        s,
-        collision::box_shape(0., 0.0625, 0.1875, 0.0625, 1., 0.8125),
-    );
-    Shapes::or(
-        s,
-        collision::box_shape(0.9375, 0.0625, 0.1875, 1., 1., 0.8125),
-    )
+    let s = shape::box_shape(0., 0., 0.1875, 1., 0.0625, 0.8125);
+    let s = Shapes::or(s, shape::box_shape(0.1875, 0., 0., 0.8125, 0.0625, 0.1875));
+    let s = Shapes::or(s, shape::box_shape(0.1875, 0., 0.8125, 0.8125, 0.0625, 1.));
+    let s = Shapes::or(s, shape::box_shape(0., 0.0625, 0.1875, 0.0625, 1., 0.8125));
+    Shapes::or(s, shape::box_shape(0.9375, 0.0625, 0.1875, 1., 1., 0.8125))
 });
 static SHAPE129: LazyLock<VoxelShape> = LazyLock::new(|| {
-    let s = collision::box_shape(0., 0., 0.1875, 1., 0.0625, 0.8125);
-    let s = Shapes::or(
-        s,
-        collision::box_shape(0.1875, 0., 0., 0.8125, 0.0625, 0.1875),
-    );
-    let s = Shapes::or(
-        s,
-        collision::box_shape(0.1875, 0., 0.8125, 0.8125, 0.0625, 1.),
-    );
-    Shapes::or(
-        s,
-        collision::box_shape(0.9375, 0.0625, 0.1875, 1., 1., 0.8125),
-    )
+    let s = shape::box_shape(0., 0., 0.1875, 1., 0.0625, 0.8125);
+    let s = Shapes::or(s, shape::box_shape(0.1875, 0., 0., 0.8125, 0.0625, 0.1875));
+    let s = Shapes::or(s, shape::box_shape(0.1875, 0., 0.8125, 0.8125, 0.0625, 1.));
+    Shapes::or(s, shape::box_shape(0.9375, 0.0625, 0.1875, 1., 1., 0.8125))
 });
 static SHAPE130: LazyLock<VoxelShape> = LazyLock::new(|| {
-    let s = collision::box_shape(0.1875, 0., 0., 0.8125, 0.0625, 1.);
-    let s = Shapes::or(
-        s,
-        collision::box_shape(0.8125, 0., 0.1875, 1., 0.0625, 0.8125),
-    );
-    Shapes::or(
-        s,
-        collision::box_shape(0.9375, 0.0625, 0.1875, 1., 1., 0.8125),
-    )
+    let s = shape::box_shape(0.1875, 0., 0., 0.8125, 0.0625, 1.);
+    let s = Shapes::or(s, shape::box_shape(0.8125, 0., 0.1875, 1., 0.0625, 0.8125));
+    Shapes::or(s, shape::box_shape(0.9375, 0.0625, 0.1875, 1., 1., 0.8125))
 });
 static SHAPE131: LazyLock<VoxelShape> = LazyLock::new(|| {
-    let s = collision::box_shape(0., 0., 0.1875, 1., 0.0625, 0.8125);
-    let s = Shapes::or(
-        s,
-        collision::box_shape(0.1875, 0., 0., 0.8125, 0.0625, 0.1875),
-    );
-    let s = Shapes::or(
-        s,
-        collision::box_shape(0., 0.0625, 0.1875, 0.0625, 1., 0.8125),
-    );
-    Shapes::or(
-        s,
-        collision::box_shape(0.9375, 0.0625, 0.1875, 1., 1., 0.8125),
-    )
+    let s = shape::box_shape(0., 0., 0.1875, 1., 0.0625, 0.8125);
+    let s = Shapes::or(s, shape::box_shape(0.1875, 0., 0., 0.8125, 0.0625, 0.1875));
+    let s = Shapes::or(s, shape::box_shape(0., 0.0625, 0.1875, 0.0625, 1., 0.8125));
+    Shapes::or(s, shape::box_shape(0.9375, 0.0625, 0.1875, 1., 1., 0.8125))
 });
 static SHAPE132: LazyLock<VoxelShape> = LazyLock::new(|| {
-    let s = collision::box_shape(0., 0., 0.1875, 1., 0.0625, 0.8125);
-    let s = Shapes::or(
-        s,
-        collision::box_shape(0.1875, 0., 0., 0.8125, 0.0625, 0.1875),
-    );
-    Shapes::or(
-        s,
-        collision::box_shape(0.9375, 0.0625, 0.1875, 1., 1., 0.8125),
-    )
+    let s = shape::box_shape(0., 0., 0.1875, 1., 0.0625, 0.8125);
+    let s = Shapes::or(s, shape::box_shape(0.1875, 0., 0., 0.8125, 0.0625, 0.1875));
+    Shapes::or(s, shape::box_shape(0.9375, 0.0625, 0.1875, 1., 1., 0.8125))
 });
 static SHAPE133: LazyLock<VoxelShape> = LazyLock::new(|| {
-    let s = collision::box_shape(0.1875, 0., 0., 0.8125, 0.0625, 0.8125);
-    let s = Shapes::or(
-        s,
-        collision::box_shape(0.8125, 0., 0.1875, 1., 0.0625, 0.8125),
-    );
-    Shapes::or(
-        s,
-        collision::box_shape(0.9375, 0.0625, 0.1875, 1., 1., 0.8125),
-    )
+    let s = shape::box_shape(0.1875, 0., 0., 0.8125, 0.0625, 0.8125);
+    let s = Shapes::or(s, shape::box_shape(0.8125, 0., 0.1875, 1., 0.0625, 0.8125));
+    Shapes::or(s, shape::box_shape(0.9375, 0.0625, 0.1875, 1., 1., 0.8125))
 });
 static SHAPE134: LazyLock<VoxelShape> = LazyLock::new(|| {
-    let s = collision::box_shape(0., 0., 0.1875, 1., 0.0625, 0.8125);
-    let s = Shapes::or(
-        s,
-        collision::box_shape(0.1875, 0., 0.8125, 0.8125, 0.0625, 1.),
-    );
-    let s = Shapes::or(
-        s,
-        collision::box_shape(0., 0.0625, 0.1875, 0.0625, 1., 0.8125),
-    );
-    let s = Shapes::or(
-        s,
-        collision::box_shape(0.1875, 0.0625, 0.9375, 0.8125, 1., 1.),
-    );
-    Shapes::or(
-        s,
-        collision::box_shape(0.9375, 0.0625, 0.1875, 1., 1., 0.8125),
-    )
+    let s = shape::box_shape(0., 0., 0.1875, 1., 0.0625, 0.8125);
+    let s = Shapes::or(s, shape::box_shape(0.1875, 0., 0.8125, 0.8125, 0.0625, 1.));
+    let s = Shapes::or(s, shape::box_shape(0., 0.0625, 0.1875, 0.0625, 1., 0.8125));
+    let s = Shapes::or(s, shape::box_shape(0.1875, 0.0625, 0.9375, 0.8125, 1., 1.));
+    Shapes::or(s, shape::box_shape(0.9375, 0.0625, 0.1875, 1., 1., 0.8125))
 });
 static SHAPE135: LazyLock<VoxelShape> = LazyLock::new(|| {
-    let s = collision::box_shape(0., 0., 0.1875, 1., 0.0625, 0.8125);
-    let s = Shapes::or(
-        s,
-        collision::box_shape(0.1875, 0., 0.8125, 0.8125, 0.0625, 1.),
-    );
-    let s = Shapes::or(
-        s,
-        collision::box_shape(0.1875, 0.0625, 0.9375, 0.8125, 1., 1.),
-    );
-    Shapes::or(
-        s,
-        collision::box_shape(0.9375, 0.0625, 0.1875, 1., 1., 0.8125),
-    )
+    let s = shape::box_shape(0., 0., 0.1875, 1., 0.0625, 0.8125);
+    let s = Shapes::or(s, shape::box_shape(0.1875, 0., 0.8125, 0.8125, 0.0625, 1.));
+    let s = Shapes::or(s, shape::box_shape(0.1875, 0.0625, 0.9375, 0.8125, 1., 1.));
+    Shapes::or(s, shape::box_shape(0.9375, 0.0625, 0.1875, 1., 1., 0.8125))
 });
 static SHAPE136: LazyLock<VoxelShape> = LazyLock::new(|| {
-    let s = collision::box_shape(0.1875, 0., 0.1875, 0.8125, 0.0625, 1.);
-    let s = Shapes::or(
-        s,
-        collision::box_shape(0.8125, 0., 0.1875, 1., 0.0625, 0.8125),
-    );
-    let s = Shapes::or(
-        s,
-        collision::box_shape(0.1875, 0.0625, 0.9375, 0.8125, 1., 1.),
-    );
-    Shapes::or(
-        s,
-        collision::box_shape(0.9375, 0.0625, 0.1875, 1., 1., 0.8125),
-    )
+    let s = shape::box_shape(0.1875, 0., 0.1875, 0.8125, 0.0625, 1.);
+    let s = Shapes::or(s, shape::box_shape(0.8125, 0., 0.1875, 1., 0.0625, 0.8125));
+    let s = Shapes::or(s, shape::box_shape(0.1875, 0.0625, 0.9375, 0.8125, 1., 1.));
+    Shapes::or(s, shape::box_shape(0.9375, 0.0625, 0.1875, 1., 1., 0.8125))
 });
 static SHAPE137: LazyLock<VoxelShape> = LazyLock::new(|| {
-    let s = collision::box_shape(0., 0., 0.1875, 1., 0.0625, 0.8125);
-    let s = Shapes::or(
-        s,
-        collision::box_shape(0.1875, 0., 0.8125, 0.8125, 0.0625, 1.),
-    );
-    let s = Shapes::or(
-        s,
-        collision::box_shape(0., 0.0625, 0.1875, 0.0625, 1., 0.8125),
-    );
-    Shapes::or(
-        s,
-        collision::box_shape(0.9375, 0.0625, 0.1875, 1., 1., 0.8125),
-    )
+    let s = shape::box_shape(0., 0., 0.1875, 1., 0.0625, 0.8125);
+    let s = Shapes::or(s, shape::box_shape(0.1875, 0., 0.8125, 0.8125, 0.0625, 1.));
+    let s = Shapes::or(s, shape::box_shape(0., 0.0625, 0.1875, 0.0625, 1., 0.8125));
+    Shapes::or(s, shape::box_shape(0.9375, 0.0625, 0.1875, 1., 1., 0.8125))
 });
 static SHAPE138: LazyLock<VoxelShape> = LazyLock::new(|| {
-    let s = collision::box_shape(0., 0., 0.1875, 1., 0.0625, 0.8125);
-    let s = Shapes::or(
-        s,
-        collision::box_shape(0.1875, 0., 0.8125, 0.8125, 0.0625, 1.),
-    );
-    Shapes::or(
-        s,
-        collision::box_shape(0.9375, 0.0625, 0.1875, 1., 1., 0.8125),
-    )
+    let s = shape::box_shape(0., 0., 0.1875, 1., 0.0625, 0.8125);
+    let s = Shapes::or(s, shape::box_shape(0.1875, 0., 0.8125, 0.8125, 0.0625, 1.));
+    Shapes::or(s, shape::box_shape(0.9375, 0.0625, 0.1875, 1., 1., 0.8125))
 });
 static SHAPE139: LazyLock<VoxelShape> = LazyLock::new(|| {
-    let s = collision::box_shape(0.1875, 0., 0.1875, 0.8125, 0.0625, 1.);
-    let s = Shapes::or(
-        s,
-        collision::box_shape(0.8125, 0., 0.1875, 1., 0.0625, 0.8125),
-    );
-    Shapes::or(
-        s,
-        collision::box_shape(0.9375, 0.0625, 0.1875, 1., 1., 0.8125),
-    )
+    let s = shape::box_shape(0.1875, 0., 0.1875, 0.8125, 0.0625, 1.);
+    let s = Shapes::or(s, shape::box_shape(0.8125, 0., 0.1875, 1., 0.0625, 0.8125));
+    Shapes::or(s, shape::box_shape(0.9375, 0.0625, 0.1875, 1., 1., 0.8125))
 });
 static SHAPE140: LazyLock<VoxelShape> = LazyLock::new(|| {
-    let s = collision::box_shape(0., 0., 0.1875, 1., 0.0625, 0.8125);
-    let s = Shapes::or(
-        s,
-        collision::box_shape(0., 0.0625, 0.1875, 0.0625, 1., 0.8125),
-    );
-    Shapes::or(
-        s,
-        collision::box_shape(0.9375, 0.0625, 0.1875, 1., 1., 0.8125),
-    )
+    let s = shape::box_shape(0., 0., 0.1875, 1., 0.0625, 0.8125);
+    let s = Shapes::or(s, shape::box_shape(0., 0.0625, 0.1875, 0.0625, 1., 0.8125));
+    Shapes::or(s, shape::box_shape(0.9375, 0.0625, 0.1875, 1., 1., 0.8125))
 });
 static SHAPE141: LazyLock<VoxelShape> = LazyLock::new(|| {
-    let s = collision::box_shape(0., 0., 0.1875, 1., 0.0625, 0.8125);
-    Shapes::or(
-        s,
-        collision::box_shape(0.9375, 0.0625, 0.1875, 1., 1., 0.8125),
-    )
+    let s = shape::box_shape(0., 0., 0.1875, 1., 0.0625, 0.8125);
+    Shapes::or(s, shape::box_shape(0.9375, 0.0625, 0.1875, 1., 1., 0.8125))
 });
 static SHAPE142: LazyLock<VoxelShape> = LazyLock::new(|| {
-    let s = collision::box_shape(0.1875, 0., 0.1875, 1., 0.0625, 0.8125);
-    Shapes::or(
-        s,
-        collision::box_shape(0.9375, 0.0625, 0.1875, 1., 1., 0.8125),
-    )
+    let s = shape::box_shape(0.1875, 0., 0.1875, 1., 0.0625, 0.8125);
+    Shapes::or(s, shape::box_shape(0.9375, 0.0625, 0.1875, 1., 1., 0.8125))
 });
 static SHAPE143: LazyLock<VoxelShape> = LazyLock::new(|| {
-    let s = collision::box_shape(0., 0., 0.1875, 1., 0.0625, 0.8125);
-    let s = Shapes::or(
-        s,
-        collision::box_shape(0.1875, 0., 0., 0.8125, 0.0625, 0.1875),
-    );
-    let s = Shapes::or(
-        s,
-        collision::box_shape(0.1875, 0., 0.8125, 0.8125, 0.0625, 1.),
-    );
-    let s = Shapes::or(
-        s,
-        collision::box_shape(0., 0.0625, 0.1875, 0.0625, 1., 0.8125),
-    );
-    let s = Shapes::or(
-        s,
-        collision::box_shape(0.1875, 0.0625, 0., 0.8125, 1., 0.0625),
-    );
-    Shapes::or(
-        s,
-        collision::box_shape(0.1875, 0.0625, 0.9375, 0.8125, 1., 1.),
-    )
+    let s = shape::box_shape(0., 0., 0.1875, 1., 0.0625, 0.8125);
+    let s = Shapes::or(s, shape::box_shape(0.1875, 0., 0., 0.8125, 0.0625, 0.1875));
+    let s = Shapes::or(s, shape::box_shape(0.1875, 0., 0.8125, 0.8125, 0.0625, 1.));
+    let s = Shapes::or(s, shape::box_shape(0., 0.0625, 0.1875, 0.0625, 1., 0.8125));
+    let s = Shapes::or(s, shape::box_shape(0.1875, 0.0625, 0., 0.8125, 1., 0.0625));
+    Shapes::or(s, shape::box_shape(0.1875, 0.0625, 0.9375, 0.8125, 1., 1.))
 });
 static SHAPE144: LazyLock<VoxelShape> = LazyLock::new(|| {
-    let s = collision::box_shape(0., 0., 0.1875, 1., 0.0625, 0.8125);
-    let s = Shapes::or(
-        s,
-        collision::box_shape(0.1875, 0., 0., 0.8125, 0.0625, 0.1875),
-    );
-    let s = Shapes::or(
-        s,
-        collision::box_shape(0.1875, 0., 0.8125, 0.8125, 0.0625, 1.),
-    );
-    let s = Shapes::or(
-        s,
-        collision::box_shape(0.1875, 0.0625, 0., 0.8125, 1., 0.0625),
-    );
-    Shapes::or(
-        s,
-        collision::box_shape(0.1875, 0.0625, 0.9375, 0.8125, 1., 1.),
-    )
+    let s = shape::box_shape(0., 0., 0.1875, 1., 0.0625, 0.8125);
+    let s = Shapes::or(s, shape::box_shape(0.1875, 0., 0., 0.8125, 0.0625, 0.1875));
+    let s = Shapes::or(s, shape::box_shape(0.1875, 0., 0.8125, 0.8125, 0.0625, 1.));
+    let s = Shapes::or(s, shape::box_shape(0.1875, 0.0625, 0., 0.8125, 1., 0.0625));
+    Shapes::or(s, shape::box_shape(0.1875, 0.0625, 0.9375, 0.8125, 1., 1.))
 });
 static SHAPE145: LazyLock<VoxelShape> = LazyLock::new(|| {
-    let s = collision::box_shape(0.1875, 0., 0., 0.8125, 0.0625, 1.);
-    let s = Shapes::or(
-        s,
-        collision::box_shape(0.8125, 0., 0.1875, 1., 0.0625, 0.8125),
-    );
-    let s = Shapes::or(
-        s,
-        collision::box_shape(0.1875, 0.0625, 0., 0.8125, 1., 0.0625),
-    );
-    Shapes::or(
-        s,
-        collision::box_shape(0.1875, 0.0625, 0.9375, 0.8125, 1., 1.),
-    )
+    let s = shape::box_shape(0.1875, 0., 0., 0.8125, 0.0625, 1.);
+    let s = Shapes::or(s, shape::box_shape(0.8125, 0., 0.1875, 1., 0.0625, 0.8125));
+    let s = Shapes::or(s, shape::box_shape(0.1875, 0.0625, 0., 0.8125, 1., 0.0625));
+    Shapes::or(s, shape::box_shape(0.1875, 0.0625, 0.9375, 0.8125, 1., 1.))
 });
 static SHAPE146: LazyLock<VoxelShape> = LazyLock::new(|| {
-    let s = collision::box_shape(0., 0., 0.1875, 1., 0.0625, 0.8125);
-    let s = Shapes::or(
-        s,
-        collision::box_shape(0.1875, 0., 0., 0.8125, 0.0625, 0.1875),
-    );
-    let s = Shapes::or(
-        s,
-        collision::box_shape(0.1875, 0., 0.8125, 0.8125, 0.0625, 1.),
-    );
-    let s = Shapes::or(
-        s,
-        collision::box_shape(0., 0.0625, 0.1875, 0.0625, 1., 0.8125),
-    );
-    Shapes::or(
-        s,
-        collision::box_shape(0.1875, 0.0625, 0., 0.8125, 1., 0.0625),
-    )
+    let s = shape::box_shape(0., 0., 0.1875, 1., 0.0625, 0.8125);
+    let s = Shapes::or(s, shape::box_shape(0.1875, 0., 0., 0.8125, 0.0625, 0.1875));
+    let s = Shapes::or(s, shape::box_shape(0.1875, 0., 0.8125, 0.8125, 0.0625, 1.));
+    let s = Shapes::or(s, shape::box_shape(0., 0.0625, 0.1875, 0.0625, 1., 0.8125));
+    Shapes::or(s, shape::box_shape(0.1875, 0.0625, 0., 0.8125, 1., 0.0625))
 });
 static SHAPE147: LazyLock<VoxelShape> = LazyLock::new(|| {
-    let s = collision::box_shape(0., 0., 0.1875, 1., 0.0625, 0.8125);
-    let s = Shapes::or(
-        s,
-        collision::box_shape(0.1875, 0., 0., 0.8125, 0.0625, 0.1875),
-    );
-    let s = Shapes::or(
-        s,
-        collision::box_shape(0.1875, 0., 0.8125, 0.8125, 0.0625, 1.),
-    );
-    Shapes::or(
-        s,
-        collision::box_shape(0.1875, 0.0625, 0., 0.8125, 1., 0.0625),
-    )
+    let s = shape::box_shape(0., 0., 0.1875, 1., 0.0625, 0.8125);
+    let s = Shapes::or(s, shape::box_shape(0.1875, 0., 0., 0.8125, 0.0625, 0.1875));
+    let s = Shapes::or(s, shape::box_shape(0.1875, 0., 0.8125, 0.8125, 0.0625, 1.));
+    Shapes::or(s, shape::box_shape(0.1875, 0.0625, 0., 0.8125, 1., 0.0625))
 });
 static SHAPE148: LazyLock<VoxelShape> = LazyLock::new(|| {
-    let s = collision::box_shape(0.1875, 0., 0., 0.8125, 0.0625, 1.);
-    let s = Shapes::or(
-        s,
-        collision::box_shape(0.8125, 0., 0.1875, 1., 0.0625, 0.8125),
-    );
-    Shapes::or(
-        s,
-        collision::box_shape(0.1875, 0.0625, 0., 0.8125, 1., 0.0625),
-    )
+    let s = shape::box_shape(0.1875, 0., 0., 0.8125, 0.0625, 1.);
+    let s = Shapes::or(s, shape::box_shape(0.8125, 0., 0.1875, 1., 0.0625, 0.8125));
+    Shapes::or(s, shape::box_shape(0.1875, 0.0625, 0., 0.8125, 1., 0.0625))
 });
 static SHAPE149: LazyLock<VoxelShape> = LazyLock::new(|| {
-    let s = collision::box_shape(0., 0., 0.1875, 1., 0.0625, 0.8125);
-    let s = Shapes::or(
-        s,
-        collision::box_shape(0.1875, 0., 0., 0.8125, 0.0625, 0.1875),
-    );
-    let s = Shapes::or(
-        s,
-        collision::box_shape(0., 0.0625, 0.1875, 0.0625, 1., 0.8125),
-    );
-    Shapes::or(
-        s,
-        collision::box_shape(0.1875, 0.0625, 0., 0.8125, 1., 0.0625),
-    )
+    let s = shape::box_shape(0., 0., 0.1875, 1., 0.0625, 0.8125);
+    let s = Shapes::or(s, shape::box_shape(0.1875, 0., 0., 0.8125, 0.0625, 0.1875));
+    let s = Shapes::or(s, shape::box_shape(0., 0.0625, 0.1875, 0.0625, 1., 0.8125));
+    Shapes::or(s, shape::box_shape(0.1875, 0.0625, 0., 0.8125, 1., 0.0625))
 });
 static SHAPE150: LazyLock<VoxelShape> = LazyLock::new(|| {
-    let s = collision::box_shape(0., 0., 0.1875, 1., 0.0625, 0.8125);
-    let s = Shapes::or(
-        s,
-        collision::box_shape(0.1875, 0., 0., 0.8125, 0.0625, 0.1875),
-    );
-    Shapes::or(
-        s,
-        collision::box_shape(0.1875, 0.0625, 0., 0.8125, 1., 0.0625),
-    )
+    let s = shape::box_shape(0., 0., 0.1875, 1., 0.0625, 0.8125);
+    let s = Shapes::or(s, shape::box_shape(0.1875, 0., 0., 0.8125, 0.0625, 0.1875));
+    Shapes::or(s, shape::box_shape(0.1875, 0.0625, 0., 0.8125, 1., 0.0625))
 });
 static SHAPE151: LazyLock<VoxelShape> = LazyLock::new(|| {
-    let s = collision::box_shape(0.1875, 0., 0., 0.8125, 0.0625, 0.8125);
-    let s = Shapes::or(
-        s,
-        collision::box_shape(0.8125, 0., 0.1875, 1., 0.0625, 0.8125),
-    );
-    Shapes::or(
-        s,
-        collision::box_shape(0.1875, 0.0625, 0., 0.8125, 1., 0.0625),
-    )
+    let s = shape::box_shape(0.1875, 0., 0., 0.8125, 0.0625, 0.8125);
+    let s = Shapes::or(s, shape::box_shape(0.8125, 0., 0.1875, 1., 0.0625, 0.8125));
+    Shapes::or(s, shape::box_shape(0.1875, 0.0625, 0., 0.8125, 1., 0.0625))
 });
 static SHAPE152: LazyLock<VoxelShape> = LazyLock::new(|| {
-    let s = collision::box_shape(0., 0., 0.1875, 1., 0.0625, 0.8125);
-    let s = Shapes::or(
-        s,
-        collision::box_shape(0.1875, 0., 0., 0.8125, 0.0625, 0.1875),
-    );
-    let s = Shapes::or(
-        s,
-        collision::box_shape(0.1875, 0., 0.8125, 0.8125, 0.0625, 1.),
-    );
-    let s = Shapes::or(
-        s,
-        collision::box_shape(0., 0.0625, 0.1875, 0.0625, 1., 0.8125),
-    );
-    Shapes::or(
-        s,
-        collision::box_shape(0.1875, 0.0625, 0.9375, 0.8125, 1., 1.),
-    )
+    let s = shape::box_shape(0., 0., 0.1875, 1., 0.0625, 0.8125);
+    let s = Shapes::or(s, shape::box_shape(0.1875, 0., 0., 0.8125, 0.0625, 0.1875));
+    let s = Shapes::or(s, shape::box_shape(0.1875, 0., 0.8125, 0.8125, 0.0625, 1.));
+    let s = Shapes::or(s, shape::box_shape(0., 0.0625, 0.1875, 0.0625, 1., 0.8125));
+    Shapes::or(s, shape::box_shape(0.1875, 0.0625, 0.9375, 0.8125, 1., 1.))
 });
 static SHAPE153: LazyLock<VoxelShape> = LazyLock::new(|| {
-    let s = collision::box_shape(0., 0., 0.1875, 1., 0.0625, 0.8125);
-    let s = Shapes::or(
-        s,
-        collision::box_shape(0.1875, 0., 0., 0.8125, 0.0625, 0.1875),
-    );
-    let s = Shapes::or(
-        s,
-        collision::box_shape(0.1875, 0., 0.8125, 0.8125, 0.0625, 1.),
-    );
-    Shapes::or(
-        s,
-        collision::box_shape(0.1875, 0.0625, 0.9375, 0.8125, 1., 1.),
-    )
+    let s = shape::box_shape(0., 0., 0.1875, 1., 0.0625, 0.8125);
+    let s = Shapes::or(s, shape::box_shape(0.1875, 0., 0., 0.8125, 0.0625, 0.1875));
+    let s = Shapes::or(s, shape::box_shape(0.1875, 0., 0.8125, 0.8125, 0.0625, 1.));
+    Shapes::or(s, shape::box_shape(0.1875, 0.0625, 0.9375, 0.8125, 1., 1.))
 });
 static SHAPE154: LazyLock<VoxelShape> = LazyLock::new(|| {
-    let s = collision::box_shape(0.1875, 0., 0., 0.8125, 0.0625, 1.);
-    let s = Shapes::or(
-        s,
-        collision::box_shape(0.8125, 0., 0.1875, 1., 0.0625, 0.8125),
-    );
-    Shapes::or(
-        s,
-        collision::box_shape(0.1875, 0.0625, 0.9375, 0.8125, 1., 1.),
-    )
+    let s = shape::box_shape(0.1875, 0., 0., 0.8125, 0.0625, 1.);
+    let s = Shapes::or(s, shape::box_shape(0.8125, 0., 0.1875, 1., 0.0625, 0.8125));
+    Shapes::or(s, shape::box_shape(0.1875, 0.0625, 0.9375, 0.8125, 1., 1.))
 });
 static SHAPE155: LazyLock<VoxelShape> = LazyLock::new(|| {
-    let s = collision::box_shape(0., 0., 0.1875, 1., 0.0625, 0.8125);
-    let s = Shapes::or(
-        s,
-        collision::box_shape(0.1875, 0., 0., 0.8125, 0.0625, 0.1875),
-    );
-    let s = Shapes::or(
-        s,
-        collision::box_shape(0.1875, 0., 0.8125, 0.8125, 0.0625, 1.),
-    );
-    Shapes::or(
-        s,
-        collision::box_shape(0., 0.0625, 0.1875, 0.0625, 1., 0.8125),
-    )
+    let s = shape::box_shape(0., 0., 0.1875, 1., 0.0625, 0.8125);
+    let s = Shapes::or(s, shape::box_shape(0.1875, 0., 0., 0.8125, 0.0625, 0.1875));
+    let s = Shapes::or(s, shape::box_shape(0.1875, 0., 0.8125, 0.8125, 0.0625, 1.));
+    Shapes::or(s, shape::box_shape(0., 0.0625, 0.1875, 0.0625, 1., 0.8125))
 });
 static SHAPE156: LazyLock<VoxelShape> = LazyLock::new(|| {
-    let s = collision::box_shape(0., 0., 0.1875, 1., 0.0625, 0.8125);
-    let s = Shapes::or(
-        s,
-        collision::box_shape(0.1875, 0., 0., 0.8125, 0.0625, 0.1875),
-    );
-    Shapes::or(
-        s,
-        collision::box_shape(0.1875, 0., 0.8125, 0.8125, 0.0625, 1.),
-    )
+    let s = shape::box_shape(0., 0., 0.1875, 1., 0.0625, 0.8125);
+    let s = Shapes::or(s, shape::box_shape(0.1875, 0., 0., 0.8125, 0.0625, 0.1875));
+    Shapes::or(s, shape::box_shape(0.1875, 0., 0.8125, 0.8125, 0.0625, 1.))
 });
 static SHAPE157: LazyLock<VoxelShape> = LazyLock::new(|| {
-    let s = collision::box_shape(0.1875, 0., 0., 0.8125, 0.0625, 1.);
-    Shapes::or(
-        s,
-        collision::box_shape(0.8125, 0., 0.1875, 1., 0.0625, 0.8125),
-    )
+    let s = shape::box_shape(0.1875, 0., 0., 0.8125, 0.0625, 1.);
+    Shapes::or(s, shape::box_shape(0.8125, 0., 0.1875, 1., 0.0625, 0.8125))
 });
 static SHAPE158: LazyLock<VoxelShape> = LazyLock::new(|| {
-    let s = collision::box_shape(0., 0., 0.1875, 1., 0.0625, 0.8125);
-    let s = Shapes::or(
-        s,
-        collision::box_shape(0.1875, 0., 0., 0.8125, 0.0625, 0.1875),
-    );
-    Shapes::or(
-        s,
-        collision::box_shape(0., 0.0625, 0.1875, 0.0625, 1., 0.8125),
-    )
+    let s = shape::box_shape(0., 0., 0.1875, 1., 0.0625, 0.8125);
+    let s = Shapes::or(s, shape::box_shape(0.1875, 0., 0., 0.8125, 0.0625, 0.1875));
+    Shapes::or(s, shape::box_shape(0., 0.0625, 0.1875, 0.0625, 1., 0.8125))
 });
 static SHAPE159: LazyLock<VoxelShape> = LazyLock::new(|| {
-    let s = collision::box_shape(0., 0., 0.1875, 1., 0.0625, 0.8125);
-    Shapes::or(
-        s,
-        collision::box_shape(0.1875, 0., 0., 0.8125, 0.0625, 0.1875),
-    )
+    let s = shape::box_shape(0., 0., 0.1875, 1., 0.0625, 0.8125);
+    Shapes::or(s, shape::box_shape(0.1875, 0., 0., 0.8125, 0.0625, 0.1875))
 });
 static SHAPE160: LazyLock<VoxelShape> = LazyLock::new(|| {
-    let s = collision::box_shape(0.1875, 0., 0., 0.8125, 0.0625, 0.8125);
-    Shapes::or(
-        s,
-        collision::box_shape(0.8125, 0., 0.1875, 1., 0.0625, 0.8125),
-    )
+    let s = shape::box_shape(0.1875, 0., 0., 0.8125, 0.0625, 0.8125);
+    Shapes::or(s, shape::box_shape(0.8125, 0., 0.1875, 1., 0.0625, 0.8125))
 });
 static SHAPE161: LazyLock<VoxelShape> = LazyLock::new(|| {
-    let s = collision::box_shape(0., 0., 0.1875, 1., 0.0625, 0.8125);
-    let s = Shapes::or(
-        s,
-        collision::box_shape(0.1875, 0., 0.8125, 0.8125, 0.0625, 1.),
-    );
-    let s = Shapes::or(
-        s,
-        collision::box_shape(0., 0.0625, 0.1875, 0.0625, 1., 0.8125),
-    );
-    Shapes::or(
-        s,
-        collision::box_shape(0.1875, 0.0625, 0.9375, 0.8125, 1., 1.),
-    )
+    let s = shape::box_shape(0., 0., 0.1875, 1., 0.0625, 0.8125);
+    let s = Shapes::or(s, shape::box_shape(0.1875, 0., 0.8125, 0.8125, 0.0625, 1.));
+    let s = Shapes::or(s, shape::box_shape(0., 0.0625, 0.1875, 0.0625, 1., 0.8125));
+    Shapes::or(s, shape::box_shape(0.1875, 0.0625, 0.9375, 0.8125, 1., 1.))
 });
 static SHAPE162: LazyLock<VoxelShape> = LazyLock::new(|| {
-    let s = collision::box_shape(0., 0., 0.1875, 1., 0.0625, 0.8125);
-    let s = Shapes::or(
-        s,
-        collision::box_shape(0.1875, 0., 0.8125, 0.8125, 0.0625, 1.),
-    );
-    Shapes::or(
-        s,
-        collision::box_shape(0.1875, 0.0625, 0.9375, 0.8125, 1., 1.),
-    )
+    let s = shape::box_shape(0., 0., 0.1875, 1., 0.0625, 0.8125);
+    let s = Shapes::or(s, shape::box_shape(0.1875, 0., 0.8125, 0.8125, 0.0625, 1.));
+    Shapes::or(s, shape::box_shape(0.1875, 0.0625, 0.9375, 0.8125, 1., 1.))
 });
 static SHAPE163: LazyLock<VoxelShape> = LazyLock::new(|| {
-    let s = collision::box_shape(0.1875, 0., 0.1875, 0.8125, 0.0625, 1.);
-    let s = Shapes::or(
-        s,
-        collision::box_shape(0.8125, 0., 0.1875, 1., 0.0625, 0.8125),
-    );
-    Shapes::or(
-        s,
-        collision::box_shape(0.1875, 0.0625, 0.9375, 0.8125, 1., 1.),
-    )
+    let s = shape::box_shape(0.1875, 0., 0.1875, 0.8125, 0.0625, 1.);
+    let s = Shapes::or(s, shape::box_shape(0.8125, 0., 0.1875, 1., 0.0625, 0.8125));
+    Shapes::or(s, shape::box_shape(0.1875, 0.0625, 0.9375, 0.8125, 1., 1.))
 });
 static SHAPE164: LazyLock<VoxelShape> = LazyLock::new(|| {
-    let s = collision::box_shape(0., 0., 0.1875, 1., 0.0625, 0.8125);
-    let s = Shapes::or(
-        s,
-        collision::box_shape(0.1875, 0., 0.8125, 0.8125, 0.0625, 1.),
-    );
-    Shapes::or(
-        s,
-        collision::box_shape(0., 0.0625, 0.1875, 0.0625, 1., 0.8125),
-    )
+    let s = shape::box_shape(0., 0., 0.1875, 1., 0.0625, 0.8125);
+    let s = Shapes::or(s, shape::box_shape(0.1875, 0., 0.8125, 0.8125, 0.0625, 1.));
+    Shapes::or(s, shape::box_shape(0., 0.0625, 0.1875, 0.0625, 1., 0.8125))
 });
 static SHAPE165: LazyLock<VoxelShape> = LazyLock::new(|| {
-    let s = collision::box_shape(0., 0., 0.1875, 1., 0.0625, 0.8125);
-    Shapes::or(
-        s,
-        collision::box_shape(0.1875, 0., 0.8125, 0.8125, 0.0625, 1.),
-    )
+    let s = shape::box_shape(0., 0., 0.1875, 1., 0.0625, 0.8125);
+    Shapes::or(s, shape::box_shape(0.1875, 0., 0.8125, 0.8125, 0.0625, 1.))
 });
 static SHAPE166: LazyLock<VoxelShape> = LazyLock::new(|| {
-    let s = collision::box_shape(0.1875, 0., 0.1875, 0.8125, 0.0625, 1.);
-    Shapes::or(
-        s,
-        collision::box_shape(0.8125, 0., 0.1875, 1., 0.0625, 0.8125),
-    )
+    let s = shape::box_shape(0.1875, 0., 0.1875, 0.8125, 0.0625, 1.);
+    Shapes::or(s, shape::box_shape(0.8125, 0., 0.1875, 1., 0.0625, 0.8125))
 });
 static SHAPE167: LazyLock<VoxelShape> = LazyLock::new(|| {
-    let s = collision::box_shape(0., 0., 0.1875, 1., 0.0625, 0.8125);
-    Shapes::or(
-        s,
-        collision::box_shape(0., 0.0625, 0.1875, 0.0625, 1., 0.8125),
-    )
+    let s = shape::box_shape(0., 0., 0.1875, 1., 0.0625, 0.8125);
+    Shapes::or(s, shape::box_shape(0., 0.0625, 0.1875, 0.0625, 1., 0.8125))
 });
 static SHAPE168: LazyLock<VoxelShape> =
-    LazyLock::new(|| collision::box_shape(0., 0., 0.1875, 1., 0.0625, 0.8125));
+    LazyLock::new(|| shape::box_shape(0., 0., 0.1875, 1., 0.0625, 0.8125));
 static SHAPE169: LazyLock<VoxelShape> =
-    LazyLock::new(|| collision::box_shape(0.1875, 0., 0.1875, 1., 0.0625, 0.8125));
+    LazyLock::new(|| shape::box_shape(0.1875, 0., 0.1875, 1., 0.0625, 0.8125));
 static SHAPE170: LazyLock<VoxelShape> = LazyLock::new(|| {
-    let s = collision::box_shape(0., 0., 0.1875, 0.8125, 0.0625, 0.8125);
-    let s = Shapes::or(
-        s,
-        collision::box_shape(0.1875, 0., 0., 0.8125, 0.0625, 0.1875),
-    );
-    let s = Shapes::or(
-        s,
-        collision::box_shape(0.1875, 0., 0.8125, 0.8125, 0.0625, 1.),
-    );
-    let s = Shapes::or(
-        s,
-        collision::box_shape(0., 0.0625, 0.1875, 0.0625, 1., 0.8125),
-    );
-    let s = Shapes::or(
-        s,
-        collision::box_shape(0.1875, 0.0625, 0., 0.8125, 1., 0.0625),
-    );
-    Shapes::or(
-        s,
-        collision::box_shape(0.1875, 0.0625, 0.9375, 0.8125, 1., 1.),
-    )
+    let s = shape::box_shape(0., 0., 0.1875, 0.8125, 0.0625, 0.8125);
+    let s = Shapes::or(s, shape::box_shape(0.1875, 0., 0., 0.8125, 0.0625, 0.1875));
+    let s = Shapes::or(s, shape::box_shape(0.1875, 0., 0.8125, 0.8125, 0.0625, 1.));
+    let s = Shapes::or(s, shape::box_shape(0., 0.0625, 0.1875, 0.0625, 1., 0.8125));
+    let s = Shapes::or(s, shape::box_shape(0.1875, 0.0625, 0., 0.8125, 1., 0.0625));
+    Shapes::or(s, shape::box_shape(0.1875, 0.0625, 0.9375, 0.8125, 1., 1.))
 });
 static SHAPE171: LazyLock<VoxelShape> = LazyLock::new(|| {
-    let s = collision::box_shape(0., 0., 0.1875, 0.8125, 0.0625, 0.8125);
-    let s = Shapes::or(
-        s,
-        collision::box_shape(0.1875, 0., 0., 0.8125, 0.0625, 0.1875),
-    );
-    let s = Shapes::or(
-        s,
-        collision::box_shape(0.1875, 0., 0.8125, 0.8125, 0.0625, 1.),
-    );
-    let s = Shapes::or(
-        s,
-        collision::box_shape(0.1875, 0.0625, 0., 0.8125, 1., 0.0625),
-    );
-    Shapes::or(
-        s,
-        collision::box_shape(0.1875, 0.0625, 0.9375, 0.8125, 1., 1.),
-    )
+    let s = shape::box_shape(0., 0., 0.1875, 0.8125, 0.0625, 0.8125);
+    let s = Shapes::or(s, shape::box_shape(0.1875, 0., 0., 0.8125, 0.0625, 0.1875));
+    let s = Shapes::or(s, shape::box_shape(0.1875, 0., 0.8125, 0.8125, 0.0625, 1.));
+    let s = Shapes::or(s, shape::box_shape(0.1875, 0.0625, 0., 0.8125, 1., 0.0625));
+    Shapes::or(s, shape::box_shape(0.1875, 0.0625, 0.9375, 0.8125, 1., 1.))
 });
 static SHAPE172: LazyLock<VoxelShape> = LazyLock::new(|| {
-    let s = collision::box_shape(0.1875, 0., 0., 0.8125, 0.0625, 1.);
-    let s = Shapes::or(
-        s,
-        collision::box_shape(0.1875, 0.0625, 0., 0.8125, 1., 0.0625),
-    );
-    Shapes::or(
-        s,
-        collision::box_shape(0.1875, 0.0625, 0.9375, 0.8125, 1., 1.),
-    )
+    let s = shape::box_shape(0.1875, 0., 0., 0.8125, 0.0625, 1.);
+    let s = Shapes::or(s, shape::box_shape(0.1875, 0.0625, 0., 0.8125, 1., 0.0625));
+    Shapes::or(s, shape::box_shape(0.1875, 0.0625, 0.9375, 0.8125, 1., 1.))
 });
 static SHAPE173: LazyLock<VoxelShape> = LazyLock::new(|| {
-    let s = collision::box_shape(0., 0., 0.1875, 0.8125, 0.0625, 0.8125);
-    let s = Shapes::or(
-        s,
-        collision::box_shape(0.1875, 0., 0., 0.8125, 0.0625, 0.1875),
-    );
-    let s = Shapes::or(
-        s,
-        collision::box_shape(0.1875, 0., 0.8125, 0.8125, 0.0625, 1.),
-    );
-    let s = Shapes::or(
-        s,
-        collision::box_shape(0., 0.0625, 0.1875, 0.0625, 1., 0.8125),
-    );
-    Shapes::or(
-        s,
-        collision::box_shape(0.1875, 0.0625, 0., 0.8125, 1., 0.0625),
-    )
+    let s = shape::box_shape(0., 0., 0.1875, 0.8125, 0.0625, 0.8125);
+    let s = Shapes::or(s, shape::box_shape(0.1875, 0., 0., 0.8125, 0.0625, 0.1875));
+    let s = Shapes::or(s, shape::box_shape(0.1875, 0., 0.8125, 0.8125, 0.0625, 1.));
+    let s = Shapes::or(s, shape::box_shape(0., 0.0625, 0.1875, 0.0625, 1., 0.8125));
+    Shapes::or(s, shape::box_shape(0.1875, 0.0625, 0., 0.8125, 1., 0.0625))
 });
 static SHAPE174: LazyLock<VoxelShape> = LazyLock::new(|| {
-    let s = collision::box_shape(0., 0., 0.1875, 0.8125, 0.0625, 0.8125);
-    let s = Shapes::or(
-        s,
-        collision::box_shape(0.1875, 0., 0., 0.8125, 0.0625, 0.1875),
-    );
-    let s = Shapes::or(
-        s,
-        collision::box_shape(0.1875, 0., 0.8125, 0.8125, 0.0625, 1.),
-    );
-    Shapes::or(
-        s,
-        collision::box_shape(0.1875, 0.0625, 0., 0.8125, 1., 0.0625),
-    )
+    let s = shape::box_shape(0., 0., 0.1875, 0.8125, 0.0625, 0.8125);
+    let s = Shapes::or(s, shape::box_shape(0.1875, 0., 0., 0.8125, 0.0625, 0.1875));
+    let s = Shapes::or(s, shape::box_shape(0.1875, 0., 0.8125, 0.8125, 0.0625, 1.));
+    Shapes::or(s, shape::box_shape(0.1875, 0.0625, 0., 0.8125, 1., 0.0625))
 });
 static SHAPE175: LazyLock<VoxelShape> = LazyLock::new(|| {
-    let s = collision::box_shape(0.1875, 0., 0., 0.8125, 0.0625, 1.);
-    Shapes::or(
-        s,
-        collision::box_shape(0.1875, 0.0625, 0., 0.8125, 1., 0.0625),
-    )
+    let s = shape::box_shape(0.1875, 0., 0., 0.8125, 0.0625, 1.);
+    Shapes::or(s, shape::box_shape(0.1875, 0.0625, 0., 0.8125, 1., 0.0625))
 });
 static SHAPE176: LazyLock<VoxelShape> = LazyLock::new(|| {
-    let s = collision::box_shape(0., 0., 0.1875, 0.8125, 0.0625, 0.8125);
-    let s = Shapes::or(
-        s,
-        collision::box_shape(0.1875, 0., 0., 0.8125, 0.0625, 0.1875),
-    );
-    let s = Shapes::or(
-        s,
-        collision::box_shape(0., 0.0625, 0.1875, 0.0625, 1., 0.8125),
-    );
-    Shapes::or(
-        s,
-        collision::box_shape(0.1875, 0.0625, 0., 0.8125, 1., 0.0625),
-    )
+    let s = shape::box_shape(0., 0., 0.1875, 0.8125, 0.0625, 0.8125);
+    let s = Shapes::or(s, shape::box_shape(0.1875, 0., 0., 0.8125, 0.0625, 0.1875));
+    let s = Shapes::or(s, shape::box_shape(0., 0.0625, 0.1875, 0.0625, 1., 0.8125));
+    Shapes::or(s, shape::box_shape(0.1875, 0.0625, 0., 0.8125, 1., 0.0625))
 });
 static SHAPE177: LazyLock<VoxelShape> = LazyLock::new(|| {
-    let s = collision::box_shape(0., 0., 0.1875, 0.8125, 0.0625, 0.8125);
-    let s = Shapes::or(
-        s,
-        collision::box_shape(0.1875, 0., 0., 0.8125, 0.0625, 0.1875),
-    );
-    Shapes::or(
-        s,
-        collision::box_shape(0.1875, 0.0625, 0., 0.8125, 1., 0.0625),
-    )
+    let s = shape::box_shape(0., 0., 0.1875, 0.8125, 0.0625, 0.8125);
+    let s = Shapes::or(s, shape::box_shape(0.1875, 0., 0., 0.8125, 0.0625, 0.1875));
+    Shapes::or(s, shape::box_shape(0.1875, 0.0625, 0., 0.8125, 1., 0.0625))
 });
 static SHAPE178: LazyLock<VoxelShape> = LazyLock::new(|| {
-    let s = collision::box_shape(0.1875, 0., 0., 0.8125, 0.0625, 0.8125);
-    Shapes::or(
-        s,
-        collision::box_shape(0.1875, 0.0625, 0., 0.8125, 1., 0.0625),
-    )
+    let s = shape::box_shape(0.1875, 0., 0., 0.8125, 0.0625, 0.8125);
+    Shapes::or(s, shape::box_shape(0.1875, 0.0625, 0., 0.8125, 1., 0.0625))
 });
 static SHAPE179: LazyLock<VoxelShape> = LazyLock::new(|| {
-    let s = collision::box_shape(0., 0., 0.1875, 0.8125, 0.0625, 0.8125);
-    let s = Shapes::or(
-        s,
-        collision::box_shape(0.1875, 0., 0., 0.8125, 0.0625, 0.1875),
-    );
-    let s = Shapes::or(
-        s,
-        collision::box_shape(0.1875, 0., 0.8125, 0.8125, 0.0625, 1.),
-    );
-    let s = Shapes::or(
-        s,
-        collision::box_shape(0., 0.0625, 0.1875, 0.0625, 1., 0.8125),
-    );
-    Shapes::or(
-        s,
-        collision::box_shape(0.1875, 0.0625, 0.9375, 0.8125, 1., 1.),
-    )
+    let s = shape::box_shape(0., 0., 0.1875, 0.8125, 0.0625, 0.8125);
+    let s = Shapes::or(s, shape::box_shape(0.1875, 0., 0., 0.8125, 0.0625, 0.1875));
+    let s = Shapes::or(s, shape::box_shape(0.1875, 0., 0.8125, 0.8125, 0.0625, 1.));
+    let s = Shapes::or(s, shape::box_shape(0., 0.0625, 0.1875, 0.0625, 1., 0.8125));
+    Shapes::or(s, shape::box_shape(0.1875, 0.0625, 0.9375, 0.8125, 1., 1.))
 });
 static SHAPE180: LazyLock<VoxelShape> = LazyLock::new(|| {
-    let s = collision::box_shape(0., 0., 0.1875, 0.8125, 0.0625, 0.8125);
-    let s = Shapes::or(
-        s,
-        collision::box_shape(0.1875, 0., 0., 0.8125, 0.0625, 0.1875),
-    );
-    let s = Shapes::or(
-        s,
-        collision::box_shape(0.1875, 0., 0.8125, 0.8125, 0.0625, 1.),
-    );
-    Shapes::or(
-        s,
-        collision::box_shape(0.1875, 0.0625, 0.9375, 0.8125, 1., 1.),
-    )
+    let s = shape::box_shape(0., 0., 0.1875, 0.8125, 0.0625, 0.8125);
+    let s = Shapes::or(s, shape::box_shape(0.1875, 0., 0., 0.8125, 0.0625, 0.1875));
+    let s = Shapes::or(s, shape::box_shape(0.1875, 0., 0.8125, 0.8125, 0.0625, 1.));
+    Shapes::or(s, shape::box_shape(0.1875, 0.0625, 0.9375, 0.8125, 1., 1.))
 });
 static SHAPE181: LazyLock<VoxelShape> = LazyLock::new(|| {
-    let s = collision::box_shape(0.1875, 0., 0., 0.8125, 0.0625, 1.);
-    Shapes::or(
-        s,
-        collision::box_shape(0.1875, 0.0625, 0.9375, 0.8125, 1., 1.),
-    )
+    let s = shape::box_shape(0.1875, 0., 0., 0.8125, 0.0625, 1.);
+    Shapes::or(s, shape::box_shape(0.1875, 0.0625, 0.9375, 0.8125, 1., 1.))
 });
 static SHAPE182: LazyLock<VoxelShape> = LazyLock::new(|| {
-    let s = collision::box_shape(0., 0., 0.1875, 0.8125, 0.0625, 0.8125);
-    let s = Shapes::or(
-        s,
-        collision::box_shape(0.1875, 0., 0., 0.8125, 0.0625, 0.1875),
-    );
-    let s = Shapes::or(
-        s,
-        collision::box_shape(0.1875, 0., 0.8125, 0.8125, 0.0625, 1.),
-    );
-    Shapes::or(
-        s,
-        collision::box_shape(0., 0.0625, 0.1875, 0.0625, 1., 0.8125),
-    )
+    let s = shape::box_shape(0., 0., 0.1875, 0.8125, 0.0625, 0.8125);
+    let s = Shapes::or(s, shape::box_shape(0.1875, 0., 0., 0.8125, 0.0625, 0.1875));
+    let s = Shapes::or(s, shape::box_shape(0.1875, 0., 0.8125, 0.8125, 0.0625, 1.));
+    Shapes::or(s, shape::box_shape(0., 0.0625, 0.1875, 0.0625, 1., 0.8125))
 });
 static SHAPE183: LazyLock<VoxelShape> = LazyLock::new(|| {
-    let s = collision::box_shape(0., 0., 0.1875, 0.8125, 0.0625, 0.8125);
-    let s = Shapes::or(
-        s,
-        collision::box_shape(0.1875, 0., 0., 0.8125, 0.0625, 0.1875),
-    );
-    Shapes::or(
-        s,
-        collision::box_shape(0.1875, 0., 0.8125, 0.8125, 0.0625, 1.),
-    )
+    let s = shape::box_shape(0., 0., 0.1875, 0.8125, 0.0625, 0.8125);
+    let s = Shapes::or(s, shape::box_shape(0.1875, 0., 0., 0.8125, 0.0625, 0.1875));
+    Shapes::or(s, shape::box_shape(0.1875, 0., 0.8125, 0.8125, 0.0625, 1.))
 });
 static SHAPE184: LazyLock<VoxelShape> =
-    LazyLock::new(|| collision::box_shape(0.1875, 0., 0., 0.8125, 0.0625, 1.));
+    LazyLock::new(|| shape::box_shape(0.1875, 0., 0., 0.8125, 0.0625, 1.));
 static SHAPE185: LazyLock<VoxelShape> = LazyLock::new(|| {
-    let s = collision::box_shape(0., 0., 0.1875, 0.8125, 0.0625, 0.8125);
-    let s = Shapes::or(
-        s,
-        collision::box_shape(0.1875, 0., 0., 0.8125, 0.0625, 0.1875),
-    );
-    Shapes::or(
-        s,
-        collision::box_shape(0., 0.0625, 0.1875, 0.0625, 1., 0.8125),
-    )
+    let s = shape::box_shape(0., 0., 0.1875, 0.8125, 0.0625, 0.8125);
+    let s = Shapes::or(s, shape::box_shape(0.1875, 0., 0., 0.8125, 0.0625, 0.1875));
+    Shapes::or(s, shape::box_shape(0., 0.0625, 0.1875, 0.0625, 1., 0.8125))
 });
 static SHAPE186: LazyLock<VoxelShape> = LazyLock::new(|| {
-    let s = collision::box_shape(0., 0., 0.1875, 0.8125, 0.0625, 0.8125);
-    Shapes::or(
-        s,
-        collision::box_shape(0.1875, 0., 0., 0.8125, 0.0625, 0.1875),
-    )
+    let s = shape::box_shape(0., 0., 0.1875, 0.8125, 0.0625, 0.8125);
+    Shapes::or(s, shape::box_shape(0.1875, 0., 0., 0.8125, 0.0625, 0.1875))
 });
 static SHAPE187: LazyLock<VoxelShape> =
-    LazyLock::new(|| collision::box_shape(0.1875, 0., 0., 0.8125, 0.0625, 0.8125));
+    LazyLock::new(|| shape::box_shape(0.1875, 0., 0., 0.8125, 0.0625, 0.8125));
 static SHAPE188: LazyLock<VoxelShape> = LazyLock::new(|| {
-    let s = collision::box_shape(0., 0., 0.1875, 0.8125, 0.0625, 0.8125);
-    let s = Shapes::or(
-        s,
-        collision::box_shape(0.1875, 0., 0.8125, 0.8125, 0.0625, 1.),
-    );
-    let s = Shapes::or(
-        s,
-        collision::box_shape(0., 0.0625, 0.1875, 0.0625, 1., 0.8125),
-    );
-    Shapes::or(
-        s,
-        collision::box_shape(0.1875, 0.0625, 0.9375, 0.8125, 1., 1.),
-    )
+    let s = shape::box_shape(0., 0., 0.1875, 0.8125, 0.0625, 0.8125);
+    let s = Shapes::or(s, shape::box_shape(0.1875, 0., 0.8125, 0.8125, 0.0625, 1.));
+    let s = Shapes::or(s, shape::box_shape(0., 0.0625, 0.1875, 0.0625, 1., 0.8125));
+    Shapes::or(s, shape::box_shape(0.1875, 0.0625, 0.9375, 0.8125, 1., 1.))
 });
 static SHAPE189: LazyLock<VoxelShape> = LazyLock::new(|| {
-    let s = collision::box_shape(0., 0., 0.1875, 0.8125, 0.0625, 0.8125);
-    let s = Shapes::or(
-        s,
-        collision::box_shape(0.1875, 0., 0.8125, 0.8125, 0.0625, 1.),
-    );
-    Shapes::or(
-        s,
-        collision::box_shape(0.1875, 0.0625, 0.9375, 0.8125, 1., 1.),
-    )
+    let s = shape::box_shape(0., 0., 0.1875, 0.8125, 0.0625, 0.8125);
+    let s = Shapes::or(s, shape::box_shape(0.1875, 0., 0.8125, 0.8125, 0.0625, 1.));
+    Shapes::or(s, shape::box_shape(0.1875, 0.0625, 0.9375, 0.8125, 1., 1.))
 });
 static SHAPE190: LazyLock<VoxelShape> = LazyLock::new(|| {
-    let s = collision::box_shape(0.1875, 0., 0.1875, 0.8125, 0.0625, 1.);
-    Shapes::or(
-        s,
-        collision::box_shape(0.1875, 0.0625, 0.9375, 0.8125, 1., 1.),
-    )
+    let s = shape::box_shape(0.1875, 0., 0.1875, 0.8125, 0.0625, 1.);
+    Shapes::or(s, shape::box_shape(0.1875, 0.0625, 0.9375, 0.8125, 1., 1.))
 });
 static SHAPE191: LazyLock<VoxelShape> = LazyLock::new(|| {
-    let s = collision::box_shape(0., 0., 0.1875, 0.8125, 0.0625, 0.8125);
-    let s = Shapes::or(
-        s,
-        collision::box_shape(0.1875, 0., 0.8125, 0.8125, 0.0625, 1.),
-    );
-    Shapes::or(
-        s,
-        collision::box_shape(0., 0.0625, 0.1875, 0.0625, 1., 0.8125),
-    )
+    let s = shape::box_shape(0., 0., 0.1875, 0.8125, 0.0625, 0.8125);
+    let s = Shapes::or(s, shape::box_shape(0.1875, 0., 0.8125, 0.8125, 0.0625, 1.));
+    Shapes::or(s, shape::box_shape(0., 0.0625, 0.1875, 0.0625, 1., 0.8125))
 });
 static SHAPE192: LazyLock<VoxelShape> = LazyLock::new(|| {
-    let s = collision::box_shape(0., 0., 0.1875, 0.8125, 0.0625, 0.8125);
-    Shapes::or(
-        s,
-        collision::box_shape(0.1875, 0., 0.8125, 0.8125, 0.0625, 1.),
-    )
+    let s = shape::box_shape(0., 0., 0.1875, 0.8125, 0.0625, 0.8125);
+    Shapes::or(s, shape::box_shape(0.1875, 0., 0.8125, 0.8125, 0.0625, 1.))
 });
 static SHAPE193: LazyLock<VoxelShape> =
-    LazyLock::new(|| collision::box_shape(0.1875, 0., 0.1875, 0.8125, 0.0625, 1.));
+    LazyLock::new(|| shape::box_shape(0.1875, 0., 0.1875, 0.8125, 0.0625, 1.));
 static SHAPE194: LazyLock<VoxelShape> = LazyLock::new(|| {
-    let s = collision::box_shape(0., 0., 0.1875, 0.8125, 0.0625, 0.8125);
-    Shapes::or(
-        s,
-        collision::box_shape(0., 0.0625, 0.1875, 0.0625, 1., 0.8125),
-    )
+    let s = shape::box_shape(0., 0., 0.1875, 0.8125, 0.0625, 0.8125);
+    Shapes::or(s, shape::box_shape(0., 0.0625, 0.1875, 0.0625, 1., 0.8125))
 });
 static SHAPE195: LazyLock<VoxelShape> =
-    LazyLock::new(|| collision::box_shape(0., 0., 0.1875, 0.8125, 0.0625, 0.8125));
+    LazyLock::new(|| shape::box_shape(0., 0., 0.1875, 0.8125, 0.0625, 0.8125));
 static SHAPE196: LazyLock<VoxelShape> =
-    LazyLock::new(|| collision::box_shape(0.1875, 0., 0.1875, 0.8125, 0.0625, 0.8125));
+    LazyLock::new(|| shape::box_shape(0.1875, 0., 0.1875, 0.8125, 0.0625, 0.8125));
 static SHAPE197: LazyLock<VoxelShape> =
-    LazyLock::new(|| collision::box_shape(0., 0., 0., 1., 0.375, 1.));
+    LazyLock::new(|| shape::box_shape(0., 0., 0., 1., 0.375, 1.));
 static SHAPE198: LazyLock<VoxelShape> =
-    LazyLock::new(|| collision::box_shape(0., 0., 0., 1., 0.625, 1.));
+    LazyLock::new(|| shape::box_shape(0., 0., 0., 1., 0.625, 1.));
 static SHAPE199: LazyLock<VoxelShape> =
-    LazyLock::new(|| collision::box_shape(0., 0., 0., 1., 0.875, 1.));
+    LazyLock::new(|| shape::box_shape(0., 0., 0., 1., 0.875, 1.));
 static SHAPE200: LazyLock<VoxelShape> =
-    LazyLock::new(|| collision::box_shape(0., 0., 0., 1., 0.9375, 1.));
+    LazyLock::new(|| shape::box_shape(0., 0., 0., 1., 0.9375, 1.));
 static SHAPE201: LazyLock<VoxelShape> =
-    LazyLock::new(|| collision::box_shape(0.25, 0., 0.25, 0.75, 1., 0.75));
+    LazyLock::new(|| shape::box_shape(0.25, 0., 0.25, 0.75, 1., 0.75));
 static SHAPE202: LazyLock<VoxelShape> =
-    LazyLock::new(|| collision::box_shape(0., 0., 0., 0.1875, 1., 1.));
+    LazyLock::new(|| shape::box_shape(0., 0., 0., 0.1875, 1., 1.));
 static SHAPE203: LazyLock<VoxelShape> =
-    LazyLock::new(|| collision::box_shape(0., 0., 0.8125, 1., 1., 1.));
+    LazyLock::new(|| shape::box_shape(0., 0., 0.8125, 1., 1., 1.));
 static SHAPE204: LazyLock<VoxelShape> =
-    LazyLock::new(|| collision::box_shape(0.8125, 0., 0., 1., 1., 1.));
+    LazyLock::new(|| shape::box_shape(0.8125, 0., 0., 1., 1., 1.));
 static SHAPE205: LazyLock<VoxelShape> =
-    LazyLock::new(|| collision::box_shape(0., 0., 0., 1., 1., 0.1875));
+    LazyLock::new(|| shape::box_shape(0., 0., 0., 1., 1., 0.1875));
 static SHAPE206: LazyLock<VoxelShape> =
-    LazyLock::new(|| collision::box_shape(0., 0.28125, 0.875, 1., 0.78125, 1.));
+    LazyLock::new(|| shape::box_shape(0., 0.28125, 0.875, 1., 0.78125, 1.));
 static SHAPE207: LazyLock<VoxelShape> =
-    LazyLock::new(|| collision::box_shape(0., 0.28125, 0., 1., 0.78125, 0.125));
+    LazyLock::new(|| shape::box_shape(0., 0.28125, 0., 1., 0.78125, 0.125));
 static SHAPE208: LazyLock<VoxelShape> =
-    LazyLock::new(|| collision::box_shape(0.875, 0.28125, 0., 1., 0.78125, 1.));
+    LazyLock::new(|| shape::box_shape(0.875, 0.28125, 0., 1., 0.78125, 1.));
 static SHAPE209: LazyLock<VoxelShape> =
-    LazyLock::new(|| collision::box_shape(0., 0.28125, 0., 0.125, 0.78125, 1.));
+    LazyLock::new(|| shape::box_shape(0., 0.28125, 0., 0.125, 0.78125, 1.));
 static SHAPE210: LazyLock<VoxelShape> =
-    LazyLock::new(|| collision::box_shape(0.0625, 0., 0.4375, 0.9375, 0.625, 0.5625));
+    LazyLock::new(|| shape::box_shape(0.0625, 0., 0.4375, 0.9375, 0.625, 0.5625));
 static SHAPE211: LazyLock<VoxelShape> =
-    LazyLock::new(|| collision::box_shape(0.1875, 0., 0.1875, 0.8125, 1., 0.8125));
+    LazyLock::new(|| shape::box_shape(0.1875, 0., 0.1875, 0.8125, 1., 0.8125));
 static SHAPE212: LazyLock<VoxelShape> =
-    LazyLock::new(|| collision::box_shape(0.4375, 0., 0.0625, 0.5625, 0.625, 0.9375));
+    LazyLock::new(|| shape::box_shape(0.4375, 0., 0.0625, 0.5625, 0.625, 0.9375));
 static SHAPE213: LazyLock<VoxelShape> =
-    LazyLock::new(|| collision::box_shape(0., 0.875, 0.375, 1., 1., 0.625));
+    LazyLock::new(|| shape::box_shape(0., 0.875, 0.375, 1., 1., 0.625));
 static SHAPE214: LazyLock<VoxelShape> = LazyLock::new(|| {
-    let s = collision::box_shape(0.0625, 0., 0.4375, 0.9375, 0.625, 0.5625);
-    Shapes::or(s, collision::box_shape(0., 0.875, 0.375, 1., 1., 0.625))
+    let s = shape::box_shape(0.0625, 0., 0.4375, 0.9375, 0.625, 0.5625);
+    Shapes::or(s, shape::box_shape(0., 0.875, 0.375, 1., 1., 0.625))
 });
 static SHAPE215: LazyLock<VoxelShape> =
-    LazyLock::new(|| collision::box_shape(0.375, 0.875, 0., 0.625, 1., 1.));
+    LazyLock::new(|| shape::box_shape(0.375, 0.875, 0., 0.625, 1., 1.));
 static SHAPE216: LazyLock<VoxelShape> = LazyLock::new(|| {
-    let s = collision::box_shape(0.4375, 0., 0.0625, 0.5625, 0.625, 0.9375);
-    Shapes::or(s, collision::box_shape(0.375, 0.875, 0., 0.625, 1., 1.))
+    let s = shape::box_shape(0.4375, 0., 0.0625, 0.5625, 0.625, 0.9375);
+    Shapes::or(s, shape::box_shape(0.375, 0.875, 0., 0.625, 1., 1.))
 });
 static SHAPE217: LazyLock<VoxelShape> =
-    LazyLock::new(|| collision::box_shape(0.3125, 0., 0.25, 0.6875, 0.375, 0.75));
+    LazyLock::new(|| shape::box_shape(0.3125, 0., 0.25, 0.6875, 0.375, 0.75));
 static SHAPE218: LazyLock<VoxelShape> =
-    LazyLock::new(|| collision::box_shape(0.25, 0., 0.3125, 0.75, 0.375, 0.6875));
+    LazyLock::new(|| shape::box_shape(0.25, 0., 0.3125, 0.75, 0.375, 0.6875));
 static SHAPE219: LazyLock<VoxelShape> =
-    LazyLock::new(|| collision::box_shape(0.3125, 0.25, 0.625, 0.6875, 0.75, 1.));
+    LazyLock::new(|| shape::box_shape(0.3125, 0.25, 0.625, 0.6875, 0.75, 1.));
 static SHAPE220: LazyLock<VoxelShape> =
-    LazyLock::new(|| collision::box_shape(0.3125, 0.25, 0., 0.6875, 0.75, 0.375));
+    LazyLock::new(|| shape::box_shape(0.3125, 0.25, 0., 0.6875, 0.75, 0.375));
 static SHAPE221: LazyLock<VoxelShape> =
-    LazyLock::new(|| collision::box_shape(0.625, 0.25, 0.3125, 1., 0.75, 0.6875));
+    LazyLock::new(|| shape::box_shape(0.625, 0.25, 0.3125, 1., 0.75, 0.6875));
 static SHAPE222: LazyLock<VoxelShape> =
-    LazyLock::new(|| collision::box_shape(0., 0.25, 0.3125, 0.375, 0.75, 0.6875));
+    LazyLock::new(|| shape::box_shape(0., 0.25, 0.3125, 0.375, 0.75, 0.6875));
 static SHAPE223: LazyLock<VoxelShape> =
-    LazyLock::new(|| collision::box_shape(0.3125, 0.625, 0.25, 0.6875, 1., 0.75));
+    LazyLock::new(|| shape::box_shape(0.3125, 0.625, 0.25, 0.6875, 1., 0.75));
 static SHAPE224: LazyLock<VoxelShape> =
-    LazyLock::new(|| collision::box_shape(0.25, 0.625, 0.3125, 0.75, 1., 0.6875));
+    LazyLock::new(|| shape::box_shape(0.25, 0.625, 0.3125, 0.75, 1., 0.6875));
 static SHAPE225: LazyLock<VoxelShape> =
-    LazyLock::new(|| collision::box_shape(0.0625, 0., 0.0625, 0.9375, 0.03125, 0.9375));
+    LazyLock::new(|| shape::box_shape(0.0625, 0., 0.0625, 0.9375, 0.03125, 0.9375));
 static SHAPE226: LazyLock<VoxelShape> =
-    LazyLock::new(|| collision::box_shape(0.0625, 0., 0.0625, 0.9375, 0.0625, 0.9375));
+    LazyLock::new(|| shape::box_shape(0.0625, 0., 0.0625, 0.9375, 0.0625, 0.9375));
 static SHAPE227: LazyLock<VoxelShape> =
-    LazyLock::new(|| collision::box_shape(0.3125, 0., 0.375, 0.6875, 0.0625, 0.625));
+    LazyLock::new(|| shape::box_shape(0.3125, 0., 0.375, 0.6875, 0.0625, 0.625));
 static SHAPE228: LazyLock<VoxelShape> =
-    LazyLock::new(|| collision::box_shape(0.3125, 0., 0.375, 0.6875, 0.125, 0.625));
+    LazyLock::new(|| shape::box_shape(0.3125, 0., 0.375, 0.6875, 0.125, 0.625));
 static SHAPE229: LazyLock<VoxelShape> =
-    LazyLock::new(|| collision::box_shape(0.375, 0., 0.3125, 0.625, 0.0625, 0.6875));
+    LazyLock::new(|| shape::box_shape(0.375, 0., 0.3125, 0.625, 0.0625, 0.6875));
 static SHAPE230: LazyLock<VoxelShape> =
-    LazyLock::new(|| collision::box_shape(0.375, 0., 0.3125, 0.625, 0.125, 0.6875));
+    LazyLock::new(|| shape::box_shape(0.375, 0., 0.3125, 0.625, 0.125, 0.6875));
 static SHAPE231: LazyLock<VoxelShape> =
-    LazyLock::new(|| collision::box_shape(0.3125, 0.375, 0.9375, 0.6875, 0.625, 1.));
+    LazyLock::new(|| shape::box_shape(0.3125, 0.375, 0.9375, 0.6875, 0.625, 1.));
 static SHAPE232: LazyLock<VoxelShape> =
-    LazyLock::new(|| collision::box_shape(0.3125, 0.375, 0.875, 0.6875, 0.625, 1.));
+    LazyLock::new(|| shape::box_shape(0.3125, 0.375, 0.875, 0.6875, 0.625, 1.));
 static SHAPE233: LazyLock<VoxelShape> =
-    LazyLock::new(|| collision::box_shape(0.3125, 0.375, 0., 0.6875, 0.625, 0.0625));
+    LazyLock::new(|| shape::box_shape(0.3125, 0.375, 0., 0.6875, 0.625, 0.0625));
 static SHAPE234: LazyLock<VoxelShape> =
-    LazyLock::new(|| collision::box_shape(0.3125, 0.375, 0., 0.6875, 0.625, 0.125));
+    LazyLock::new(|| shape::box_shape(0.3125, 0.375, 0., 0.6875, 0.625, 0.125));
 static SHAPE235: LazyLock<VoxelShape> =
-    LazyLock::new(|| collision::box_shape(0.9375, 0.375, 0.3125, 1., 0.625, 0.6875));
+    LazyLock::new(|| shape::box_shape(0.9375, 0.375, 0.3125, 1., 0.625, 0.6875));
 static SHAPE236: LazyLock<VoxelShape> =
-    LazyLock::new(|| collision::box_shape(0.875, 0.375, 0.3125, 1., 0.625, 0.6875));
+    LazyLock::new(|| shape::box_shape(0.875, 0.375, 0.3125, 1., 0.625, 0.6875));
 static SHAPE237: LazyLock<VoxelShape> =
-    LazyLock::new(|| collision::box_shape(0., 0.375, 0.3125, 0.0625, 0.625, 0.6875));
+    LazyLock::new(|| shape::box_shape(0., 0.375, 0.3125, 0.0625, 0.625, 0.6875));
 static SHAPE238: LazyLock<VoxelShape> =
-    LazyLock::new(|| collision::box_shape(0., 0.375, 0.3125, 0.125, 0.625, 0.6875));
+    LazyLock::new(|| shape::box_shape(0., 0.375, 0.3125, 0.125, 0.625, 0.6875));
 static SHAPE239: LazyLock<VoxelShape> =
-    LazyLock::new(|| collision::box_shape(0.3125, 0.9375, 0.375, 0.6875, 1., 0.625));
+    LazyLock::new(|| shape::box_shape(0.3125, 0.9375, 0.375, 0.6875, 1., 0.625));
 static SHAPE240: LazyLock<VoxelShape> =
-    LazyLock::new(|| collision::box_shape(0.3125, 0.875, 0.375, 0.6875, 1., 0.625));
+    LazyLock::new(|| shape::box_shape(0.3125, 0.875, 0.375, 0.6875, 1., 0.625));
 static SHAPE241: LazyLock<VoxelShape> =
-    LazyLock::new(|| collision::box_shape(0.375, 0.9375, 0.3125, 0.625, 1., 0.6875));
+    LazyLock::new(|| shape::box_shape(0.375, 0.9375, 0.3125, 0.625, 1., 0.6875));
 static SHAPE242: LazyLock<VoxelShape> =
-    LazyLock::new(|| collision::box_shape(0.375, 0.875, 0.3125, 0.625, 1., 0.6875));
+    LazyLock::new(|| shape::box_shape(0.375, 0.875, 0.3125, 0.625, 1., 0.6875));
 static SHAPE243: LazyLock<VoxelShape> =
-    LazyLock::new(|| collision::box_shape(0.0625, 0., 0.0625, 0.9375, 0.9375, 0.9375));
+    LazyLock::new(|| shape::box_shape(0.0625, 0., 0.0625, 0.9375, 0.9375, 0.9375));
 static SHAPE244: LazyLock<VoxelShape> =
-    LazyLock::new(|| collision::box_shape(0.0625, 0., 0.0625, 0.9375, 1., 0.9375));
+    LazyLock::new(|| shape::box_shape(0.0625, 0., 0.0625, 0.9375, 1., 0.9375));
 static SHAPE245: LazyLock<VoxelShape> =
-    LazyLock::new(|| collision::box_shape(0.0625, 0., 0.0625, 0.9375, 0.75, 0.9375));
+    LazyLock::new(|| shape::box_shape(0.0625, 0., 0.0625, 0.9375, 0.75, 0.9375));
 static SHAPE246: LazyLock<VoxelShape> =
-    LazyLock::new(|| collision::box_shape(0.125, 0., 0.125, 0.875, 1., 0.875));
+    LazyLock::new(|| shape::box_shape(0.125, 0., 0.125, 0.875, 1., 0.875));
 static SHAPE247: LazyLock<VoxelShape> = LazyLock::new(|| {
-    let s = collision::box_shape(0., 0., 0.375, 1., 1.5, 0.625);
-    let s = Shapes::or(s, collision::box_shape(0.375, 0., 0., 0.625, 1.5, 0.375));
-    Shapes::or(s, collision::box_shape(0.375, 0., 0.625, 0.625, 1.5, 1.))
+    let s = shape::box_shape(0., 0., 0.375, 1., 1.5, 0.625);
+    let s = Shapes::or(s, shape::box_shape(0.375, 0., 0., 0.625, 1.5, 0.375));
+    Shapes::or(s, shape::box_shape(0.375, 0., 0.625, 0.625, 1.5, 1.))
 });
 static SHAPE248: LazyLock<VoxelShape> = LazyLock::new(|| {
-    let s = collision::box_shape(0., 0., 0.375, 1., 1., 0.625);
-    let s = Shapes::or(s, collision::box_shape(0.375, 0., 0., 0.625, 1., 0.375));
-    Shapes::or(s, collision::box_shape(0.375, 0., 0.625, 0.625, 1., 1.))
+    let s = shape::box_shape(0., 0., 0.375, 1., 1., 0.625);
+    let s = Shapes::or(s, shape::box_shape(0.375, 0., 0., 0.625, 1., 0.375));
+    Shapes::or(s, shape::box_shape(0.375, 0., 0.625, 0.625, 1., 1.))
 });
 static SHAPE249: LazyLock<VoxelShape> = LazyLock::new(|| {
-    let s = collision::box_shape(0.375, 0., 0., 0.625, 1.5, 1.);
-    Shapes::or(s, collision::box_shape(0.625, 0., 0.375, 1., 1.5, 0.625))
+    let s = shape::box_shape(0.375, 0., 0., 0.625, 1.5, 1.);
+    Shapes::or(s, shape::box_shape(0.625, 0., 0.375, 1., 1.5, 0.625))
 });
 static SHAPE250: LazyLock<VoxelShape> = LazyLock::new(|| {
-    let s = collision::box_shape(0.375, 0., 0., 0.625, 1., 1.);
-    Shapes::or(s, collision::box_shape(0.625, 0., 0.375, 1., 1., 0.625))
+    let s = shape::box_shape(0.375, 0., 0., 0.625, 1., 1.);
+    Shapes::or(s, shape::box_shape(0.625, 0., 0.375, 1., 1., 0.625))
 });
 static SHAPE251: LazyLock<VoxelShape> = LazyLock::new(|| {
-    let s = collision::box_shape(0., 0., 0.375, 1., 1.5, 0.625);
-    Shapes::or(s, collision::box_shape(0.375, 0., 0., 0.625, 1.5, 0.375))
+    let s = shape::box_shape(0., 0., 0.375, 1., 1.5, 0.625);
+    Shapes::or(s, shape::box_shape(0.375, 0., 0., 0.625, 1.5, 0.375))
 });
 static SHAPE252: LazyLock<VoxelShape> = LazyLock::new(|| {
-    let s = collision::box_shape(0., 0., 0.375, 1., 1., 0.625);
-    Shapes::or(s, collision::box_shape(0.375, 0., 0., 0.625, 1., 0.375))
+    let s = shape::box_shape(0., 0., 0.375, 1., 1., 0.625);
+    Shapes::or(s, shape::box_shape(0.375, 0., 0., 0.625, 1., 0.375))
 });
 static SHAPE253: LazyLock<VoxelShape> = LazyLock::new(|| {
-    let s = collision::box_shape(0.375, 0., 0., 0.625, 1.5, 0.625);
-    Shapes::or(s, collision::box_shape(0.625, 0., 0.375, 1., 1.5, 0.625))
+    let s = shape::box_shape(0.375, 0., 0., 0.625, 1.5, 0.625);
+    Shapes::or(s, shape::box_shape(0.625, 0., 0.375, 1., 1.5, 0.625))
 });
 static SHAPE254: LazyLock<VoxelShape> = LazyLock::new(|| {
-    let s = collision::box_shape(0.375, 0., 0., 0.625, 1., 0.625);
-    Shapes::or(s, collision::box_shape(0.625, 0., 0.375, 1., 1., 0.625))
+    let s = shape::box_shape(0.375, 0., 0., 0.625, 1., 0.625);
+    Shapes::or(s, shape::box_shape(0.625, 0., 0.375, 1., 1., 0.625))
 });
 static SHAPE255: LazyLock<VoxelShape> = LazyLock::new(|| {
-    let s = collision::box_shape(0., 0., 0.375, 1., 1.5, 0.625);
-    Shapes::or(s, collision::box_shape(0.375, 0., 0.625, 0.625, 1.5, 1.))
+    let s = shape::box_shape(0., 0., 0.375, 1., 1.5, 0.625);
+    Shapes::or(s, shape::box_shape(0.375, 0., 0.625, 0.625, 1.5, 1.))
 });
 static SHAPE256: LazyLock<VoxelShape> = LazyLock::new(|| {
-    let s = collision::box_shape(0., 0., 0.375, 1., 1., 0.625);
-    Shapes::or(s, collision::box_shape(0.375, 0., 0.625, 0.625, 1., 1.))
+    let s = shape::box_shape(0., 0., 0.375, 1., 1., 0.625);
+    Shapes::or(s, shape::box_shape(0.375, 0., 0.625, 0.625, 1., 1.))
 });
 static SHAPE257: LazyLock<VoxelShape> = LazyLock::new(|| {
-    let s = collision::box_shape(0.375, 0., 0.375, 0.625, 1.5, 1.);
-    Shapes::or(s, collision::box_shape(0.625, 0., 0.375, 1., 1.5, 0.625))
+    let s = shape::box_shape(0.375, 0., 0.375, 0.625, 1.5, 1.);
+    Shapes::or(s, shape::box_shape(0.625, 0., 0.375, 1., 1.5, 0.625))
 });
 static SHAPE258: LazyLock<VoxelShape> = LazyLock::new(|| {
-    let s = collision::box_shape(0.375, 0., 0.375, 0.625, 1., 1.);
-    Shapes::or(s, collision::box_shape(0.625, 0., 0.375, 1., 1., 0.625))
+    let s = shape::box_shape(0.375, 0., 0.375, 0.625, 1., 1.);
+    Shapes::or(s, shape::box_shape(0.625, 0., 0.375, 1., 1., 0.625))
 });
 static SHAPE259: LazyLock<VoxelShape> =
-    LazyLock::new(|| collision::box_shape(0., 0., 0.375, 1., 1.5, 0.625));
+    LazyLock::new(|| shape::box_shape(0., 0., 0.375, 1., 1.5, 0.625));
 static SHAPE260: LazyLock<VoxelShape> =
-    LazyLock::new(|| collision::box_shape(0., 0., 0.375, 1., 1., 0.625));
+    LazyLock::new(|| shape::box_shape(0., 0., 0.375, 1., 1., 0.625));
 static SHAPE261: LazyLock<VoxelShape> =
-    LazyLock::new(|| collision::box_shape(0.375, 0., 0.375, 1., 1.5, 0.625));
+    LazyLock::new(|| shape::box_shape(0.375, 0., 0.375, 1., 1.5, 0.625));
 static SHAPE262: LazyLock<VoxelShape> =
-    LazyLock::new(|| collision::box_shape(0.375, 0., 0.375, 1., 1., 0.625));
+    LazyLock::new(|| shape::box_shape(0.375, 0., 0.375, 1., 1., 0.625));
 static SHAPE263: LazyLock<VoxelShape> = LazyLock::new(|| {
-    let s = collision::box_shape(0., 0., 0.375, 0.625, 1.5, 0.625);
-    let s = Shapes::or(s, collision::box_shape(0.375, 0., 0., 0.625, 1.5, 0.375));
-    Shapes::or(s, collision::box_shape(0.375, 0., 0.625, 0.625, 1.5, 1.))
+    let s = shape::box_shape(0., 0., 0.375, 0.625, 1.5, 0.625);
+    let s = Shapes::or(s, shape::box_shape(0.375, 0., 0., 0.625, 1.5, 0.375));
+    Shapes::or(s, shape::box_shape(0.375, 0., 0.625, 0.625, 1.5, 1.))
 });
 static SHAPE264: LazyLock<VoxelShape> = LazyLock::new(|| {
-    let s = collision::box_shape(0., 0., 0.375, 0.625, 1., 0.625);
-    let s = Shapes::or(s, collision::box_shape(0.375, 0., 0., 0.625, 1., 0.375));
-    Shapes::or(s, collision::box_shape(0.375, 0., 0.625, 0.625, 1., 1.))
+    let s = shape::box_shape(0., 0., 0.375, 0.625, 1., 0.625);
+    let s = Shapes::or(s, shape::box_shape(0.375, 0., 0., 0.625, 1., 0.375));
+    Shapes::or(s, shape::box_shape(0.375, 0., 0.625, 0.625, 1., 1.))
 });
 static SHAPE265: LazyLock<VoxelShape> =
-    LazyLock::new(|| collision::box_shape(0.375, 0., 0., 0.625, 1.5, 1.));
+    LazyLock::new(|| shape::box_shape(0.375, 0., 0., 0.625, 1.5, 1.));
 static SHAPE266: LazyLock<VoxelShape> =
-    LazyLock::new(|| collision::box_shape(0.375, 0., 0., 0.625, 1., 1.));
+    LazyLock::new(|| shape::box_shape(0.375, 0., 0., 0.625, 1., 1.));
 static SHAPE267: LazyLock<VoxelShape> = LazyLock::new(|| {
-    let s = collision::box_shape(0., 0., 0.375, 0.625, 1.5, 0.625);
-    Shapes::or(s, collision::box_shape(0.375, 0., 0., 0.625, 1.5, 0.375))
+    let s = shape::box_shape(0., 0., 0.375, 0.625, 1.5, 0.625);
+    Shapes::or(s, shape::box_shape(0.375, 0., 0., 0.625, 1.5, 0.375))
 });
 static SHAPE268: LazyLock<VoxelShape> = LazyLock::new(|| {
-    let s = collision::box_shape(0., 0., 0.375, 0.625, 1., 0.625);
-    Shapes::or(s, collision::box_shape(0.375, 0., 0., 0.625, 1., 0.375))
+    let s = shape::box_shape(0., 0., 0.375, 0.625, 1., 0.625);
+    Shapes::or(s, shape::box_shape(0.375, 0., 0., 0.625, 1., 0.375))
 });
 static SHAPE269: LazyLock<VoxelShape> =
-    LazyLock::new(|| collision::box_shape(0.375, 0., 0., 0.625, 1.5, 0.625));
+    LazyLock::new(|| shape::box_shape(0.375, 0., 0., 0.625, 1.5, 0.625));
 static SHAPE270: LazyLock<VoxelShape> =
-    LazyLock::new(|| collision::box_shape(0.375, 0., 0., 0.625, 1., 0.625));
+    LazyLock::new(|| shape::box_shape(0.375, 0., 0., 0.625, 1., 0.625));
 static SHAPE271: LazyLock<VoxelShape> = LazyLock::new(|| {
-    let s = collision::box_shape(0., 0., 0.375, 0.625, 1.5, 0.625);
-    Shapes::or(s, collision::box_shape(0.375, 0., 0.625, 0.625, 1.5, 1.))
+    let s = shape::box_shape(0., 0., 0.375, 0.625, 1.5, 0.625);
+    Shapes::or(s, shape::box_shape(0.375, 0., 0.625, 0.625, 1.5, 1.))
 });
 static SHAPE272: LazyLock<VoxelShape> = LazyLock::new(|| {
-    let s = collision::box_shape(0., 0., 0.375, 0.625, 1., 0.625);
-    Shapes::or(s, collision::box_shape(0.375, 0., 0.625, 0.625, 1., 1.))
+    let s = shape::box_shape(0., 0., 0.375, 0.625, 1., 0.625);
+    Shapes::or(s, shape::box_shape(0.375, 0., 0.625, 0.625, 1., 1.))
 });
 static SHAPE273: LazyLock<VoxelShape> =
-    LazyLock::new(|| collision::box_shape(0.375, 0., 0.375, 0.625, 1.5, 1.));
+    LazyLock::new(|| shape::box_shape(0.375, 0., 0.375, 0.625, 1.5, 1.));
 static SHAPE274: LazyLock<VoxelShape> =
-    LazyLock::new(|| collision::box_shape(0.375, 0., 0.375, 0.625, 1., 1.));
+    LazyLock::new(|| shape::box_shape(0.375, 0., 0.375, 0.625, 1., 1.));
 static SHAPE275: LazyLock<VoxelShape> =
-    LazyLock::new(|| collision::box_shape(0., 0., 0.375, 0.625, 1.5, 0.625));
+    LazyLock::new(|| shape::box_shape(0., 0., 0.375, 0.625, 1.5, 0.625));
 static SHAPE276: LazyLock<VoxelShape> =
-    LazyLock::new(|| collision::box_shape(0., 0., 0.375, 0.625, 1., 0.625));
+    LazyLock::new(|| shape::box_shape(0., 0., 0.375, 0.625, 1., 0.625));
 static SHAPE277: LazyLock<VoxelShape> =
-    LazyLock::new(|| collision::box_shape(0.375, 0., 0.375, 0.625, 1.5, 0.625));
+    LazyLock::new(|| shape::box_shape(0.375, 0., 0.375, 0.625, 1.5, 0.625));
 static SHAPE278: LazyLock<VoxelShape> =
-    LazyLock::new(|| collision::box_shape(0.375, 0., 0.375, 0.625, 1., 0.625));
+    LazyLock::new(|| shape::box_shape(0.375, 0., 0.375, 0.625, 1., 0.625));
 static SHAPE279: LazyLock<VoxelShape> =
-    LazyLock::new(|| collision::box_shape(0.0625, 0., 0.0625, 0.9375, 0.5, 0.9375));
+    LazyLock::new(|| shape::box_shape(0.0625, 0., 0.0625, 0.9375, 0.5, 0.9375));
 static SHAPE280: LazyLock<VoxelShape> =
-    LazyLock::new(|| collision::box_shape(0.1875, 0., 0.0625, 0.9375, 0.5, 0.9375));
+    LazyLock::new(|| shape::box_shape(0.1875, 0., 0.0625, 0.9375, 0.5, 0.9375));
 static SHAPE281: LazyLock<VoxelShape> =
-    LazyLock::new(|| collision::box_shape(0.3125, 0., 0.0625, 0.9375, 0.5, 0.9375));
+    LazyLock::new(|| shape::box_shape(0.3125, 0., 0.0625, 0.9375, 0.5, 0.9375));
 static SHAPE282: LazyLock<VoxelShape> =
-    LazyLock::new(|| collision::box_shape(0.4375, 0., 0.0625, 0.9375, 0.5, 0.9375));
+    LazyLock::new(|| shape::box_shape(0.4375, 0., 0.0625, 0.9375, 0.5, 0.9375));
 static SHAPE283: LazyLock<VoxelShape> =
-    LazyLock::new(|| collision::box_shape(0.5625, 0., 0.0625, 0.9375, 0.5, 0.9375));
+    LazyLock::new(|| shape::box_shape(0.5625, 0., 0.0625, 0.9375, 0.5, 0.9375));
 static SHAPE284: LazyLock<VoxelShape> =
-    LazyLock::new(|| collision::box_shape(0.6875, 0., 0.0625, 0.9375, 0.5, 0.9375));
+    LazyLock::new(|| shape::box_shape(0.6875, 0., 0.0625, 0.9375, 0.5, 0.9375));
 static SHAPE285: LazyLock<VoxelShape> =
-    LazyLock::new(|| collision::box_shape(0.8125, 0., 0.0625, 0.9375, 0.5, 0.9375));
+    LazyLock::new(|| shape::box_shape(0.8125, 0., 0.0625, 0.9375, 0.5, 0.9375));
 static SHAPE286: LazyLock<VoxelShape> =
-    LazyLock::new(|| collision::box_shape(0., 0.8125, 0., 1., 1., 1.));
+    LazyLock::new(|| shape::box_shape(0., 0.8125, 0., 1., 1., 1.));
 static SHAPE287: LazyLock<VoxelShape> =
-    LazyLock::new(|| collision::box_shape(0., 0., 0., 1., 0.1875, 1.));
+    LazyLock::new(|| shape::box_shape(0., 0., 0., 1., 0.1875, 1.));
 static SHAPE288: LazyLock<VoxelShape> = LazyLock::new(|| {
-    let s = collision::box_shape(0., 0., 0.4375, 1., 1., 0.5625);
-    let s = Shapes::or(s, collision::box_shape(0.4375, 0., 0., 0.5625, 1., 0.4375));
-    Shapes::or(s, collision::box_shape(0.4375, 0., 0.5625, 0.5625, 1., 1.))
+    let s = shape::box_shape(0., 0., 0.4375, 1., 1., 0.5625);
+    let s = Shapes::or(s, shape::box_shape(0.4375, 0., 0., 0.5625, 1., 0.4375));
+    Shapes::or(s, shape::box_shape(0.4375, 0., 0.5625, 0.5625, 1., 1.))
 });
 static SHAPE289: LazyLock<VoxelShape> = LazyLock::new(|| {
-    let s = collision::box_shape(0.4375, 0., 0., 0.5625, 1., 1.);
-    Shapes::or(s, collision::box_shape(0.5625, 0., 0.4375, 1., 1., 0.5625))
+    let s = shape::box_shape(0.4375, 0., 0., 0.5625, 1., 1.);
+    Shapes::or(s, shape::box_shape(0.5625, 0., 0.4375, 1., 1., 0.5625))
 });
 static SHAPE290: LazyLock<VoxelShape> = LazyLock::new(|| {
-    let s = collision::box_shape(0., 0., 0.4375, 1., 1., 0.5625);
-    Shapes::or(s, collision::box_shape(0.4375, 0., 0., 0.5625, 1., 0.4375))
+    let s = shape::box_shape(0., 0., 0.4375, 1., 1., 0.5625);
+    Shapes::or(s, shape::box_shape(0.4375, 0., 0., 0.5625, 1., 0.4375))
 });
 static SHAPE291: LazyLock<VoxelShape> = LazyLock::new(|| {
-    let s = collision::box_shape(0.4375, 0., 0., 0.5625, 1., 0.5625);
-    Shapes::or(s, collision::box_shape(0.5625, 0., 0.4375, 1., 1., 0.5625))
+    let s = shape::box_shape(0.4375, 0., 0., 0.5625, 1., 0.5625);
+    Shapes::or(s, shape::box_shape(0.5625, 0., 0.4375, 1., 1., 0.5625))
 });
 static SHAPE292: LazyLock<VoxelShape> = LazyLock::new(|| {
-    let s = collision::box_shape(0., 0., 0.4375, 1., 1., 0.5625);
-    Shapes::or(s, collision::box_shape(0.4375, 0., 0.5625, 0.5625, 1., 1.))
+    let s = shape::box_shape(0., 0., 0.4375, 1., 1., 0.5625);
+    Shapes::or(s, shape::box_shape(0.4375, 0., 0.5625, 0.5625, 1., 1.))
 });
 static SHAPE293: LazyLock<VoxelShape> = LazyLock::new(|| {
-    let s = collision::box_shape(0.4375, 0., 0.4375, 0.5625, 1., 1.);
-    Shapes::or(s, collision::box_shape(0.5625, 0., 0.4375, 1., 1., 0.5625))
+    let s = shape::box_shape(0.4375, 0., 0.4375, 0.5625, 1., 1.);
+    Shapes::or(s, shape::box_shape(0.5625, 0., 0.4375, 1., 1., 0.5625))
 });
 static SHAPE294: LazyLock<VoxelShape> =
-    LazyLock::new(|| collision::box_shape(0., 0., 0.4375, 1., 1., 0.5625));
+    LazyLock::new(|| shape::box_shape(0., 0., 0.4375, 1., 1., 0.5625));
 static SHAPE295: LazyLock<VoxelShape> =
-    LazyLock::new(|| collision::box_shape(0.4375, 0., 0.4375, 1., 1., 0.5625));
+    LazyLock::new(|| shape::box_shape(0.4375, 0., 0.4375, 1., 1., 0.5625));
 static SHAPE296: LazyLock<VoxelShape> = LazyLock::new(|| {
-    let s = collision::box_shape(0., 0., 0.4375, 0.5625, 1., 0.5625);
-    let s = Shapes::or(s, collision::box_shape(0.4375, 0., 0., 0.5625, 1., 0.4375));
-    Shapes::or(s, collision::box_shape(0.4375, 0., 0.5625, 0.5625, 1., 1.))
+    let s = shape::box_shape(0., 0., 0.4375, 0.5625, 1., 0.5625);
+    let s = Shapes::or(s, shape::box_shape(0.4375, 0., 0., 0.5625, 1., 0.4375));
+    Shapes::or(s, shape::box_shape(0.4375, 0., 0.5625, 0.5625, 1., 1.))
 });
 static SHAPE297: LazyLock<VoxelShape> =
-    LazyLock::new(|| collision::box_shape(0.4375, 0., 0., 0.5625, 1., 1.));
+    LazyLock::new(|| shape::box_shape(0.4375, 0., 0., 0.5625, 1., 1.));
 static SHAPE298: LazyLock<VoxelShape> = LazyLock::new(|| {
-    let s = collision::box_shape(0., 0., 0.4375, 0.5625, 1., 0.5625);
-    Shapes::or(s, collision::box_shape(0.4375, 0., 0., 0.5625, 1., 0.4375))
+    let s = shape::box_shape(0., 0., 0.4375, 0.5625, 1., 0.5625);
+    Shapes::or(s, shape::box_shape(0.4375, 0., 0., 0.5625, 1., 0.4375))
 });
 static SHAPE299: LazyLock<VoxelShape> =
-    LazyLock::new(|| collision::box_shape(0.4375, 0., 0., 0.5625, 1., 0.5625));
+    LazyLock::new(|| shape::box_shape(0.4375, 0., 0., 0.5625, 1., 0.5625));
 static SHAPE300: LazyLock<VoxelShape> = LazyLock::new(|| {
-    let s = collision::box_shape(0., 0., 0.4375, 0.5625, 1., 0.5625);
-    Shapes::or(s, collision::box_shape(0.4375, 0., 0.5625, 0.5625, 1., 1.))
+    let s = shape::box_shape(0., 0., 0.4375, 0.5625, 1., 0.5625);
+    Shapes::or(s, shape::box_shape(0.4375, 0., 0.5625, 0.5625, 1., 1.))
 });
 static SHAPE301: LazyLock<VoxelShape> =
-    LazyLock::new(|| collision::box_shape(0.4375, 0., 0.4375, 0.5625, 1., 1.));
+    LazyLock::new(|| shape::box_shape(0.4375, 0., 0.4375, 0.5625, 1., 1.));
 static SHAPE302: LazyLock<VoxelShape> =
-    LazyLock::new(|| collision::box_shape(0., 0., 0.4375, 0.5625, 1., 0.5625));
+    LazyLock::new(|| shape::box_shape(0., 0., 0.4375, 0.5625, 1., 0.5625));
 static SHAPE303: LazyLock<VoxelShape> =
-    LazyLock::new(|| collision::box_shape(0., 0.40625, 0.40625, 1., 0.59375, 0.59375));
+    LazyLock::new(|| shape::box_shape(0., 0.40625, 0.40625, 1., 0.59375, 0.59375));
 static SHAPE304: LazyLock<VoxelShape> =
-    LazyLock::new(|| collision::box_shape(0.40625, 0., 0.40625, 0.59375, 1., 0.59375));
+    LazyLock::new(|| shape::box_shape(0.40625, 0., 0.40625, 0.59375, 1., 0.59375));
 static SHAPE305: LazyLock<VoxelShape> =
-    LazyLock::new(|| collision::box_shape(0.40625, 0.40625, 0., 0.59375, 0.59375, 1.));
+    LazyLock::new(|| shape::box_shape(0.40625, 0.40625, 0., 0.59375, 0.59375, 1.));
 static SHAPE306: LazyLock<VoxelShape> =
-    LazyLock::new(|| collision::box_shape(0.375, 0., 0., 0.625, 0.625, 0.625));
+    LazyLock::new(|| shape::box_shape(0.375, 0., 0., 0.625, 0.625, 0.625));
 static SHAPE307: LazyLock<VoxelShape> =
-    LazyLock::new(|| collision::box_shape(0.375, 0., 0.375, 0.625, 0.625, 1.));
+    LazyLock::new(|| shape::box_shape(0.375, 0., 0.375, 0.625, 0.625, 1.));
 static SHAPE308: LazyLock<VoxelShape> =
-    LazyLock::new(|| collision::box_shape(0., 0., 0.375, 0.625, 0.625, 0.625));
+    LazyLock::new(|| shape::box_shape(0., 0., 0.375, 0.625, 0.625, 0.625));
 static SHAPE309: LazyLock<VoxelShape> =
-    LazyLock::new(|| collision::box_shape(0.375, 0., 0.375, 1., 0.625, 0.625));
+    LazyLock::new(|| shape::box_shape(0.375, 0., 0.375, 1., 0.625, 0.625));
 static SHAPE310: LazyLock<VoxelShape> =
-    LazyLock::new(|| collision::box_shape(0.4375, 0., 0.4375, 0.5625, 0.125, 0.5625));
+    LazyLock::new(|| shape::box_shape(0.4375, 0., 0.4375, 0.5625, 0.125, 0.5625));
 static SHAPE311: LazyLock<VoxelShape> =
-    LazyLock::new(|| collision::box_shape(0.4375, 0., 0.4375, 0.5625, 0.25, 0.5625));
+    LazyLock::new(|| shape::box_shape(0.4375, 0., 0.4375, 0.5625, 0.25, 0.5625));
 static SHAPE312: LazyLock<VoxelShape> =
-    LazyLock::new(|| collision::box_shape(0.4375, 0., 0.4375, 0.5625, 0.375, 0.5625));
+    LazyLock::new(|| shape::box_shape(0.4375, 0., 0.4375, 0.5625, 0.375, 0.5625));
 static SHAPE313: LazyLock<VoxelShape> =
-    LazyLock::new(|| collision::box_shape(0.4375, 0., 0.4375, 0.5625, 0.5, 0.5625));
+    LazyLock::new(|| shape::box_shape(0.4375, 0., 0.4375, 0.5625, 0.5, 0.5625));
 static SHAPE314: LazyLock<VoxelShape> =
-    LazyLock::new(|| collision::box_shape(0.4375, 0., 0.4375, 0.5625, 0.625, 0.5625));
+    LazyLock::new(|| shape::box_shape(0.4375, 0., 0.4375, 0.5625, 0.625, 0.5625));
 static SHAPE315: LazyLock<VoxelShape> =
-    LazyLock::new(|| collision::box_shape(0.4375, 0., 0.4375, 0.5625, 0.75, 0.5625));
+    LazyLock::new(|| shape::box_shape(0.4375, 0., 0.4375, 0.5625, 0.75, 0.5625));
 static SHAPE316: LazyLock<VoxelShape> =
-    LazyLock::new(|| collision::box_shape(0.4375, 0., 0.4375, 0.5625, 0.875, 0.5625));
+    LazyLock::new(|| shape::box_shape(0.4375, 0., 0.4375, 0.5625, 0.875, 0.5625));
 static SHAPE317: LazyLock<VoxelShape> = LazyLock::new(|| {
-    let s = collision::box_shape(0., 0., 0., 1., 0.0625, 1.);
-    let s = Shapes::or(s, collision::box_shape(0., 0.0625, 0., 0.0625, 1., 1.));
-    let s = Shapes::or(s, collision::box_shape(0.0625, 0.0625, 0., 1., 1., 0.0625));
-    let s = Shapes::or(s, collision::box_shape(0.0625, 0.0625, 0.9375, 1., 1., 1.));
-    let s = Shapes::or(
-        s,
-        collision::box_shape(0.9375, 0.0625, 0.0625, 1., 1., 0.9375),
-    );
+    let s = shape::box_shape(0., 0., 0., 1., 0.0625, 1.);
+    let s = Shapes::or(s, shape::box_shape(0., 0.0625, 0., 0.0625, 1., 1.));
+    let s = Shapes::or(s, shape::box_shape(0.0625, 0.0625, 0., 1., 1., 0.0625));
+    let s = Shapes::or(s, shape::box_shape(0.0625, 0.0625, 0.9375, 1., 1., 1.));
+    let s = Shapes::or(s, shape::box_shape(0.9375, 0.0625, 0.0625, 1., 1., 0.9375));
     Shapes::or(
         s,
-        collision::box_shape(0.0625, 0.9375, 0.0625, 0.9375, 1., 0.9375),
+        shape::box_shape(0.0625, 0.9375, 0.0625, 0.9375, 1., 0.9375),
     )
 });
 static SHAPE318: LazyLock<VoxelShape> = LazyLock::new(|| {
-    let s = collision::box_shape(0., 0., 0., 1., 0.0625, 1.);
-    let s = Shapes::or(s, collision::box_shape(0., 0.0625, 0., 1., 1., 0.0625));
-    let s = Shapes::or(s, collision::box_shape(0., 0.0625, 0.9375, 1., 1., 1.));
-    let s = Shapes::or(
-        s,
-        collision::box_shape(0.9375, 0.0625, 0.0625, 1., 1., 0.9375),
-    );
-    Shapes::or(
-        s,
-        collision::box_shape(0., 0.9375, 0.0625, 0.9375, 1., 0.9375),
-    )
+    let s = shape::box_shape(0., 0., 0., 1., 0.0625, 1.);
+    let s = Shapes::or(s, shape::box_shape(0., 0.0625, 0., 1., 1., 0.0625));
+    let s = Shapes::or(s, shape::box_shape(0., 0.0625, 0.9375, 1., 1., 1.));
+    let s = Shapes::or(s, shape::box_shape(0.9375, 0.0625, 0.0625, 1., 1., 0.9375));
+    Shapes::or(s, shape::box_shape(0., 0.9375, 0.0625, 0.9375, 1., 0.9375))
 });
 static SHAPE319: LazyLock<VoxelShape> = LazyLock::new(|| {
-    let s = collision::box_shape(0., 0., 0., 1., 0.0625, 1.);
-    let s = Shapes::or(s, collision::box_shape(0., 0.0625, 0., 0.0625, 1., 1.));
-    let s = Shapes::or(s, collision::box_shape(0.0625, 0.0625, 0., 1., 1., 0.0625));
-    let s = Shapes::or(s, collision::box_shape(0.0625, 0.0625, 0.9375, 1., 1., 1.));
-    Shapes::or(
-        s,
-        collision::box_shape(0.9375, 0.0625, 0.0625, 1., 1., 0.9375),
-    )
+    let s = shape::box_shape(0., 0., 0., 1., 0.0625, 1.);
+    let s = Shapes::or(s, shape::box_shape(0., 0.0625, 0., 0.0625, 1., 1.));
+    let s = Shapes::or(s, shape::box_shape(0.0625, 0.0625, 0., 1., 1., 0.0625));
+    let s = Shapes::or(s, shape::box_shape(0.0625, 0.0625, 0.9375, 1., 1., 1.));
+    Shapes::or(s, shape::box_shape(0.9375, 0.0625, 0.0625, 1., 1., 0.9375))
 });
 static SHAPE320: LazyLock<VoxelShape> = LazyLock::new(|| {
-    let s = collision::box_shape(0., 0., 0., 1., 0.0625, 1.);
-    let s = Shapes::or(s, collision::box_shape(0., 0.0625, 0., 1., 1., 0.0625));
-    let s = Shapes::or(s, collision::box_shape(0., 0.0625, 0.9375, 1., 1., 1.));
-    Shapes::or(
-        s,
-        collision::box_shape(0.9375, 0.0625, 0.0625, 1., 1., 0.9375),
-    )
+    let s = shape::box_shape(0., 0., 0., 1., 0.0625, 1.);
+    let s = Shapes::or(s, shape::box_shape(0., 0.0625, 0., 1., 1., 0.0625));
+    let s = Shapes::or(s, shape::box_shape(0., 0.0625, 0.9375, 1., 1., 1.));
+    Shapes::or(s, shape::box_shape(0.9375, 0.0625, 0.0625, 1., 1., 0.9375))
 });
 static SHAPE321: LazyLock<VoxelShape> = LazyLock::new(|| {
-    let s = collision::box_shape(0., 0., 0., 1., 0.0625, 1.);
-    let s = Shapes::or(s, collision::box_shape(0., 0.0625, 0., 0.0625, 1., 1.));
-    let s = Shapes::or(s, collision::box_shape(0.0625, 0.0625, 0., 1., 1., 0.0625));
-    let s = Shapes::or(s, collision::box_shape(0.9375, 0.0625, 0.0625, 1., 1., 1.));
-    Shapes::or(
-        s,
-        collision::box_shape(0.0625, 0.9375, 0.0625, 0.9375, 1., 1.),
-    )
+    let s = shape::box_shape(0., 0., 0., 1., 0.0625, 1.);
+    let s = Shapes::or(s, shape::box_shape(0., 0.0625, 0., 0.0625, 1., 1.));
+    let s = Shapes::or(s, shape::box_shape(0.0625, 0.0625, 0., 1., 1., 0.0625));
+    let s = Shapes::or(s, shape::box_shape(0.9375, 0.0625, 0.0625, 1., 1., 1.));
+    Shapes::or(s, shape::box_shape(0.0625, 0.9375, 0.0625, 0.9375, 1., 1.))
 });
 static SHAPE322: LazyLock<VoxelShape> = LazyLock::new(|| {
-    let s = collision::box_shape(0., 0., 0., 1., 0.0625, 1.);
-    let s = Shapes::or(s, collision::box_shape(0., 0.0625, 0., 1., 1., 0.0625));
-    let s = Shapes::or(s, collision::box_shape(0.9375, 0.0625, 0.0625, 1., 1., 1.));
-    Shapes::or(s, collision::box_shape(0., 0.9375, 0.0625, 0.9375, 1., 1.))
+    let s = shape::box_shape(0., 0., 0., 1., 0.0625, 1.);
+    let s = Shapes::or(s, shape::box_shape(0., 0.0625, 0., 1., 1., 0.0625));
+    let s = Shapes::or(s, shape::box_shape(0.9375, 0.0625, 0.0625, 1., 1., 1.));
+    Shapes::or(s, shape::box_shape(0., 0.9375, 0.0625, 0.9375, 1., 1.))
 });
 static SHAPE323: LazyLock<VoxelShape> = LazyLock::new(|| {
-    let s = collision::box_shape(0., 0., 0., 1., 0.0625, 1.);
-    let s = Shapes::or(s, collision::box_shape(0., 0.0625, 0., 0.0625, 1., 1.));
-    let s = Shapes::or(s, collision::box_shape(0.0625, 0.0625, 0., 1., 1., 0.0625));
-    Shapes::or(s, collision::box_shape(0.9375, 0.0625, 0.0625, 1., 1., 1.))
+    let s = shape::box_shape(0., 0., 0., 1., 0.0625, 1.);
+    let s = Shapes::or(s, shape::box_shape(0., 0.0625, 0., 0.0625, 1., 1.));
+    let s = Shapes::or(s, shape::box_shape(0.0625, 0.0625, 0., 1., 1., 0.0625));
+    Shapes::or(s, shape::box_shape(0.9375, 0.0625, 0.0625, 1., 1., 1.))
 });
 static SHAPE324: LazyLock<VoxelShape> = LazyLock::new(|| {
-    let s = collision::box_shape(0., 0., 0., 1., 0.0625, 1.);
-    let s = Shapes::or(s, collision::box_shape(0., 0.0625, 0., 1., 1., 0.0625));
-    Shapes::or(s, collision::box_shape(0.9375, 0.0625, 0.0625, 1., 1., 1.))
+    let s = shape::box_shape(0., 0., 0., 1., 0.0625, 1.);
+    let s = Shapes::or(s, shape::box_shape(0., 0.0625, 0., 1., 1., 0.0625));
+    Shapes::or(s, shape::box_shape(0.9375, 0.0625, 0.0625, 1., 1., 1.))
 });
 static SHAPE325: LazyLock<VoxelShape> = LazyLock::new(|| {
-    let s = collision::box_shape(0., 0., 0., 1., 0.0625, 1.);
-    let s = Shapes::or(s, collision::box_shape(0., 0.0625, 0., 0.0625, 1., 1.));
-    let s = Shapes::or(s, collision::box_shape(0.0625, 0.0625, 0.9375, 1., 1., 1.));
-    let s = Shapes::or(s, collision::box_shape(0.9375, 0.0625, 0., 1., 1., 0.9375));
-    Shapes::or(
-        s,
-        collision::box_shape(0.0625, 0.9375, 0., 0.9375, 1., 0.9375),
-    )
+    let s = shape::box_shape(0., 0., 0., 1., 0.0625, 1.);
+    let s = Shapes::or(s, shape::box_shape(0., 0.0625, 0., 0.0625, 1., 1.));
+    let s = Shapes::or(s, shape::box_shape(0.0625, 0.0625, 0.9375, 1., 1., 1.));
+    let s = Shapes::or(s, shape::box_shape(0.9375, 0.0625, 0., 1., 1., 0.9375));
+    Shapes::or(s, shape::box_shape(0.0625, 0.9375, 0., 0.9375, 1., 0.9375))
 });
 static SHAPE326: LazyLock<VoxelShape> = LazyLock::new(|| {
-    let s = collision::box_shape(0., 0., 0., 1., 0.0625, 1.);
-    let s = Shapes::or(s, collision::box_shape(0., 0.0625, 0.9375, 1., 1., 1.));
-    let s = Shapes::or(s, collision::box_shape(0.9375, 0.0625, 0., 1., 1., 0.9375));
-    Shapes::or(s, collision::box_shape(0., 0.9375, 0., 0.9375, 1., 0.9375))
+    let s = shape::box_shape(0., 0., 0., 1., 0.0625, 1.);
+    let s = Shapes::or(s, shape::box_shape(0., 0.0625, 0.9375, 1., 1., 1.));
+    let s = Shapes::or(s, shape::box_shape(0.9375, 0.0625, 0., 1., 1., 0.9375));
+    Shapes::or(s, shape::box_shape(0., 0.9375, 0., 0.9375, 1., 0.9375))
 });
 static SHAPE327: LazyLock<VoxelShape> = LazyLock::new(|| {
-    let s = collision::box_shape(0., 0., 0., 1., 0.0625, 1.);
-    let s = Shapes::or(s, collision::box_shape(0., 0.0625, 0., 0.0625, 1., 1.));
-    let s = Shapes::or(s, collision::box_shape(0.0625, 0.0625, 0.9375, 1., 1., 1.));
-    Shapes::or(s, collision::box_shape(0.9375, 0.0625, 0., 1., 1., 0.9375))
+    let s = shape::box_shape(0., 0., 0., 1., 0.0625, 1.);
+    let s = Shapes::or(s, shape::box_shape(0., 0.0625, 0., 0.0625, 1., 1.));
+    let s = Shapes::or(s, shape::box_shape(0.0625, 0.0625, 0.9375, 1., 1., 1.));
+    Shapes::or(s, shape::box_shape(0.9375, 0.0625, 0., 1., 1., 0.9375))
 });
 static SHAPE328: LazyLock<VoxelShape> = LazyLock::new(|| {
-    let s = collision::box_shape(0., 0., 0., 1., 0.0625, 1.);
-    let s = Shapes::or(s, collision::box_shape(0., 0.0625, 0.9375, 1., 1., 1.));
-    Shapes::or(s, collision::box_shape(0.9375, 0.0625, 0., 1., 1., 0.9375))
+    let s = shape::box_shape(0., 0., 0., 1., 0.0625, 1.);
+    let s = Shapes::or(s, shape::box_shape(0., 0.0625, 0.9375, 1., 1., 1.));
+    Shapes::or(s, shape::box_shape(0.9375, 0.0625, 0., 1., 1., 0.9375))
 });
 static SHAPE329: LazyLock<VoxelShape> = LazyLock::new(|| {
-    let s = collision::box_shape(0., 0., 0., 1., 0.0625, 1.);
-    let s = Shapes::or(s, collision::box_shape(0., 0.0625, 0., 0.0625, 1., 1.));
-    let s = Shapes::or(s, collision::box_shape(0.9375, 0.0625, 0., 1., 1., 1.));
-    Shapes::or(s, collision::box_shape(0.0625, 0.9375, 0., 0.9375, 1., 1.))
+    let s = shape::box_shape(0., 0., 0., 1., 0.0625, 1.);
+    let s = Shapes::or(s, shape::box_shape(0., 0.0625, 0., 0.0625, 1., 1.));
+    let s = Shapes::or(s, shape::box_shape(0.9375, 0.0625, 0., 1., 1., 1.));
+    Shapes::or(s, shape::box_shape(0.0625, 0.9375, 0., 0.9375, 1., 1.))
 });
 static SHAPE330: LazyLock<VoxelShape> = LazyLock::new(|| {
-    let s = collision::box_shape(0., 0., 0., 1., 0.0625, 1.);
-    let s = Shapes::or(s, collision::box_shape(0.9375, 0.0625, 0., 1., 1., 1.));
-    Shapes::or(s, collision::box_shape(0., 0.9375, 0., 0.9375, 1., 1.))
+    let s = shape::box_shape(0., 0., 0., 1., 0.0625, 1.);
+    let s = Shapes::or(s, shape::box_shape(0.9375, 0.0625, 0., 1., 1., 1.));
+    Shapes::or(s, shape::box_shape(0., 0.9375, 0., 0.9375, 1., 1.))
 });
 static SHAPE331: LazyLock<VoxelShape> = LazyLock::new(|| {
-    let s = collision::box_shape(0., 0., 0., 1., 0.0625, 1.);
-    let s = Shapes::or(s, collision::box_shape(0., 0.0625, 0., 0.0625, 1., 1.));
-    Shapes::or(s, collision::box_shape(0.9375, 0.0625, 0., 1., 1., 1.))
+    let s = shape::box_shape(0., 0., 0., 1., 0.0625, 1.);
+    let s = Shapes::or(s, shape::box_shape(0., 0.0625, 0., 0.0625, 1., 1.));
+    Shapes::or(s, shape::box_shape(0.9375, 0.0625, 0., 1., 1., 1.))
 });
 static SHAPE332: LazyLock<VoxelShape> = LazyLock::new(|| {
-    let s = collision::box_shape(0., 0., 0., 1., 0.0625, 1.);
-    Shapes::or(s, collision::box_shape(0.9375, 0.0625, 0., 1., 1., 1.))
+    let s = shape::box_shape(0., 0., 0., 1., 0.0625, 1.);
+    Shapes::or(s, shape::box_shape(0.9375, 0.0625, 0., 1., 1., 1.))
 });
 static SHAPE333: LazyLock<VoxelShape> = LazyLock::new(|| {
-    let s = collision::box_shape(0., 0., 0., 1., 0.0625, 1.);
-    let s = Shapes::or(s, collision::box_shape(0., 0.0625, 0., 0.0625, 1., 1.));
-    let s = Shapes::or(s, collision::box_shape(0.0625, 0.0625, 0., 1., 1., 0.0625));
-    let s = Shapes::or(s, collision::box_shape(0.0625, 0.0625, 0.9375, 1., 1., 1.));
-    Shapes::or(
-        s,
-        collision::box_shape(0.0625, 0.9375, 0.0625, 1., 1., 0.9375),
-    )
+    let s = shape::box_shape(0., 0., 0., 1., 0.0625, 1.);
+    let s = Shapes::or(s, shape::box_shape(0., 0.0625, 0., 0.0625, 1., 1.));
+    let s = Shapes::or(s, shape::box_shape(0.0625, 0.0625, 0., 1., 1., 0.0625));
+    let s = Shapes::or(s, shape::box_shape(0.0625, 0.0625, 0.9375, 1., 1., 1.));
+    Shapes::or(s, shape::box_shape(0.0625, 0.9375, 0.0625, 1., 1., 0.9375))
 });
 static SHAPE334: LazyLock<VoxelShape> = LazyLock::new(|| {
-    let s = collision::box_shape(0., 0., 0., 1., 0.0625, 1.);
-    let s = Shapes::or(s, collision::box_shape(0., 0.0625, 0., 1., 1., 0.0625));
-    let s = Shapes::or(s, collision::box_shape(0., 0.0625, 0.9375, 1., 1., 1.));
-    Shapes::or(s, collision::box_shape(0., 0.9375, 0.0625, 1., 1., 0.9375))
+    let s = shape::box_shape(0., 0., 0., 1., 0.0625, 1.);
+    let s = Shapes::or(s, shape::box_shape(0., 0.0625, 0., 1., 1., 0.0625));
+    let s = Shapes::or(s, shape::box_shape(0., 0.0625, 0.9375, 1., 1., 1.));
+    Shapes::or(s, shape::box_shape(0., 0.9375, 0.0625, 1., 1., 0.9375))
 });
 static SHAPE335: LazyLock<VoxelShape> = LazyLock::new(|| {
-    let s = collision::box_shape(0., 0., 0., 1., 0.0625, 1.);
-    let s = Shapes::or(s, collision::box_shape(0., 0.0625, 0., 0.0625, 1., 1.));
-    let s = Shapes::or(s, collision::box_shape(0.0625, 0.0625, 0., 1., 1., 0.0625));
-    Shapes::or(s, collision::box_shape(0.0625, 0.0625, 0.9375, 1., 1., 1.))
+    let s = shape::box_shape(0., 0., 0., 1., 0.0625, 1.);
+    let s = Shapes::or(s, shape::box_shape(0., 0.0625, 0., 0.0625, 1., 1.));
+    let s = Shapes::or(s, shape::box_shape(0.0625, 0.0625, 0., 1., 1., 0.0625));
+    Shapes::or(s, shape::box_shape(0.0625, 0.0625, 0.9375, 1., 1., 1.))
 });
 static SHAPE336: LazyLock<VoxelShape> = LazyLock::new(|| {
-    let s = collision::box_shape(0., 0., 0., 1., 0.0625, 1.);
-    let s = Shapes::or(s, collision::box_shape(0., 0.0625, 0., 1., 1., 0.0625));
-    Shapes::or(s, collision::box_shape(0., 0.0625, 0.9375, 1., 1., 1.))
+    let s = shape::box_shape(0., 0., 0., 1., 0.0625, 1.);
+    let s = Shapes::or(s, shape::box_shape(0., 0.0625, 0., 1., 1., 0.0625));
+    Shapes::or(s, shape::box_shape(0., 0.0625, 0.9375, 1., 1., 1.))
 });
 static SHAPE337: LazyLock<VoxelShape> = LazyLock::new(|| {
-    let s = collision::box_shape(0., 0., 0., 1., 0.0625, 1.);
-    let s = Shapes::or(s, collision::box_shape(0., 0.0625, 0., 0.0625, 1., 1.));
-    let s = Shapes::or(s, collision::box_shape(0.0625, 0.0625, 0., 1., 1., 0.0625));
-    Shapes::or(s, collision::box_shape(0.0625, 0.9375, 0.0625, 1., 1., 1.))
+    let s = shape::box_shape(0., 0., 0., 1., 0.0625, 1.);
+    let s = Shapes::or(s, shape::box_shape(0., 0.0625, 0., 0.0625, 1., 1.));
+    let s = Shapes::or(s, shape::box_shape(0.0625, 0.0625, 0., 1., 1., 0.0625));
+    Shapes::or(s, shape::box_shape(0.0625, 0.9375, 0.0625, 1., 1., 1.))
 });
 static SHAPE338: LazyLock<VoxelShape> = LazyLock::new(|| {
-    let s = collision::box_shape(0., 0., 0., 1., 0.0625, 1.);
-    let s = Shapes::or(s, collision::box_shape(0., 0.0625, 0., 1., 1., 0.0625));
-    Shapes::or(s, collision::box_shape(0., 0.9375, 0.0625, 1., 1., 1.))
+    let s = shape::box_shape(0., 0., 0., 1., 0.0625, 1.);
+    let s = Shapes::or(s, shape::box_shape(0., 0.0625, 0., 1., 1., 0.0625));
+    Shapes::or(s, shape::box_shape(0., 0.9375, 0.0625, 1., 1., 1.))
 });
 static SHAPE339: LazyLock<VoxelShape> = LazyLock::new(|| {
-    let s = collision::box_shape(0., 0., 0., 1., 0.0625, 1.);
-    let s = Shapes::or(s, collision::box_shape(0., 0.0625, 0., 0.0625, 1., 1.));
-    Shapes::or(s, collision::box_shape(0.0625, 0.0625, 0., 1., 1., 0.0625))
+    let s = shape::box_shape(0., 0., 0., 1., 0.0625, 1.);
+    let s = Shapes::or(s, shape::box_shape(0., 0.0625, 0., 0.0625, 1., 1.));
+    Shapes::or(s, shape::box_shape(0.0625, 0.0625, 0., 1., 1., 0.0625))
 });
 static SHAPE340: LazyLock<VoxelShape> = LazyLock::new(|| {
-    let s = collision::box_shape(0., 0., 0., 1., 0.0625, 1.);
-    Shapes::or(s, collision::box_shape(0., 0.0625, 0., 1., 1., 0.0625))
+    let s = shape::box_shape(0., 0., 0., 1., 0.0625, 1.);
+    Shapes::or(s, shape::box_shape(0., 0.0625, 0., 1., 1., 0.0625))
 });
 static SHAPE341: LazyLock<VoxelShape> = LazyLock::new(|| {
-    let s = collision::box_shape(0., 0., 0., 1., 0.0625, 1.);
-    let s = Shapes::or(s, collision::box_shape(0., 0.0625, 0., 0.0625, 1., 1.));
-    let s = Shapes::or(s, collision::box_shape(0.0625, 0.0625, 0.9375, 1., 1., 1.));
-    Shapes::or(s, collision::box_shape(0.0625, 0.9375, 0., 1., 1., 0.9375))
+    let s = shape::box_shape(0., 0., 0., 1., 0.0625, 1.);
+    let s = Shapes::or(s, shape::box_shape(0., 0.0625, 0., 0.0625, 1., 1.));
+    let s = Shapes::or(s, shape::box_shape(0.0625, 0.0625, 0.9375, 1., 1., 1.));
+    Shapes::or(s, shape::box_shape(0.0625, 0.9375, 0., 1., 1., 0.9375))
 });
 static SHAPE342: LazyLock<VoxelShape> = LazyLock::new(|| {
-    let s = collision::box_shape(0., 0., 0., 1., 0.0625, 1.);
-    let s = Shapes::or(s, collision::box_shape(0., 0.0625, 0.9375, 1., 1., 1.));
-    Shapes::or(s, collision::box_shape(0., 0.9375, 0., 1., 1., 0.9375))
+    let s = shape::box_shape(0., 0., 0., 1., 0.0625, 1.);
+    let s = Shapes::or(s, shape::box_shape(0., 0.0625, 0.9375, 1., 1., 1.));
+    Shapes::or(s, shape::box_shape(0., 0.9375, 0., 1., 1., 0.9375))
 });
 static SHAPE343: LazyLock<VoxelShape> = LazyLock::new(|| {
-    let s = collision::box_shape(0., 0., 0., 1., 0.0625, 1.);
-    let s = Shapes::or(s, collision::box_shape(0., 0.0625, 0., 0.0625, 1., 1.));
-    Shapes::or(s, collision::box_shape(0.0625, 0.0625, 0.9375, 1., 1., 1.))
+    let s = shape::box_shape(0., 0., 0., 1., 0.0625, 1.);
+    let s = Shapes::or(s, shape::box_shape(0., 0.0625, 0., 0.0625, 1., 1.));
+    Shapes::or(s, shape::box_shape(0.0625, 0.0625, 0.9375, 1., 1., 1.))
 });
 static SHAPE344: LazyLock<VoxelShape> = LazyLock::new(|| {
-    let s = collision::box_shape(0., 0., 0., 1., 0.0625, 1.);
-    Shapes::or(s, collision::box_shape(0., 0.0625, 0.9375, 1., 1., 1.))
+    let s = shape::box_shape(0., 0., 0., 1., 0.0625, 1.);
+    Shapes::or(s, shape::box_shape(0., 0.0625, 0.9375, 1., 1., 1.))
 });
 static SHAPE345: LazyLock<VoxelShape> = LazyLock::new(|| {
-    let s = collision::box_shape(0., 0., 0., 1., 0.0625, 1.);
-    let s = Shapes::or(s, collision::box_shape(0., 0.0625, 0., 0.0625, 1., 1.));
-    Shapes::or(s, collision::box_shape(0.0625, 0.9375, 0., 1., 1., 1.))
+    let s = shape::box_shape(0., 0., 0., 1., 0.0625, 1.);
+    let s = Shapes::or(s, shape::box_shape(0., 0.0625, 0., 0.0625, 1., 1.));
+    Shapes::or(s, shape::box_shape(0.0625, 0.9375, 0., 1., 1., 1.))
 });
 static SHAPE346: LazyLock<VoxelShape> = LazyLock::new(|| {
-    let s = collision::box_shape(0., 0., 0., 1., 0.0625, 1.);
-    Shapes::or(s, collision::box_shape(0., 0.9375, 0., 1., 1., 1.))
+    let s = shape::box_shape(0., 0., 0., 1., 0.0625, 1.);
+    Shapes::or(s, shape::box_shape(0., 0.9375, 0., 1., 1., 1.))
 });
 static SHAPE347: LazyLock<VoxelShape> = LazyLock::new(|| {
-    let s = collision::box_shape(0., 0., 0., 1., 0.0625, 1.);
-    Shapes::or(s, collision::box_shape(0., 0.0625, 0., 0.0625, 1., 1.))
+    let s = shape::box_shape(0., 0., 0., 1., 0.0625, 1.);
+    Shapes::or(s, shape::box_shape(0., 0.0625, 0., 0.0625, 1., 1.))
 });
 static SHAPE348: LazyLock<VoxelShape> =
-    LazyLock::new(|| collision::box_shape(0., 0., 0.375, 1., 0.8125, 0.625));
+    LazyLock::new(|| shape::box_shape(0., 0., 0.375, 1., 0.8125, 0.625));
 static SHAPE349: LazyLock<VoxelShape> =
-    LazyLock::new(|| collision::box_shape(0.375, 0., 0., 0.625, 0.8125, 1.));
+    LazyLock::new(|| shape::box_shape(0.375, 0., 0., 0.625, 0.8125, 1.));
 static SHAPE350: LazyLock<VoxelShape> =
-    LazyLock::new(|| collision::box_shape(0.0625, 0., 0.0625, 0.9375, 0.09375, 0.9375));
+    LazyLock::new(|| shape::box_shape(0.0625, 0., 0.0625, 0.9375, 0.09375, 0.9375));
 static SHAPE351: LazyLock<VoxelShape> =
-    LazyLock::new(|| collision::box_shape(0.25, 0., 0.25, 0.75, 1.5, 0.75));
+    LazyLock::new(|| shape::box_shape(0.25, 0., 0.25, 0.75, 1.5, 0.75));
 static SHAPE352: LazyLock<VoxelShape> = LazyLock::new(|| {
-    let s = collision::box_shape(0., 0., 0.3125, 0.75, 1.5, 0.6875);
-    let s = Shapes::or(s, collision::box_shape(0.25, 0., 0.25, 0.75, 1.5, 0.3125));
-    Shapes::or(s, collision::box_shape(0.25, 0., 0.6875, 0.75, 1.5, 0.75))
+    let s = shape::box_shape(0., 0., 0.3125, 0.75, 1.5, 0.6875);
+    let s = Shapes::or(s, shape::box_shape(0.25, 0., 0.25, 0.75, 1.5, 0.3125));
+    Shapes::or(s, shape::box_shape(0.25, 0., 0.6875, 0.75, 1.5, 0.75))
 });
 static SHAPE353: LazyLock<VoxelShape> = LazyLock::new(|| {
-    let s = collision::box_shape(0., 0., 0.3125, 0.75, 0.875, 0.6875);
-    let s = Shapes::or(s, collision::box_shape(0.25, 0., 0.25, 0.75, 1., 0.3125));
-    let s = Shapes::or(s, collision::box_shape(0.25, 0., 0.6875, 0.75, 1., 0.75));
-    Shapes::or(
-        s,
-        collision::box_shape(0.25, 0.875, 0.3125, 0.75, 1., 0.6875),
-    )
+    let s = shape::box_shape(0., 0., 0.3125, 0.75, 0.875, 0.6875);
+    let s = Shapes::or(s, shape::box_shape(0.25, 0., 0.25, 0.75, 1., 0.3125));
+    let s = Shapes::or(s, shape::box_shape(0.25, 0., 0.6875, 0.75, 1., 0.75));
+    Shapes::or(s, shape::box_shape(0.25, 0.875, 0.3125, 0.75, 1., 0.6875))
 });
 static SHAPE354: LazyLock<VoxelShape> = LazyLock::new(|| {
-    let s = collision::box_shape(0., 0., 0.3125, 0.75, 1., 0.6875);
-    let s = Shapes::or(s, collision::box_shape(0.25, 0., 0.25, 0.75, 1., 0.3125));
-    Shapes::or(s, collision::box_shape(0.25, 0., 0.6875, 0.75, 1., 0.75))
+    let s = shape::box_shape(0., 0., 0.3125, 0.75, 1., 0.6875);
+    let s = Shapes::or(s, shape::box_shape(0.25, 0., 0.25, 0.75, 1., 0.3125));
+    Shapes::or(s, shape::box_shape(0.25, 0., 0.6875, 0.75, 1., 0.75))
 });
 static SHAPE355: LazyLock<VoxelShape> =
-    LazyLock::new(|| collision::box_shape(0., 0., 0.3125, 0.6875, 1.5, 0.6875));
+    LazyLock::new(|| shape::box_shape(0., 0., 0.3125, 0.6875, 1.5, 0.6875));
 static SHAPE356: LazyLock<VoxelShape> =
-    LazyLock::new(|| collision::box_shape(0., 0., 0.3125, 0.6875, 0.875, 0.6875));
+    LazyLock::new(|| shape::box_shape(0., 0., 0.3125, 0.6875, 0.875, 0.6875));
 static SHAPE357: LazyLock<VoxelShape> =
-    LazyLock::new(|| collision::box_shape(0., 0., 0.3125, 0.6875, 1., 0.6875));
+    LazyLock::new(|| shape::box_shape(0., 0., 0.3125, 0.6875, 1., 0.6875));
 static SHAPE358: LazyLock<VoxelShape> = LazyLock::new(|| {
-    let s = collision::box_shape(0.25, 0., 0.25, 0.75, 1.5, 0.75);
-    Shapes::or(s, collision::box_shape(0.3125, 0., 0.75, 0.6875, 1.5, 1.))
+    let s = shape::box_shape(0.25, 0., 0.25, 0.75, 1.5, 0.75);
+    Shapes::or(s, shape::box_shape(0.3125, 0., 0.75, 0.6875, 1.5, 1.))
 });
 static SHAPE359: LazyLock<VoxelShape> = LazyLock::new(|| {
-    let s = collision::box_shape(0.25, 0., 0.25, 0.75, 1., 0.75);
-    Shapes::or(s, collision::box_shape(0.3125, 0., 0.75, 0.6875, 0.875, 1.))
+    let s = shape::box_shape(0.25, 0., 0.25, 0.75, 1., 0.75);
+    Shapes::or(s, shape::box_shape(0.3125, 0., 0.75, 0.6875, 0.875, 1.))
 });
 static SHAPE360: LazyLock<VoxelShape> = LazyLock::new(|| {
-    let s = collision::box_shape(0., 0., 0.3125, 0.75, 1.5, 0.6875);
-    let s = Shapes::or(s, collision::box_shape(0.25, 0., 0.25, 0.75, 1.5, 0.3125));
-    let s = Shapes::or(s, collision::box_shape(0.25, 0., 0.6875, 0.75, 1.5, 0.75));
-    Shapes::or(s, collision::box_shape(0.3125, 0., 0.75, 0.6875, 1.5, 1.))
+    let s = shape::box_shape(0., 0., 0.3125, 0.75, 1.5, 0.6875);
+    let s = Shapes::or(s, shape::box_shape(0.25, 0., 0.25, 0.75, 1.5, 0.3125));
+    let s = Shapes::or(s, shape::box_shape(0.25, 0., 0.6875, 0.75, 1.5, 0.75));
+    Shapes::or(s, shape::box_shape(0.3125, 0., 0.75, 0.6875, 1.5, 1.))
 });
 static SHAPE361: LazyLock<VoxelShape> = LazyLock::new(|| {
-    let s = collision::box_shape(0., 0., 0.3125, 0.75, 0.875, 0.6875);
-    let s = Shapes::or(s, collision::box_shape(0.25, 0., 0.25, 0.75, 1., 0.3125));
-    let s = Shapes::or(s, collision::box_shape(0.25, 0., 0.6875, 0.75, 1., 0.75));
-    let s = Shapes::or(s, collision::box_shape(0.3125, 0., 0.75, 0.6875, 0.875, 1.));
-    Shapes::or(
-        s,
-        collision::box_shape(0.25, 0.875, 0.3125, 0.75, 1., 0.6875),
-    )
+    let s = shape::box_shape(0., 0., 0.3125, 0.75, 0.875, 0.6875);
+    let s = Shapes::or(s, shape::box_shape(0.25, 0., 0.25, 0.75, 1., 0.3125));
+    let s = Shapes::or(s, shape::box_shape(0.25, 0., 0.6875, 0.75, 1., 0.75));
+    let s = Shapes::or(s, shape::box_shape(0.3125, 0., 0.75, 0.6875, 0.875, 1.));
+    Shapes::or(s, shape::box_shape(0.25, 0.875, 0.3125, 0.75, 1., 0.6875))
 });
 static SHAPE362: LazyLock<VoxelShape> = LazyLock::new(|| {
-    let s = collision::box_shape(0., 0., 0.3125, 0.75, 1., 0.6875);
-    let s = Shapes::or(s, collision::box_shape(0.25, 0., 0.25, 0.75, 1., 0.3125));
-    let s = Shapes::or(s, collision::box_shape(0.25, 0., 0.6875, 0.75, 1., 0.75));
-    Shapes::or(s, collision::box_shape(0.3125, 0., 0.75, 0.6875, 0.875, 1.))
+    let s = shape::box_shape(0., 0., 0.3125, 0.75, 1., 0.6875);
+    let s = Shapes::or(s, shape::box_shape(0.25, 0., 0.25, 0.75, 1., 0.3125));
+    let s = Shapes::or(s, shape::box_shape(0.25, 0., 0.6875, 0.75, 1., 0.75));
+    Shapes::or(s, shape::box_shape(0.3125, 0., 0.75, 0.6875, 0.875, 1.))
 });
 static SHAPE363: LazyLock<VoxelShape> =
-    LazyLock::new(|| collision::box_shape(0.3125, 0., 0.3125, 0.6875, 1.5, 1.));
+    LazyLock::new(|| shape::box_shape(0.3125, 0., 0.3125, 0.6875, 1.5, 1.));
 static SHAPE364: LazyLock<VoxelShape> =
-    LazyLock::new(|| collision::box_shape(0.3125, 0., 0.3125, 0.6875, 0.875, 1.));
+    LazyLock::new(|| shape::box_shape(0.3125, 0., 0.3125, 0.6875, 0.875, 1.));
 static SHAPE365: LazyLock<VoxelShape> = LazyLock::new(|| {
-    let s = collision::box_shape(0., 0., 0.3125, 0.6875, 1.5, 0.6875);
-    Shapes::or(s, collision::box_shape(0.3125, 0., 0.6875, 0.6875, 1.5, 1.))
+    let s = shape::box_shape(0., 0., 0.3125, 0.6875, 1.5, 0.6875);
+    Shapes::or(s, shape::box_shape(0.3125, 0., 0.6875, 0.6875, 1.5, 1.))
 });
 static SHAPE366: LazyLock<VoxelShape> = LazyLock::new(|| {
-    let s = collision::box_shape(0., 0., 0.3125, 0.6875, 0.875, 0.6875);
-    Shapes::or(
-        s,
-        collision::box_shape(0.3125, 0., 0.6875, 0.6875, 0.875, 1.),
-    )
+    let s = shape::box_shape(0., 0., 0.3125, 0.6875, 0.875, 0.6875);
+    Shapes::or(s, shape::box_shape(0.3125, 0., 0.6875, 0.6875, 0.875, 1.))
 });
 static SHAPE367: LazyLock<VoxelShape> = LazyLock::new(|| {
-    let s = collision::box_shape(0., 0., 0.3125, 0.6875, 1., 0.6875);
-    Shapes::or(
-        s,
-        collision::box_shape(0.3125, 0., 0.6875, 0.6875, 0.875, 1.),
-    )
+    let s = shape::box_shape(0., 0., 0.3125, 0.6875, 1., 0.6875);
+    Shapes::or(s, shape::box_shape(0.3125, 0., 0.6875, 0.6875, 0.875, 1.))
 });
 static SHAPE368: LazyLock<VoxelShape> = LazyLock::new(|| {
-    let s = collision::box_shape(0.25, 0., 0.25, 0.75, 1., 0.75);
-    Shapes::or(s, collision::box_shape(0.3125, 0., 0.75, 0.6875, 1., 1.))
+    let s = shape::box_shape(0.25, 0., 0.25, 0.75, 1., 0.75);
+    Shapes::or(s, shape::box_shape(0.3125, 0., 0.75, 0.6875, 1., 1.))
 });
 static SHAPE369: LazyLock<VoxelShape> = LazyLock::new(|| {
-    let s = collision::box_shape(0., 0., 0.3125, 0.75, 0.875, 0.6875);
-    let s = Shapes::or(s, collision::box_shape(0.25, 0., 0.25, 0.75, 1., 0.3125));
-    let s = Shapes::or(s, collision::box_shape(0.25, 0., 0.6875, 0.75, 1., 0.75));
-    let s = Shapes::or(s, collision::box_shape(0.3125, 0., 0.75, 0.6875, 1., 1.));
-    Shapes::or(
-        s,
-        collision::box_shape(0.25, 0.875, 0.3125, 0.75, 1., 0.6875),
-    )
+    let s = shape::box_shape(0., 0., 0.3125, 0.75, 0.875, 0.6875);
+    let s = Shapes::or(s, shape::box_shape(0.25, 0., 0.25, 0.75, 1., 0.3125));
+    let s = Shapes::or(s, shape::box_shape(0.25, 0., 0.6875, 0.75, 1., 0.75));
+    let s = Shapes::or(s, shape::box_shape(0.3125, 0., 0.75, 0.6875, 1., 1.));
+    Shapes::or(s, shape::box_shape(0.25, 0.875, 0.3125, 0.75, 1., 0.6875))
 });
 static SHAPE370: LazyLock<VoxelShape> = LazyLock::new(|| {
-    let s = collision::box_shape(0., 0., 0.3125, 0.75, 1., 0.6875);
-    let s = Shapes::or(s, collision::box_shape(0.25, 0., 0.25, 0.75, 1., 0.3125));
-    let s = Shapes::or(s, collision::box_shape(0.25, 0., 0.6875, 0.75, 1., 0.75));
-    Shapes::or(s, collision::box_shape(0.3125, 0., 0.75, 0.6875, 1., 1.))
+    let s = shape::box_shape(0., 0., 0.3125, 0.75, 1., 0.6875);
+    let s = Shapes::or(s, shape::box_shape(0.25, 0., 0.25, 0.75, 1., 0.3125));
+    let s = Shapes::or(s, shape::box_shape(0.25, 0., 0.6875, 0.75, 1., 0.75));
+    Shapes::or(s, shape::box_shape(0.3125, 0., 0.75, 0.6875, 1., 1.))
 });
 static SHAPE371: LazyLock<VoxelShape> =
-    LazyLock::new(|| collision::box_shape(0.3125, 0., 0.3125, 0.6875, 1., 1.));
+    LazyLock::new(|| shape::box_shape(0.3125, 0., 0.3125, 0.6875, 1., 1.));
 static SHAPE372: LazyLock<VoxelShape> = LazyLock::new(|| {
-    let s = collision::box_shape(0., 0., 0.3125, 0.6875, 0.875, 0.6875);
-    let s = Shapes::or(s, collision::box_shape(0.3125, 0., 0.6875, 0.6875, 1., 1.));
+    let s = shape::box_shape(0., 0., 0.3125, 0.6875, 0.875, 0.6875);
+    let s = Shapes::or(s, shape::box_shape(0.3125, 0., 0.6875, 0.6875, 1., 1.));
     Shapes::or(
         s,
-        collision::box_shape(0.3125, 0.875, 0.3125, 0.6875, 1., 0.6875),
+        shape::box_shape(0.3125, 0.875, 0.3125, 0.6875, 1., 0.6875),
     )
 });
 static SHAPE373: LazyLock<VoxelShape> = LazyLock::new(|| {
-    let s = collision::box_shape(0., 0., 0.3125, 0.6875, 1., 0.6875);
-    Shapes::or(s, collision::box_shape(0.3125, 0., 0.6875, 0.6875, 1., 1.))
+    let s = shape::box_shape(0., 0., 0.3125, 0.6875, 1., 0.6875);
+    Shapes::or(s, shape::box_shape(0.3125, 0., 0.6875, 0.6875, 1., 1.))
 });
 static SHAPE374: LazyLock<VoxelShape> = LazyLock::new(|| {
-    let s = collision::box_shape(0.25, 0., 0.25, 0.75, 1.5, 0.75);
-    Shapes::or(s, collision::box_shape(0.3125, 0., 0., 0.6875, 1.5, 0.25))
+    let s = shape::box_shape(0.25, 0., 0.25, 0.75, 1.5, 0.75);
+    Shapes::or(s, shape::box_shape(0.3125, 0., 0., 0.6875, 1.5, 0.25))
 });
 static SHAPE375: LazyLock<VoxelShape> = LazyLock::new(|| {
-    let s = collision::box_shape(0.25, 0., 0.25, 0.75, 1., 0.75);
-    Shapes::or(s, collision::box_shape(0.3125, 0., 0., 0.6875, 0.875, 0.25))
+    let s = shape::box_shape(0.25, 0., 0.25, 0.75, 1., 0.75);
+    Shapes::or(s, shape::box_shape(0.3125, 0., 0., 0.6875, 0.875, 0.25))
 });
 static SHAPE376: LazyLock<VoxelShape> = LazyLock::new(|| {
-    let s = collision::box_shape(0., 0., 0.3125, 0.75, 1.5, 0.6875);
-    let s = Shapes::or(s, collision::box_shape(0.25, 0., 0.25, 0.75, 1.5, 0.3125));
-    let s = Shapes::or(s, collision::box_shape(0.25, 0., 0.6875, 0.75, 1.5, 0.75));
-    Shapes::or(s, collision::box_shape(0.3125, 0., 0., 0.6875, 1.5, 0.25))
+    let s = shape::box_shape(0., 0., 0.3125, 0.75, 1.5, 0.6875);
+    let s = Shapes::or(s, shape::box_shape(0.25, 0., 0.25, 0.75, 1.5, 0.3125));
+    let s = Shapes::or(s, shape::box_shape(0.25, 0., 0.6875, 0.75, 1.5, 0.75));
+    Shapes::or(s, shape::box_shape(0.3125, 0., 0., 0.6875, 1.5, 0.25))
 });
 static SHAPE377: LazyLock<VoxelShape> = LazyLock::new(|| {
-    let s = collision::box_shape(0., 0., 0.3125, 0.75, 0.875, 0.6875);
-    let s = Shapes::or(s, collision::box_shape(0.25, 0., 0.25, 0.75, 1., 0.3125));
-    let s = Shapes::or(s, collision::box_shape(0.25, 0., 0.6875, 0.75, 1., 0.75));
-    let s = Shapes::or(s, collision::box_shape(0.3125, 0., 0., 0.6875, 0.875, 0.25));
-    Shapes::or(
-        s,
-        collision::box_shape(0.25, 0.875, 0.3125, 0.75, 1., 0.6875),
-    )
+    let s = shape::box_shape(0., 0., 0.3125, 0.75, 0.875, 0.6875);
+    let s = Shapes::or(s, shape::box_shape(0.25, 0., 0.25, 0.75, 1., 0.3125));
+    let s = Shapes::or(s, shape::box_shape(0.25, 0., 0.6875, 0.75, 1., 0.75));
+    let s = Shapes::or(s, shape::box_shape(0.3125, 0., 0., 0.6875, 0.875, 0.25));
+    Shapes::or(s, shape::box_shape(0.25, 0.875, 0.3125, 0.75, 1., 0.6875))
 });
 static SHAPE378: LazyLock<VoxelShape> = LazyLock::new(|| {
-    let s = collision::box_shape(0., 0., 0.3125, 0.75, 1., 0.6875);
-    let s = Shapes::or(s, collision::box_shape(0.25, 0., 0.25, 0.75, 1., 0.3125));
-    let s = Shapes::or(s, collision::box_shape(0.25, 0., 0.6875, 0.75, 1., 0.75));
-    Shapes::or(s, collision::box_shape(0.3125, 0., 0., 0.6875, 0.875, 0.25))
+    let s = shape::box_shape(0., 0., 0.3125, 0.75, 1., 0.6875);
+    let s = Shapes::or(s, shape::box_shape(0.25, 0., 0.25, 0.75, 1., 0.3125));
+    let s = Shapes::or(s, shape::box_shape(0.25, 0., 0.6875, 0.75, 1., 0.75));
+    Shapes::or(s, shape::box_shape(0.3125, 0., 0., 0.6875, 0.875, 0.25))
 });
 static SHAPE379: LazyLock<VoxelShape> =
-    LazyLock::new(|| collision::box_shape(0.3125, 0., 0., 0.6875, 1.5, 0.6875));
+    LazyLock::new(|| shape::box_shape(0.3125, 0., 0., 0.6875, 1.5, 0.6875));
 static SHAPE380: LazyLock<VoxelShape> =
-    LazyLock::new(|| collision::box_shape(0.3125, 0., 0., 0.6875, 0.875, 0.6875));
+    LazyLock::new(|| shape::box_shape(0.3125, 0., 0., 0.6875, 0.875, 0.6875));
 static SHAPE381: LazyLock<VoxelShape> = LazyLock::new(|| {
-    let s = collision::box_shape(0., 0., 0.3125, 0.6875, 1.5, 0.6875);
-    Shapes::or(s, collision::box_shape(0.3125, 0., 0., 0.6875, 1.5, 0.3125))
+    let s = shape::box_shape(0., 0., 0.3125, 0.6875, 1.5, 0.6875);
+    Shapes::or(s, shape::box_shape(0.3125, 0., 0., 0.6875, 1.5, 0.3125))
 });
 static SHAPE382: LazyLock<VoxelShape> = LazyLock::new(|| {
-    let s = collision::box_shape(0., 0., 0.3125, 0.6875, 0.875, 0.6875);
-    Shapes::or(
-        s,
-        collision::box_shape(0.3125, 0., 0., 0.6875, 0.875, 0.3125),
-    )
+    let s = shape::box_shape(0., 0., 0.3125, 0.6875, 0.875, 0.6875);
+    Shapes::or(s, shape::box_shape(0.3125, 0., 0., 0.6875, 0.875, 0.3125))
 });
 static SHAPE383: LazyLock<VoxelShape> = LazyLock::new(|| {
-    let s = collision::box_shape(0., 0., 0.3125, 0.6875, 1., 0.6875);
-    Shapes::or(
-        s,
-        collision::box_shape(0.3125, 0., 0., 0.6875, 0.875, 0.3125),
-    )
+    let s = shape::box_shape(0., 0., 0.3125, 0.6875, 1., 0.6875);
+    Shapes::or(s, shape::box_shape(0.3125, 0., 0., 0.6875, 0.875, 0.3125))
 });
 static SHAPE384: LazyLock<VoxelShape> = LazyLock::new(|| {
-    let s = collision::box_shape(0.25, 0., 0.25, 0.75, 1.5, 0.75);
-    let s = Shapes::or(s, collision::box_shape(0.3125, 0., 0., 0.6875, 1.5, 0.25));
-    Shapes::or(s, collision::box_shape(0.3125, 0., 0.75, 0.6875, 1.5, 1.))
+    let s = shape::box_shape(0.25, 0., 0.25, 0.75, 1.5, 0.75);
+    let s = Shapes::or(s, shape::box_shape(0.3125, 0., 0., 0.6875, 1.5, 0.25));
+    Shapes::or(s, shape::box_shape(0.3125, 0., 0.75, 0.6875, 1.5, 1.))
 });
 static SHAPE385: LazyLock<VoxelShape> = LazyLock::new(|| {
-    let s = collision::box_shape(0.25, 0., 0.25, 0.75, 1., 0.75);
-    let s = Shapes::or(s, collision::box_shape(0.3125, 0., 0., 0.6875, 0.875, 0.25));
-    Shapes::or(s, collision::box_shape(0.3125, 0., 0.75, 0.6875, 0.875, 1.))
+    let s = shape::box_shape(0.25, 0., 0.25, 0.75, 1., 0.75);
+    let s = Shapes::or(s, shape::box_shape(0.3125, 0., 0., 0.6875, 0.875, 0.25));
+    Shapes::or(s, shape::box_shape(0.3125, 0., 0.75, 0.6875, 0.875, 1.))
 });
 static SHAPE386: LazyLock<VoxelShape> = LazyLock::new(|| {
-    let s = collision::box_shape(0., 0., 0.3125, 0.75, 1.5, 0.6875);
-    let s = Shapes::or(s, collision::box_shape(0.25, 0., 0.25, 0.75, 1.5, 0.3125));
-    let s = Shapes::or(s, collision::box_shape(0.25, 0., 0.6875, 0.75, 1.5, 0.75));
-    let s = Shapes::or(s, collision::box_shape(0.3125, 0., 0., 0.6875, 1.5, 0.25));
-    Shapes::or(s, collision::box_shape(0.3125, 0., 0.75, 0.6875, 1.5, 1.))
+    let s = shape::box_shape(0., 0., 0.3125, 0.75, 1.5, 0.6875);
+    let s = Shapes::or(s, shape::box_shape(0.25, 0., 0.25, 0.75, 1.5, 0.3125));
+    let s = Shapes::or(s, shape::box_shape(0.25, 0., 0.6875, 0.75, 1.5, 0.75));
+    let s = Shapes::or(s, shape::box_shape(0.3125, 0., 0., 0.6875, 1.5, 0.25));
+    Shapes::or(s, shape::box_shape(0.3125, 0., 0.75, 0.6875, 1.5, 1.))
 });
 static SHAPE387: LazyLock<VoxelShape> = LazyLock::new(|| {
-    let s = collision::box_shape(0., 0., 0.3125, 0.75, 0.875, 0.6875);
-    let s = Shapes::or(s, collision::box_shape(0.25, 0., 0.25, 0.75, 1., 0.3125));
-    let s = Shapes::or(s, collision::box_shape(0.25, 0., 0.6875, 0.75, 1., 0.75));
-    let s = Shapes::or(s, collision::box_shape(0.3125, 0., 0., 0.6875, 0.875, 0.25));
-    let s = Shapes::or(s, collision::box_shape(0.3125, 0., 0.75, 0.6875, 0.875, 1.));
-    Shapes::or(
-        s,
-        collision::box_shape(0.25, 0.875, 0.3125, 0.75, 1., 0.6875),
-    )
+    let s = shape::box_shape(0., 0., 0.3125, 0.75, 0.875, 0.6875);
+    let s = Shapes::or(s, shape::box_shape(0.25, 0., 0.25, 0.75, 1., 0.3125));
+    let s = Shapes::or(s, shape::box_shape(0.25, 0., 0.6875, 0.75, 1., 0.75));
+    let s = Shapes::or(s, shape::box_shape(0.3125, 0., 0., 0.6875, 0.875, 0.25));
+    let s = Shapes::or(s, shape::box_shape(0.3125, 0., 0.75, 0.6875, 0.875, 1.));
+    Shapes::or(s, shape::box_shape(0.25, 0.875, 0.3125, 0.75, 1., 0.6875))
 });
 static SHAPE388: LazyLock<VoxelShape> = LazyLock::new(|| {
-    let s = collision::box_shape(0., 0., 0.3125, 0.75, 1., 0.6875);
-    let s = Shapes::or(s, collision::box_shape(0.25, 0., 0.25, 0.75, 1., 0.3125));
-    let s = Shapes::or(s, collision::box_shape(0.25, 0., 0.6875, 0.75, 1., 0.75));
-    let s = Shapes::or(s, collision::box_shape(0.3125, 0., 0., 0.6875, 0.875, 0.25));
-    Shapes::or(s, collision::box_shape(0.3125, 0., 0.75, 0.6875, 0.875, 1.))
+    let s = shape::box_shape(0., 0., 0.3125, 0.75, 1., 0.6875);
+    let s = Shapes::or(s, shape::box_shape(0.25, 0., 0.25, 0.75, 1., 0.3125));
+    let s = Shapes::or(s, shape::box_shape(0.25, 0., 0.6875, 0.75, 1., 0.75));
+    let s = Shapes::or(s, shape::box_shape(0.3125, 0., 0., 0.6875, 0.875, 0.25));
+    Shapes::or(s, shape::box_shape(0.3125, 0., 0.75, 0.6875, 0.875, 1.))
 });
 static SHAPE389: LazyLock<VoxelShape> =
-    LazyLock::new(|| collision::box_shape(0.3125, 0., 0., 0.6875, 1.5, 1.));
+    LazyLock::new(|| shape::box_shape(0.3125, 0., 0., 0.6875, 1.5, 1.));
 static SHAPE390: LazyLock<VoxelShape> =
-    LazyLock::new(|| collision::box_shape(0.3125, 0., 0., 0.6875, 0.875, 1.));
+    LazyLock::new(|| shape::box_shape(0.3125, 0., 0., 0.6875, 0.875, 1.));
 static SHAPE391: LazyLock<VoxelShape> = LazyLock::new(|| {
-    let s = collision::box_shape(0., 0., 0.3125, 0.6875, 1.5, 0.6875);
-    let s = Shapes::or(s, collision::box_shape(0.3125, 0., 0., 0.6875, 1.5, 0.3125));
-    Shapes::or(s, collision::box_shape(0.3125, 0., 0.6875, 0.6875, 1.5, 1.))
+    let s = shape::box_shape(0., 0., 0.3125, 0.6875, 1.5, 0.6875);
+    let s = Shapes::or(s, shape::box_shape(0.3125, 0., 0., 0.6875, 1.5, 0.3125));
+    Shapes::or(s, shape::box_shape(0.3125, 0., 0.6875, 0.6875, 1.5, 1.))
 });
 static SHAPE392: LazyLock<VoxelShape> = LazyLock::new(|| {
-    let s = collision::box_shape(0., 0., 0.3125, 0.6875, 0.875, 0.6875);
-    let s = Shapes::or(
-        s,
-        collision::box_shape(0.3125, 0., 0., 0.6875, 0.875, 0.3125),
-    );
-    Shapes::or(
-        s,
-        collision::box_shape(0.3125, 0., 0.6875, 0.6875, 0.875, 1.),
-    )
+    let s = shape::box_shape(0., 0., 0.3125, 0.6875, 0.875, 0.6875);
+    let s = Shapes::or(s, shape::box_shape(0.3125, 0., 0., 0.6875, 0.875, 0.3125));
+    Shapes::or(s, shape::box_shape(0.3125, 0., 0.6875, 0.6875, 0.875, 1.))
 });
 static SHAPE393: LazyLock<VoxelShape> = LazyLock::new(|| {
-    let s = collision::box_shape(0., 0., 0.3125, 0.6875, 1., 0.6875);
-    let s = Shapes::or(
-        s,
-        collision::box_shape(0.3125, 0., 0., 0.6875, 0.875, 0.3125),
-    );
-    Shapes::or(
-        s,
-        collision::box_shape(0.3125, 0., 0.6875, 0.6875, 0.875, 1.),
-    )
+    let s = shape::box_shape(0., 0., 0.3125, 0.6875, 1., 0.6875);
+    let s = Shapes::or(s, shape::box_shape(0.3125, 0., 0., 0.6875, 0.875, 0.3125));
+    Shapes::or(s, shape::box_shape(0.3125, 0., 0.6875, 0.6875, 0.875, 1.))
 });
 static SHAPE394: LazyLock<VoxelShape> = LazyLock::new(|| {
-    let s = collision::box_shape(0.25, 0., 0.25, 0.75, 1., 0.75);
-    let s = Shapes::or(s, collision::box_shape(0.3125, 0., 0., 0.6875, 0.875, 0.25));
-    Shapes::or(s, collision::box_shape(0.3125, 0., 0.75, 0.6875, 1., 1.))
+    let s = shape::box_shape(0.25, 0., 0.25, 0.75, 1., 0.75);
+    let s = Shapes::or(s, shape::box_shape(0.3125, 0., 0., 0.6875, 0.875, 0.25));
+    Shapes::or(s, shape::box_shape(0.3125, 0., 0.75, 0.6875, 1., 1.))
 });
 static SHAPE395: LazyLock<VoxelShape> = LazyLock::new(|| {
-    let s = collision::box_shape(0., 0., 0.3125, 0.75, 0.875, 0.6875);
-    let s = Shapes::or(s, collision::box_shape(0.25, 0., 0.25, 0.75, 1., 0.3125));
-    let s = Shapes::or(s, collision::box_shape(0.25, 0., 0.6875, 0.75, 1., 0.75));
-    let s = Shapes::or(s, collision::box_shape(0.3125, 0., 0., 0.6875, 0.875, 0.25));
-    let s = Shapes::or(s, collision::box_shape(0.3125, 0., 0.75, 0.6875, 1., 1.));
-    Shapes::or(
-        s,
-        collision::box_shape(0.25, 0.875, 0.3125, 0.75, 1., 0.6875),
-    )
+    let s = shape::box_shape(0., 0., 0.3125, 0.75, 0.875, 0.6875);
+    let s = Shapes::or(s, shape::box_shape(0.25, 0., 0.25, 0.75, 1., 0.3125));
+    let s = Shapes::or(s, shape::box_shape(0.25, 0., 0.6875, 0.75, 1., 0.75));
+    let s = Shapes::or(s, shape::box_shape(0.3125, 0., 0., 0.6875, 0.875, 0.25));
+    let s = Shapes::or(s, shape::box_shape(0.3125, 0., 0.75, 0.6875, 1., 1.));
+    Shapes::or(s, shape::box_shape(0.25, 0.875, 0.3125, 0.75, 1., 0.6875))
 });
 static SHAPE396: LazyLock<VoxelShape> = LazyLock::new(|| {
-    let s = collision::box_shape(0., 0., 0.3125, 0.75, 1., 0.6875);
-    let s = Shapes::or(s, collision::box_shape(0.25, 0., 0.25, 0.75, 1., 0.3125));
-    let s = Shapes::or(s, collision::box_shape(0.25, 0., 0.6875, 0.75, 1., 0.75));
-    let s = Shapes::or(s, collision::box_shape(0.3125, 0., 0., 0.6875, 0.875, 0.25));
-    Shapes::or(s, collision::box_shape(0.3125, 0., 0.75, 0.6875, 1., 1.))
+    let s = shape::box_shape(0., 0., 0.3125, 0.75, 1., 0.6875);
+    let s = Shapes::or(s, shape::box_shape(0.25, 0., 0.25, 0.75, 1., 0.3125));
+    let s = Shapes::or(s, shape::box_shape(0.25, 0., 0.6875, 0.75, 1., 0.75));
+    let s = Shapes::or(s, shape::box_shape(0.3125, 0., 0., 0.6875, 0.875, 0.25));
+    Shapes::or(s, shape::box_shape(0.3125, 0., 0.75, 0.6875, 1., 1.))
 });
 static SHAPE397: LazyLock<VoxelShape> = LazyLock::new(|| {
-    let s = collision::box_shape(0.3125, 0., 0., 0.6875, 0.875, 1.);
-    Shapes::or(
-        s,
-        collision::box_shape(0.3125, 0.875, 0.3125, 0.6875, 1., 1.),
-    )
+    let s = shape::box_shape(0.3125, 0., 0., 0.6875, 0.875, 1.);
+    Shapes::or(s, shape::box_shape(0.3125, 0.875, 0.3125, 0.6875, 1., 1.))
 });
 static SHAPE398: LazyLock<VoxelShape> = LazyLock::new(|| {
-    let s = collision::box_shape(0., 0., 0.3125, 0.6875, 0.875, 0.6875);
-    let s = Shapes::or(
-        s,
-        collision::box_shape(0.3125, 0., 0., 0.6875, 0.875, 0.3125),
-    );
-    let s = Shapes::or(s, collision::box_shape(0.3125, 0., 0.6875, 0.6875, 1., 1.));
+    let s = shape::box_shape(0., 0., 0.3125, 0.6875, 0.875, 0.6875);
+    let s = Shapes::or(s, shape::box_shape(0.3125, 0., 0., 0.6875, 0.875, 0.3125));
+    let s = Shapes::or(s, shape::box_shape(0.3125, 0., 0.6875, 0.6875, 1., 1.));
     Shapes::or(
         s,
-        collision::box_shape(0.3125, 0.875, 0.3125, 0.6875, 1., 0.6875),
+        shape::box_shape(0.3125, 0.875, 0.3125, 0.6875, 1., 0.6875),
     )
 });
 static SHAPE399: LazyLock<VoxelShape> = LazyLock::new(|| {
-    let s = collision::box_shape(0., 0., 0.3125, 0.6875, 1., 0.6875);
-    let s = Shapes::or(
-        s,
-        collision::box_shape(0.3125, 0., 0., 0.6875, 0.875, 0.3125),
-    );
-    Shapes::or(s, collision::box_shape(0.3125, 0., 0.6875, 0.6875, 1., 1.))
+    let s = shape::box_shape(0., 0., 0.3125, 0.6875, 1., 0.6875);
+    let s = Shapes::or(s, shape::box_shape(0.3125, 0., 0., 0.6875, 0.875, 0.3125));
+    Shapes::or(s, shape::box_shape(0.3125, 0., 0.6875, 0.6875, 1., 1.))
 });
 static SHAPE400: LazyLock<VoxelShape> = LazyLock::new(|| {
-    let s = collision::box_shape(0.25, 0., 0.25, 0.75, 1., 0.75);
-    Shapes::or(s, collision::box_shape(0.3125, 0., 0., 0.6875, 1., 0.25))
+    let s = shape::box_shape(0.25, 0., 0.25, 0.75, 1., 0.75);
+    Shapes::or(s, shape::box_shape(0.3125, 0., 0., 0.6875, 1., 0.25))
 });
 static SHAPE401: LazyLock<VoxelShape> = LazyLock::new(|| {
-    let s = collision::box_shape(0., 0., 0.3125, 0.75, 0.875, 0.6875);
-    let s = Shapes::or(s, collision::box_shape(0.25, 0., 0.25, 0.75, 1., 0.3125));
-    let s = Shapes::or(s, collision::box_shape(0.25, 0., 0.6875, 0.75, 1., 0.75));
-    let s = Shapes::or(s, collision::box_shape(0.3125, 0., 0., 0.6875, 1., 0.25));
-    Shapes::or(
-        s,
-        collision::box_shape(0.25, 0.875, 0.3125, 0.75, 1., 0.6875),
-    )
+    let s = shape::box_shape(0., 0., 0.3125, 0.75, 0.875, 0.6875);
+    let s = Shapes::or(s, shape::box_shape(0.25, 0., 0.25, 0.75, 1., 0.3125));
+    let s = Shapes::or(s, shape::box_shape(0.25, 0., 0.6875, 0.75, 1., 0.75));
+    let s = Shapes::or(s, shape::box_shape(0.3125, 0., 0., 0.6875, 1., 0.25));
+    Shapes::or(s, shape::box_shape(0.25, 0.875, 0.3125, 0.75, 1., 0.6875))
 });
 static SHAPE402: LazyLock<VoxelShape> = LazyLock::new(|| {
-    let s = collision::box_shape(0., 0., 0.3125, 0.75, 1., 0.6875);
-    let s = Shapes::or(s, collision::box_shape(0.25, 0., 0.25, 0.75, 1., 0.3125));
-    let s = Shapes::or(s, collision::box_shape(0.25, 0., 0.6875, 0.75, 1., 0.75));
-    Shapes::or(s, collision::box_shape(0.3125, 0., 0., 0.6875, 1., 0.25))
+    let s = shape::box_shape(0., 0., 0.3125, 0.75, 1., 0.6875);
+    let s = Shapes::or(s, shape::box_shape(0.25, 0., 0.25, 0.75, 1., 0.3125));
+    let s = Shapes::or(s, shape::box_shape(0.25, 0., 0.6875, 0.75, 1., 0.75));
+    Shapes::or(s, shape::box_shape(0.3125, 0., 0., 0.6875, 1., 0.25))
 });
 static SHAPE403: LazyLock<VoxelShape> =
-    LazyLock::new(|| collision::box_shape(0.3125, 0., 0., 0.6875, 1., 0.6875));
+    LazyLock::new(|| shape::box_shape(0.3125, 0., 0., 0.6875, 1., 0.6875));
 static SHAPE404: LazyLock<VoxelShape> = LazyLock::new(|| {
-    let s = collision::box_shape(0., 0., 0.3125, 0.6875, 0.875, 0.6875);
-    let s = Shapes::or(s, collision::box_shape(0.3125, 0., 0., 0.6875, 1., 0.3125));
+    let s = shape::box_shape(0., 0., 0.3125, 0.6875, 0.875, 0.6875);
+    let s = Shapes::or(s, shape::box_shape(0.3125, 0., 0., 0.6875, 1., 0.3125));
     Shapes::or(
         s,
-        collision::box_shape(0.3125, 0.875, 0.3125, 0.6875, 1., 0.6875),
+        shape::box_shape(0.3125, 0.875, 0.3125, 0.6875, 1., 0.6875),
     )
 });
 static SHAPE405: LazyLock<VoxelShape> = LazyLock::new(|| {
-    let s = collision::box_shape(0., 0., 0.3125, 0.6875, 1., 0.6875);
-    Shapes::or(s, collision::box_shape(0.3125, 0., 0., 0.6875, 1., 0.3125))
+    let s = shape::box_shape(0., 0., 0.3125, 0.6875, 1., 0.6875);
+    Shapes::or(s, shape::box_shape(0.3125, 0., 0., 0.6875, 1., 0.3125))
 });
 static SHAPE406: LazyLock<VoxelShape> = LazyLock::new(|| {
-    let s = collision::box_shape(0.25, 0., 0.25, 0.75, 1., 0.75);
-    let s = Shapes::or(s, collision::box_shape(0.3125, 0., 0., 0.6875, 1., 0.25));
-    Shapes::or(s, collision::box_shape(0.3125, 0., 0.75, 0.6875, 0.875, 1.))
+    let s = shape::box_shape(0.25, 0., 0.25, 0.75, 1., 0.75);
+    let s = Shapes::or(s, shape::box_shape(0.3125, 0., 0., 0.6875, 1., 0.25));
+    Shapes::or(s, shape::box_shape(0.3125, 0., 0.75, 0.6875, 0.875, 1.))
 });
 static SHAPE407: LazyLock<VoxelShape> = LazyLock::new(|| {
-    let s = collision::box_shape(0., 0., 0.3125, 0.75, 0.875, 0.6875);
-    let s = Shapes::or(s, collision::box_shape(0.25, 0., 0.25, 0.75, 1., 0.3125));
-    let s = Shapes::or(s, collision::box_shape(0.25, 0., 0.6875, 0.75, 1., 0.75));
-    let s = Shapes::or(s, collision::box_shape(0.3125, 0., 0., 0.6875, 1., 0.25));
-    let s = Shapes::or(s, collision::box_shape(0.3125, 0., 0.75, 0.6875, 0.875, 1.));
-    Shapes::or(
-        s,
-        collision::box_shape(0.25, 0.875, 0.3125, 0.75, 1., 0.6875),
-    )
+    let s = shape::box_shape(0., 0., 0.3125, 0.75, 0.875, 0.6875);
+    let s = Shapes::or(s, shape::box_shape(0.25, 0., 0.25, 0.75, 1., 0.3125));
+    let s = Shapes::or(s, shape::box_shape(0.25, 0., 0.6875, 0.75, 1., 0.75));
+    let s = Shapes::or(s, shape::box_shape(0.3125, 0., 0., 0.6875, 1., 0.25));
+    let s = Shapes::or(s, shape::box_shape(0.3125, 0., 0.75, 0.6875, 0.875, 1.));
+    Shapes::or(s, shape::box_shape(0.25, 0.875, 0.3125, 0.75, 1., 0.6875))
 });
 static SHAPE408: LazyLock<VoxelShape> = LazyLock::new(|| {
-    let s = collision::box_shape(0., 0., 0.3125, 0.75, 1., 0.6875);
-    let s = Shapes::or(s, collision::box_shape(0.25, 0., 0.25, 0.75, 1., 0.3125));
-    let s = Shapes::or(s, collision::box_shape(0.25, 0., 0.6875, 0.75, 1., 0.75));
-    let s = Shapes::or(s, collision::box_shape(0.3125, 0., 0., 0.6875, 1., 0.25));
-    Shapes::or(s, collision::box_shape(0.3125, 0., 0.75, 0.6875, 0.875, 1.))
+    let s = shape::box_shape(0., 0., 0.3125, 0.75, 1., 0.6875);
+    let s = Shapes::or(s, shape::box_shape(0.25, 0., 0.25, 0.75, 1., 0.3125));
+    let s = Shapes::or(s, shape::box_shape(0.25, 0., 0.6875, 0.75, 1., 0.75));
+    let s = Shapes::or(s, shape::box_shape(0.3125, 0., 0., 0.6875, 1., 0.25));
+    Shapes::or(s, shape::box_shape(0.3125, 0., 0.75, 0.6875, 0.875, 1.))
 });
 static SHAPE409: LazyLock<VoxelShape> = LazyLock::new(|| {
-    let s = collision::box_shape(0.3125, 0., 0., 0.6875, 0.875, 1.);
-    Shapes::or(
-        s,
-        collision::box_shape(0.3125, 0.875, 0., 0.6875, 1., 0.6875),
-    )
+    let s = shape::box_shape(0.3125, 0., 0., 0.6875, 0.875, 1.);
+    Shapes::or(s, shape::box_shape(0.3125, 0.875, 0., 0.6875, 1., 0.6875))
 });
 static SHAPE410: LazyLock<VoxelShape> = LazyLock::new(|| {
-    let s = collision::box_shape(0., 0., 0.3125, 0.6875, 0.875, 0.6875);
-    let s = Shapes::or(s, collision::box_shape(0.3125, 0., 0., 0.6875, 1., 0.3125));
-    let s = Shapes::or(
-        s,
-        collision::box_shape(0.3125, 0., 0.6875, 0.6875, 0.875, 1.),
-    );
+    let s = shape::box_shape(0., 0., 0.3125, 0.6875, 0.875, 0.6875);
+    let s = Shapes::or(s, shape::box_shape(0.3125, 0., 0., 0.6875, 1., 0.3125));
+    let s = Shapes::or(s, shape::box_shape(0.3125, 0., 0.6875, 0.6875, 0.875, 1.));
     Shapes::or(
         s,
-        collision::box_shape(0.3125, 0.875, 0.3125, 0.6875, 1., 0.6875),
+        shape::box_shape(0.3125, 0.875, 0.3125, 0.6875, 1., 0.6875),
     )
 });
 static SHAPE411: LazyLock<VoxelShape> = LazyLock::new(|| {
-    let s = collision::box_shape(0., 0., 0.3125, 0.6875, 1., 0.6875);
-    let s = Shapes::or(s, collision::box_shape(0.3125, 0., 0., 0.6875, 1., 0.3125));
-    Shapes::or(
-        s,
-        collision::box_shape(0.3125, 0., 0.6875, 0.6875, 0.875, 1.),
-    )
+    let s = shape::box_shape(0., 0., 0.3125, 0.6875, 1., 0.6875);
+    let s = Shapes::or(s, shape::box_shape(0.3125, 0., 0., 0.6875, 1., 0.3125));
+    Shapes::or(s, shape::box_shape(0.3125, 0., 0.6875, 0.6875, 0.875, 1.))
 });
 static SHAPE412: LazyLock<VoxelShape> = LazyLock::new(|| {
-    let s = collision::box_shape(0.25, 0., 0.25, 0.75, 1., 0.75);
-    let s = Shapes::or(s, collision::box_shape(0.3125, 0., 0., 0.6875, 1., 0.25));
-    Shapes::or(s, collision::box_shape(0.3125, 0., 0.75, 0.6875, 1., 1.))
+    let s = shape::box_shape(0.25, 0., 0.25, 0.75, 1., 0.75);
+    let s = Shapes::or(s, shape::box_shape(0.3125, 0., 0., 0.6875, 1., 0.25));
+    Shapes::or(s, shape::box_shape(0.3125, 0., 0.75, 0.6875, 1., 1.))
 });
 static SHAPE413: LazyLock<VoxelShape> = LazyLock::new(|| {
-    let s = collision::box_shape(0., 0., 0.3125, 0.75, 0.875, 0.6875);
-    let s = Shapes::or(s, collision::box_shape(0.25, 0., 0.25, 0.75, 1., 0.3125));
-    let s = Shapes::or(s, collision::box_shape(0.25, 0., 0.6875, 0.75, 1., 0.75));
-    let s = Shapes::or(s, collision::box_shape(0.3125, 0., 0., 0.6875, 1., 0.25));
-    let s = Shapes::or(s, collision::box_shape(0.3125, 0., 0.75, 0.6875, 1., 1.));
-    Shapes::or(
-        s,
-        collision::box_shape(0.25, 0.875, 0.3125, 0.75, 1., 0.6875),
-    )
+    let s = shape::box_shape(0., 0., 0.3125, 0.75, 0.875, 0.6875);
+    let s = Shapes::or(s, shape::box_shape(0.25, 0., 0.25, 0.75, 1., 0.3125));
+    let s = Shapes::or(s, shape::box_shape(0.25, 0., 0.6875, 0.75, 1., 0.75));
+    let s = Shapes::or(s, shape::box_shape(0.3125, 0., 0., 0.6875, 1., 0.25));
+    let s = Shapes::or(s, shape::box_shape(0.3125, 0., 0.75, 0.6875, 1., 1.));
+    Shapes::or(s, shape::box_shape(0.25, 0.875, 0.3125, 0.75, 1., 0.6875))
 });
 static SHAPE414: LazyLock<VoxelShape> = LazyLock::new(|| {
-    let s = collision::box_shape(0., 0., 0.3125, 0.75, 1., 0.6875);
-    let s = Shapes::or(s, collision::box_shape(0.25, 0., 0.25, 0.75, 1., 0.3125));
-    let s = Shapes::or(s, collision::box_shape(0.25, 0., 0.6875, 0.75, 1., 0.75));
-    let s = Shapes::or(s, collision::box_shape(0.3125, 0., 0., 0.6875, 1., 0.25));
-    Shapes::or(s, collision::box_shape(0.3125, 0., 0.75, 0.6875, 1., 1.))
+    let s = shape::box_shape(0., 0., 0.3125, 0.75, 1., 0.6875);
+    let s = Shapes::or(s, shape::box_shape(0.25, 0., 0.25, 0.75, 1., 0.3125));
+    let s = Shapes::or(s, shape::box_shape(0.25, 0., 0.6875, 0.75, 1., 0.75));
+    let s = Shapes::or(s, shape::box_shape(0.3125, 0., 0., 0.6875, 1., 0.25));
+    Shapes::or(s, shape::box_shape(0.3125, 0., 0.75, 0.6875, 1., 1.))
 });
 static SHAPE415: LazyLock<VoxelShape> =
-    LazyLock::new(|| collision::box_shape(0.3125, 0., 0., 0.6875, 1., 1.));
+    LazyLock::new(|| shape::box_shape(0.3125, 0., 0., 0.6875, 1., 1.));
 static SHAPE416: LazyLock<VoxelShape> = LazyLock::new(|| {
-    let s = collision::box_shape(0., 0., 0.3125, 0.6875, 0.875, 0.6875);
-    let s = Shapes::or(s, collision::box_shape(0.3125, 0., 0., 0.6875, 1., 0.3125));
-    let s = Shapes::or(s, collision::box_shape(0.3125, 0., 0.6875, 0.6875, 1., 1.));
+    let s = shape::box_shape(0., 0., 0.3125, 0.6875, 0.875, 0.6875);
+    let s = Shapes::or(s, shape::box_shape(0.3125, 0., 0., 0.6875, 1., 0.3125));
+    let s = Shapes::or(s, shape::box_shape(0.3125, 0., 0.6875, 0.6875, 1., 1.));
     Shapes::or(
         s,
-        collision::box_shape(0.3125, 0.875, 0.3125, 0.6875, 1., 0.6875),
+        shape::box_shape(0.3125, 0.875, 0.3125, 0.6875, 1., 0.6875),
     )
 });
 static SHAPE417: LazyLock<VoxelShape> = LazyLock::new(|| {
-    let s = collision::box_shape(0., 0., 0.3125, 0.6875, 1., 0.6875);
-    let s = Shapes::or(s, collision::box_shape(0.3125, 0., 0., 0.6875, 1., 0.3125));
-    Shapes::or(s, collision::box_shape(0.3125, 0., 0.6875, 0.6875, 1., 1.))
+    let s = shape::box_shape(0., 0., 0.3125, 0.6875, 1., 0.6875);
+    let s = Shapes::or(s, shape::box_shape(0.3125, 0., 0., 0.6875, 1., 0.3125));
+    Shapes::or(s, shape::box_shape(0.3125, 0., 0.6875, 0.6875, 1., 1.))
 });
 static SHAPE418: LazyLock<VoxelShape> = LazyLock::new(|| {
-    let s = collision::box_shape(0.25, 0., 0.25, 0.75, 1.5, 0.75);
-    Shapes::or(s, collision::box_shape(0.75, 0., 0.3125, 1., 1.5, 0.6875))
+    let s = shape::box_shape(0.25, 0., 0.25, 0.75, 1.5, 0.75);
+    Shapes::or(s, shape::box_shape(0.75, 0., 0.3125, 1., 1.5, 0.6875))
 });
 static SHAPE419: LazyLock<VoxelShape> = LazyLock::new(|| {
-    let s = collision::box_shape(0.25, 0., 0.25, 0.75, 1., 0.75);
-    Shapes::or(s, collision::box_shape(0.75, 0., 0.3125, 1., 0.875, 0.6875))
+    let s = shape::box_shape(0.25, 0., 0.25, 0.75, 1., 0.75);
+    Shapes::or(s, shape::box_shape(0.75, 0., 0.3125, 1., 0.875, 0.6875))
 });
 static SHAPE420: LazyLock<VoxelShape> = LazyLock::new(|| {
-    let s = collision::box_shape(0., 0., 0.3125, 1., 1.5, 0.6875);
-    let s = Shapes::or(s, collision::box_shape(0.25, 0., 0.25, 0.75, 1.5, 0.3125));
-    Shapes::or(s, collision::box_shape(0.25, 0., 0.6875, 0.75, 1.5, 0.75))
+    let s = shape::box_shape(0., 0., 0.3125, 1., 1.5, 0.6875);
+    let s = Shapes::or(s, shape::box_shape(0.25, 0., 0.25, 0.75, 1.5, 0.3125));
+    Shapes::or(s, shape::box_shape(0.25, 0., 0.6875, 0.75, 1.5, 0.75))
 });
 static SHAPE421: LazyLock<VoxelShape> = LazyLock::new(|| {
-    let s = collision::box_shape(0., 0., 0.3125, 1., 0.875, 0.6875);
-    let s = Shapes::or(s, collision::box_shape(0.25, 0., 0.25, 0.75, 1., 0.3125));
-    let s = Shapes::or(s, collision::box_shape(0.25, 0., 0.6875, 0.75, 1., 0.75));
-    Shapes::or(
-        s,
-        collision::box_shape(0.25, 0.875, 0.3125, 0.75, 1., 0.6875),
-    )
+    let s = shape::box_shape(0., 0., 0.3125, 1., 0.875, 0.6875);
+    let s = Shapes::or(s, shape::box_shape(0.25, 0., 0.25, 0.75, 1., 0.3125));
+    let s = Shapes::or(s, shape::box_shape(0.25, 0., 0.6875, 0.75, 1., 0.75));
+    Shapes::or(s, shape::box_shape(0.25, 0.875, 0.3125, 0.75, 1., 0.6875))
 });
 static SHAPE422: LazyLock<VoxelShape> = LazyLock::new(|| {
-    let s = collision::box_shape(0., 0., 0.3125, 1., 0.875, 0.6875);
-    let s = Shapes::or(s, collision::box_shape(0.25, 0., 0.25, 0.75, 1., 0.3125));
-    let s = Shapes::or(s, collision::box_shape(0.25, 0., 0.6875, 0.75, 1., 0.75));
-    Shapes::or(s, collision::box_shape(0., 0.875, 0.3125, 0.75, 1., 0.6875))
+    let s = shape::box_shape(0., 0., 0.3125, 1., 0.875, 0.6875);
+    let s = Shapes::or(s, shape::box_shape(0.25, 0., 0.25, 0.75, 1., 0.3125));
+    let s = Shapes::or(s, shape::box_shape(0.25, 0., 0.6875, 0.75, 1., 0.75));
+    Shapes::or(s, shape::box_shape(0., 0.875, 0.3125, 0.75, 1., 0.6875))
 });
 static SHAPE423: LazyLock<VoxelShape> =
-    LazyLock::new(|| collision::box_shape(0.3125, 0., 0.3125, 1., 1.5, 0.6875));
+    LazyLock::new(|| shape::box_shape(0.3125, 0., 0.3125, 1., 1.5, 0.6875));
 static SHAPE424: LazyLock<VoxelShape> =
-    LazyLock::new(|| collision::box_shape(0.3125, 0., 0.3125, 1., 0.875, 0.6875));
+    LazyLock::new(|| shape::box_shape(0.3125, 0., 0.3125, 1., 0.875, 0.6875));
 static SHAPE425: LazyLock<VoxelShape> =
-    LazyLock::new(|| collision::box_shape(0., 0., 0.3125, 1., 1.5, 0.6875));
+    LazyLock::new(|| shape::box_shape(0., 0., 0.3125, 1., 1.5, 0.6875));
 static SHAPE426: LazyLock<VoxelShape> =
-    LazyLock::new(|| collision::box_shape(0., 0., 0.3125, 1., 0.875, 0.6875));
+    LazyLock::new(|| shape::box_shape(0., 0., 0.3125, 1., 0.875, 0.6875));
 static SHAPE427: LazyLock<VoxelShape> = LazyLock::new(|| {
-    let s = collision::box_shape(0., 0., 0.3125, 1., 0.875, 0.6875);
-    Shapes::or(
-        s,
-        collision::box_shape(0., 0.875, 0.3125, 0.6875, 1., 0.6875),
-    )
+    let s = shape::box_shape(0., 0., 0.3125, 1., 0.875, 0.6875);
+    Shapes::or(s, shape::box_shape(0., 0.875, 0.3125, 0.6875, 1., 0.6875))
 });
 static SHAPE428: LazyLock<VoxelShape> = LazyLock::new(|| {
-    let s = collision::box_shape(0.25, 0., 0.25, 0.75, 1.5, 0.75);
-    let s = Shapes::or(s, collision::box_shape(0.3125, 0., 0.75, 0.6875, 1.5, 1.));
-    Shapes::or(s, collision::box_shape(0.75, 0., 0.3125, 1., 1.5, 0.6875))
+    let s = shape::box_shape(0.25, 0., 0.25, 0.75, 1.5, 0.75);
+    let s = Shapes::or(s, shape::box_shape(0.3125, 0., 0.75, 0.6875, 1.5, 1.));
+    Shapes::or(s, shape::box_shape(0.75, 0., 0.3125, 1., 1.5, 0.6875))
 });
 static SHAPE429: LazyLock<VoxelShape> = LazyLock::new(|| {
-    let s = collision::box_shape(0.25, 0., 0.25, 0.75, 1., 0.75);
-    let s = Shapes::or(s, collision::box_shape(0.3125, 0., 0.75, 0.6875, 0.875, 1.));
-    Shapes::or(s, collision::box_shape(0.75, 0., 0.3125, 1., 0.875, 0.6875))
+    let s = shape::box_shape(0.25, 0., 0.25, 0.75, 1., 0.75);
+    let s = Shapes::or(s, shape::box_shape(0.3125, 0., 0.75, 0.6875, 0.875, 1.));
+    Shapes::or(s, shape::box_shape(0.75, 0., 0.3125, 1., 0.875, 0.6875))
 });
 static SHAPE430: LazyLock<VoxelShape> = LazyLock::new(|| {
-    let s = collision::box_shape(0., 0., 0.3125, 1., 1.5, 0.6875);
-    let s = Shapes::or(s, collision::box_shape(0.25, 0., 0.25, 0.75, 1.5, 0.3125));
-    let s = Shapes::or(s, collision::box_shape(0.25, 0., 0.6875, 0.75, 1.5, 0.75));
-    Shapes::or(s, collision::box_shape(0.3125, 0., 0.75, 0.6875, 1.5, 1.))
+    let s = shape::box_shape(0., 0., 0.3125, 1., 1.5, 0.6875);
+    let s = Shapes::or(s, shape::box_shape(0.25, 0., 0.25, 0.75, 1.5, 0.3125));
+    let s = Shapes::or(s, shape::box_shape(0.25, 0., 0.6875, 0.75, 1.5, 0.75));
+    Shapes::or(s, shape::box_shape(0.3125, 0., 0.75, 0.6875, 1.5, 1.))
 });
 static SHAPE431: LazyLock<VoxelShape> = LazyLock::new(|| {
-    let s = collision::box_shape(0., 0., 0.3125, 1., 0.875, 0.6875);
-    let s = Shapes::or(s, collision::box_shape(0.25, 0., 0.25, 0.75, 1., 0.3125));
-    let s = Shapes::or(s, collision::box_shape(0.25, 0., 0.6875, 0.75, 1., 0.75));
-    let s = Shapes::or(s, collision::box_shape(0.3125, 0., 0.75, 0.6875, 0.875, 1.));
-    Shapes::or(
-        s,
-        collision::box_shape(0.25, 0.875, 0.3125, 0.75, 1., 0.6875),
-    )
+    let s = shape::box_shape(0., 0., 0.3125, 1., 0.875, 0.6875);
+    let s = Shapes::or(s, shape::box_shape(0.25, 0., 0.25, 0.75, 1., 0.3125));
+    let s = Shapes::or(s, shape::box_shape(0.25, 0., 0.6875, 0.75, 1., 0.75));
+    let s = Shapes::or(s, shape::box_shape(0.3125, 0., 0.75, 0.6875, 0.875, 1.));
+    Shapes::or(s, shape::box_shape(0.25, 0.875, 0.3125, 0.75, 1., 0.6875))
 });
 static SHAPE432: LazyLock<VoxelShape> = LazyLock::new(|| {
-    let s = collision::box_shape(0., 0., 0.3125, 1., 0.875, 0.6875);
-    let s = Shapes::or(s, collision::box_shape(0.25, 0., 0.25, 0.75, 1., 0.3125));
-    let s = Shapes::or(s, collision::box_shape(0.25, 0., 0.6875, 0.75, 1., 0.75));
-    let s = Shapes::or(s, collision::box_shape(0.3125, 0., 0.75, 0.6875, 0.875, 1.));
-    Shapes::or(s, collision::box_shape(0., 0.875, 0.3125, 0.75, 1., 0.6875))
+    let s = shape::box_shape(0., 0., 0.3125, 1., 0.875, 0.6875);
+    let s = Shapes::or(s, shape::box_shape(0.25, 0., 0.25, 0.75, 1., 0.3125));
+    let s = Shapes::or(s, shape::box_shape(0.25, 0., 0.6875, 0.75, 1., 0.75));
+    let s = Shapes::or(s, shape::box_shape(0.3125, 0., 0.75, 0.6875, 0.875, 1.));
+    Shapes::or(s, shape::box_shape(0., 0.875, 0.3125, 0.75, 1., 0.6875))
 });
 static SHAPE433: LazyLock<VoxelShape> = LazyLock::new(|| {
-    let s = collision::box_shape(0.3125, 0., 0.3125, 0.6875, 1.5, 1.);
-    Shapes::or(s, collision::box_shape(0.6875, 0., 0.3125, 1., 1.5, 0.6875))
+    let s = shape::box_shape(0.3125, 0., 0.3125, 0.6875, 1.5, 1.);
+    Shapes::or(s, shape::box_shape(0.6875, 0., 0.3125, 1., 1.5, 0.6875))
 });
 static SHAPE434: LazyLock<VoxelShape> = LazyLock::new(|| {
-    let s = collision::box_shape(0.3125, 0., 0.3125, 0.6875, 0.875, 1.);
-    Shapes::or(
-        s,
-        collision::box_shape(0.6875, 0., 0.3125, 1., 0.875, 0.6875),
-    )
+    let s = shape::box_shape(0.3125, 0., 0.3125, 0.6875, 0.875, 1.);
+    Shapes::or(s, shape::box_shape(0.6875, 0., 0.3125, 1., 0.875, 0.6875))
 });
 static SHAPE435: LazyLock<VoxelShape> = LazyLock::new(|| {
-    let s = collision::box_shape(0., 0., 0.3125, 1., 1.5, 0.6875);
-    Shapes::or(s, collision::box_shape(0.3125, 0., 0.6875, 0.6875, 1.5, 1.))
+    let s = shape::box_shape(0., 0., 0.3125, 1., 1.5, 0.6875);
+    Shapes::or(s, shape::box_shape(0.3125, 0., 0.6875, 0.6875, 1.5, 1.))
 });
 static SHAPE436: LazyLock<VoxelShape> = LazyLock::new(|| {
-    let s = collision::box_shape(0., 0., 0.3125, 1., 0.875, 0.6875);
-    Shapes::or(
-        s,
-        collision::box_shape(0.3125, 0., 0.6875, 0.6875, 0.875, 1.),
-    )
+    let s = shape::box_shape(0., 0., 0.3125, 1., 0.875, 0.6875);
+    Shapes::or(s, shape::box_shape(0.3125, 0., 0.6875, 0.6875, 0.875, 1.))
 });
 static SHAPE437: LazyLock<VoxelShape> = LazyLock::new(|| {
-    let s = collision::box_shape(0., 0., 0.3125, 1., 0.875, 0.6875);
-    let s = Shapes::or(
-        s,
-        collision::box_shape(0.3125, 0., 0.6875, 0.6875, 0.875, 1.),
-    );
-    Shapes::or(
-        s,
-        collision::box_shape(0., 0.875, 0.3125, 0.6875, 1., 0.6875),
-    )
+    let s = shape::box_shape(0., 0., 0.3125, 1., 0.875, 0.6875);
+    let s = Shapes::or(s, shape::box_shape(0.3125, 0., 0.6875, 0.6875, 0.875, 1.));
+    Shapes::or(s, shape::box_shape(0., 0.875, 0.3125, 0.6875, 1., 0.6875))
 });
 static SHAPE438: LazyLock<VoxelShape> = LazyLock::new(|| {
-    let s = collision::box_shape(0.25, 0., 0.25, 0.75, 1., 0.75);
-    let s = Shapes::or(s, collision::box_shape(0.3125, 0., 0.75, 0.6875, 1., 1.));
-    Shapes::or(s, collision::box_shape(0.75, 0., 0.3125, 1., 0.875, 0.6875))
+    let s = shape::box_shape(0.25, 0., 0.25, 0.75, 1., 0.75);
+    let s = Shapes::or(s, shape::box_shape(0.3125, 0., 0.75, 0.6875, 1., 1.));
+    Shapes::or(s, shape::box_shape(0.75, 0., 0.3125, 1., 0.875, 0.6875))
 });
 static SHAPE439: LazyLock<VoxelShape> = LazyLock::new(|| {
-    let s = collision::box_shape(0., 0., 0.3125, 1., 0.875, 0.6875);
-    let s = Shapes::or(s, collision::box_shape(0.25, 0., 0.25, 0.75, 1., 0.3125));
-    let s = Shapes::or(s, collision::box_shape(0.25, 0., 0.6875, 0.75, 1., 0.75));
-    let s = Shapes::or(s, collision::box_shape(0.3125, 0., 0.75, 0.6875, 1., 1.));
-    Shapes::or(
-        s,
-        collision::box_shape(0.25, 0.875, 0.3125, 0.75, 1., 0.6875),
-    )
+    let s = shape::box_shape(0., 0., 0.3125, 1., 0.875, 0.6875);
+    let s = Shapes::or(s, shape::box_shape(0.25, 0., 0.25, 0.75, 1., 0.3125));
+    let s = Shapes::or(s, shape::box_shape(0.25, 0., 0.6875, 0.75, 1., 0.75));
+    let s = Shapes::or(s, shape::box_shape(0.3125, 0., 0.75, 0.6875, 1., 1.));
+    Shapes::or(s, shape::box_shape(0.25, 0.875, 0.3125, 0.75, 1., 0.6875))
 });
 static SHAPE440: LazyLock<VoxelShape> = LazyLock::new(|| {
-    let s = collision::box_shape(0., 0., 0.3125, 1., 0.875, 0.6875);
-    let s = Shapes::or(s, collision::box_shape(0.25, 0., 0.25, 0.75, 1., 0.3125));
-    let s = Shapes::or(s, collision::box_shape(0.25, 0., 0.6875, 0.75, 1., 0.75));
-    let s = Shapes::or(s, collision::box_shape(0.3125, 0., 0.75, 0.6875, 1., 1.));
-    Shapes::or(s, collision::box_shape(0., 0.875, 0.3125, 0.75, 1., 0.6875))
+    let s = shape::box_shape(0., 0., 0.3125, 1., 0.875, 0.6875);
+    let s = Shapes::or(s, shape::box_shape(0.25, 0., 0.25, 0.75, 1., 0.3125));
+    let s = Shapes::or(s, shape::box_shape(0.25, 0., 0.6875, 0.75, 1., 0.75));
+    let s = Shapes::or(s, shape::box_shape(0.3125, 0., 0.75, 0.6875, 1., 1.));
+    Shapes::or(s, shape::box_shape(0., 0.875, 0.3125, 0.75, 1., 0.6875))
 });
 static SHAPE441: LazyLock<VoxelShape> = LazyLock::new(|| {
-    let s = collision::box_shape(0.3125, 0., 0.3125, 0.6875, 1., 1.);
-    Shapes::or(
-        s,
-        collision::box_shape(0.6875, 0., 0.3125, 1., 0.875, 0.6875),
-    )
+    let s = shape::box_shape(0.3125, 0., 0.3125, 0.6875, 1., 1.);
+    Shapes::or(s, shape::box_shape(0.6875, 0., 0.3125, 1., 0.875, 0.6875))
 });
 static SHAPE442: LazyLock<VoxelShape> = LazyLock::new(|| {
-    let s = collision::box_shape(0., 0., 0.3125, 1., 0.875, 0.6875);
-    let s = Shapes::or(s, collision::box_shape(0.3125, 0., 0.6875, 0.6875, 1., 1.));
+    let s = shape::box_shape(0., 0., 0.3125, 1., 0.875, 0.6875);
+    let s = Shapes::or(s, shape::box_shape(0.3125, 0., 0.6875, 0.6875, 1., 1.));
     Shapes::or(
         s,
-        collision::box_shape(0.3125, 0.875, 0.3125, 0.6875, 1., 0.6875),
+        shape::box_shape(0.3125, 0.875, 0.3125, 0.6875, 1., 0.6875),
     )
 });
 static SHAPE443: LazyLock<VoxelShape> = LazyLock::new(|| {
-    let s = collision::box_shape(0., 0., 0.3125, 1., 0.875, 0.6875);
-    let s = Shapes::or(s, collision::box_shape(0.3125, 0., 0.6875, 0.6875, 1., 1.));
-    Shapes::or(
-        s,
-        collision::box_shape(0., 0.875, 0.3125, 0.6875, 1., 0.6875),
-    )
+    let s = shape::box_shape(0., 0., 0.3125, 1., 0.875, 0.6875);
+    let s = Shapes::or(s, shape::box_shape(0.3125, 0., 0.6875, 0.6875, 1., 1.));
+    Shapes::or(s, shape::box_shape(0., 0.875, 0.3125, 0.6875, 1., 0.6875))
 });
 static SHAPE444: LazyLock<VoxelShape> = LazyLock::new(|| {
-    let s = collision::box_shape(0.25, 0., 0.25, 0.75, 1.5, 0.75);
-    let s = Shapes::or(s, collision::box_shape(0.3125, 0., 0., 0.6875, 1.5, 0.25));
-    Shapes::or(s, collision::box_shape(0.75, 0., 0.3125, 1., 1.5, 0.6875))
+    let s = shape::box_shape(0.25, 0., 0.25, 0.75, 1.5, 0.75);
+    let s = Shapes::or(s, shape::box_shape(0.3125, 0., 0., 0.6875, 1.5, 0.25));
+    Shapes::or(s, shape::box_shape(0.75, 0., 0.3125, 1., 1.5, 0.6875))
 });
 static SHAPE445: LazyLock<VoxelShape> = LazyLock::new(|| {
-    let s = collision::box_shape(0.25, 0., 0.25, 0.75, 1., 0.75);
-    let s = Shapes::or(s, collision::box_shape(0.3125, 0., 0., 0.6875, 0.875, 0.25));
-    Shapes::or(s, collision::box_shape(0.75, 0., 0.3125, 1., 0.875, 0.6875))
+    let s = shape::box_shape(0.25, 0., 0.25, 0.75, 1., 0.75);
+    let s = Shapes::or(s, shape::box_shape(0.3125, 0., 0., 0.6875, 0.875, 0.25));
+    Shapes::or(s, shape::box_shape(0.75, 0., 0.3125, 1., 0.875, 0.6875))
 });
 static SHAPE446: LazyLock<VoxelShape> = LazyLock::new(|| {
-    let s = collision::box_shape(0., 0., 0.3125, 1., 1.5, 0.6875);
-    let s = Shapes::or(s, collision::box_shape(0.25, 0., 0.25, 0.75, 1.5, 0.3125));
-    let s = Shapes::or(s, collision::box_shape(0.25, 0., 0.6875, 0.75, 1.5, 0.75));
-    Shapes::or(s, collision::box_shape(0.3125, 0., 0., 0.6875, 1.5, 0.25))
+    let s = shape::box_shape(0., 0., 0.3125, 1., 1.5, 0.6875);
+    let s = Shapes::or(s, shape::box_shape(0.25, 0., 0.25, 0.75, 1.5, 0.3125));
+    let s = Shapes::or(s, shape::box_shape(0.25, 0., 0.6875, 0.75, 1.5, 0.75));
+    Shapes::or(s, shape::box_shape(0.3125, 0., 0., 0.6875, 1.5, 0.25))
 });
 static SHAPE447: LazyLock<VoxelShape> = LazyLock::new(|| {
-    let s = collision::box_shape(0., 0., 0.3125, 1., 0.875, 0.6875);
-    let s = Shapes::or(s, collision::box_shape(0.25, 0., 0.25, 0.75, 1., 0.3125));
-    let s = Shapes::or(s, collision::box_shape(0.25, 0., 0.6875, 0.75, 1., 0.75));
-    let s = Shapes::or(s, collision::box_shape(0.3125, 0., 0., 0.6875, 0.875, 0.25));
-    Shapes::or(
-        s,
-        collision::box_shape(0.25, 0.875, 0.3125, 0.75, 1., 0.6875),
-    )
+    let s = shape::box_shape(0., 0., 0.3125, 1., 0.875, 0.6875);
+    let s = Shapes::or(s, shape::box_shape(0.25, 0., 0.25, 0.75, 1., 0.3125));
+    let s = Shapes::or(s, shape::box_shape(0.25, 0., 0.6875, 0.75, 1., 0.75));
+    let s = Shapes::or(s, shape::box_shape(0.3125, 0., 0., 0.6875, 0.875, 0.25));
+    Shapes::or(s, shape::box_shape(0.25, 0.875, 0.3125, 0.75, 1., 0.6875))
 });
 static SHAPE448: LazyLock<VoxelShape> = LazyLock::new(|| {
-    let s = collision::box_shape(0., 0., 0.3125, 1., 0.875, 0.6875);
-    let s = Shapes::or(s, collision::box_shape(0.25, 0., 0.25, 0.75, 1., 0.3125));
-    let s = Shapes::or(s, collision::box_shape(0.25, 0., 0.6875, 0.75, 1., 0.75));
-    let s = Shapes::or(s, collision::box_shape(0.3125, 0., 0., 0.6875, 0.875, 0.25));
-    Shapes::or(s, collision::box_shape(0., 0.875, 0.3125, 0.75, 1., 0.6875))
+    let s = shape::box_shape(0., 0., 0.3125, 1., 0.875, 0.6875);
+    let s = Shapes::or(s, shape::box_shape(0.25, 0., 0.25, 0.75, 1., 0.3125));
+    let s = Shapes::or(s, shape::box_shape(0.25, 0., 0.6875, 0.75, 1., 0.75));
+    let s = Shapes::or(s, shape::box_shape(0.3125, 0., 0., 0.6875, 0.875, 0.25));
+    Shapes::or(s, shape::box_shape(0., 0.875, 0.3125, 0.75, 1., 0.6875))
 });
 static SHAPE449: LazyLock<VoxelShape> = LazyLock::new(|| {
-    let s = collision::box_shape(0.3125, 0., 0., 0.6875, 1.5, 0.6875);
-    Shapes::or(s, collision::box_shape(0.6875, 0., 0.3125, 1., 1.5, 0.6875))
+    let s = shape::box_shape(0.3125, 0., 0., 0.6875, 1.5, 0.6875);
+    Shapes::or(s, shape::box_shape(0.6875, 0., 0.3125, 1., 1.5, 0.6875))
 });
 static SHAPE450: LazyLock<VoxelShape> = LazyLock::new(|| {
-    let s = collision::box_shape(0.3125, 0., 0., 0.6875, 0.875, 0.6875);
-    Shapes::or(
-        s,
-        collision::box_shape(0.6875, 0., 0.3125, 1., 0.875, 0.6875),
-    )
+    let s = shape::box_shape(0.3125, 0., 0., 0.6875, 0.875, 0.6875);
+    Shapes::or(s, shape::box_shape(0.6875, 0., 0.3125, 1., 0.875, 0.6875))
 });
 static SHAPE451: LazyLock<VoxelShape> = LazyLock::new(|| {
-    let s = collision::box_shape(0., 0., 0.3125, 1., 1.5, 0.6875);
-    Shapes::or(s, collision::box_shape(0.3125, 0., 0., 0.6875, 1.5, 0.3125))
+    let s = shape::box_shape(0., 0., 0.3125, 1., 1.5, 0.6875);
+    Shapes::or(s, shape::box_shape(0.3125, 0., 0., 0.6875, 1.5, 0.3125))
 });
 static SHAPE452: LazyLock<VoxelShape> = LazyLock::new(|| {
-    let s = collision::box_shape(0., 0., 0.3125, 1., 0.875, 0.6875);
-    Shapes::or(
-        s,
-        collision::box_shape(0.3125, 0., 0., 0.6875, 0.875, 0.3125),
-    )
+    let s = shape::box_shape(0., 0., 0.3125, 1., 0.875, 0.6875);
+    Shapes::or(s, shape::box_shape(0.3125, 0., 0., 0.6875, 0.875, 0.3125))
 });
 static SHAPE453: LazyLock<VoxelShape> = LazyLock::new(|| {
-    let s = collision::box_shape(0., 0., 0.3125, 1., 0.875, 0.6875);
-    let s = Shapes::or(
-        s,
-        collision::box_shape(0.3125, 0., 0., 0.6875, 0.875, 0.3125),
-    );
-    Shapes::or(
-        s,
-        collision::box_shape(0., 0.875, 0.3125, 0.6875, 1., 0.6875),
-    )
+    let s = shape::box_shape(0., 0., 0.3125, 1., 0.875, 0.6875);
+    let s = Shapes::or(s, shape::box_shape(0.3125, 0., 0., 0.6875, 0.875, 0.3125));
+    Shapes::or(s, shape::box_shape(0., 0.875, 0.3125, 0.6875, 1., 0.6875))
 });
 static SHAPE454: LazyLock<VoxelShape> = LazyLock::new(|| {
-    let s = collision::box_shape(0.25, 0., 0.25, 0.75, 1.5, 0.75);
-    let s = Shapes::or(s, collision::box_shape(0.3125, 0., 0., 0.6875, 1.5, 0.25));
-    let s = Shapes::or(s, collision::box_shape(0.3125, 0., 0.75, 0.6875, 1.5, 1.));
-    Shapes::or(s, collision::box_shape(0.75, 0., 0.3125, 1., 1.5, 0.6875))
+    let s = shape::box_shape(0.25, 0., 0.25, 0.75, 1.5, 0.75);
+    let s = Shapes::or(s, shape::box_shape(0.3125, 0., 0., 0.6875, 1.5, 0.25));
+    let s = Shapes::or(s, shape::box_shape(0.3125, 0., 0.75, 0.6875, 1.5, 1.));
+    Shapes::or(s, shape::box_shape(0.75, 0., 0.3125, 1., 1.5, 0.6875))
 });
 static SHAPE455: LazyLock<VoxelShape> = LazyLock::new(|| {
-    let s = collision::box_shape(0.25, 0., 0.25, 0.75, 1., 0.75);
-    let s = Shapes::or(s, collision::box_shape(0.3125, 0., 0., 0.6875, 0.875, 0.25));
-    let s = Shapes::or(s, collision::box_shape(0.3125, 0., 0.75, 0.6875, 0.875, 1.));
-    Shapes::or(s, collision::box_shape(0.75, 0., 0.3125, 1., 0.875, 0.6875))
+    let s = shape::box_shape(0.25, 0., 0.25, 0.75, 1., 0.75);
+    let s = Shapes::or(s, shape::box_shape(0.3125, 0., 0., 0.6875, 0.875, 0.25));
+    let s = Shapes::or(s, shape::box_shape(0.3125, 0., 0.75, 0.6875, 0.875, 1.));
+    Shapes::or(s, shape::box_shape(0.75, 0., 0.3125, 1., 0.875, 0.6875))
 });
 static SHAPE456: LazyLock<VoxelShape> = LazyLock::new(|| {
-    let s = collision::box_shape(0., 0., 0.3125, 1., 1.5, 0.6875);
-    let s = Shapes::or(s, collision::box_shape(0.25, 0., 0.25, 0.75, 1.5, 0.3125));
-    let s = Shapes::or(s, collision::box_shape(0.25, 0., 0.6875, 0.75, 1.5, 0.75));
-    let s = Shapes::or(s, collision::box_shape(0.3125, 0., 0., 0.6875, 1.5, 0.25));
-    Shapes::or(s, collision::box_shape(0.3125, 0., 0.75, 0.6875, 1.5, 1.))
+    let s = shape::box_shape(0., 0., 0.3125, 1., 1.5, 0.6875);
+    let s = Shapes::or(s, shape::box_shape(0.25, 0., 0.25, 0.75, 1.5, 0.3125));
+    let s = Shapes::or(s, shape::box_shape(0.25, 0., 0.6875, 0.75, 1.5, 0.75));
+    let s = Shapes::or(s, shape::box_shape(0.3125, 0., 0., 0.6875, 1.5, 0.25));
+    Shapes::or(s, shape::box_shape(0.3125, 0., 0.75, 0.6875, 1.5, 1.))
 });
 static SHAPE457: LazyLock<VoxelShape> = LazyLock::new(|| {
-    let s = collision::box_shape(0., 0., 0.3125, 1., 0.875, 0.6875);
-    let s = Shapes::or(s, collision::box_shape(0.25, 0., 0.25, 0.75, 1., 0.3125));
-    let s = Shapes::or(s, collision::box_shape(0.25, 0., 0.6875, 0.75, 1., 0.75));
-    let s = Shapes::or(s, collision::box_shape(0.3125, 0., 0., 0.6875, 0.875, 0.25));
-    let s = Shapes::or(s, collision::box_shape(0.3125, 0., 0.75, 0.6875, 0.875, 1.));
-    Shapes::or(
-        s,
-        collision::box_shape(0.25, 0.875, 0.3125, 0.75, 1., 0.6875),
-    )
+    let s = shape::box_shape(0., 0., 0.3125, 1., 0.875, 0.6875);
+    let s = Shapes::or(s, shape::box_shape(0.25, 0., 0.25, 0.75, 1., 0.3125));
+    let s = Shapes::or(s, shape::box_shape(0.25, 0., 0.6875, 0.75, 1., 0.75));
+    let s = Shapes::or(s, shape::box_shape(0.3125, 0., 0., 0.6875, 0.875, 0.25));
+    let s = Shapes::or(s, shape::box_shape(0.3125, 0., 0.75, 0.6875, 0.875, 1.));
+    Shapes::or(s, shape::box_shape(0.25, 0.875, 0.3125, 0.75, 1., 0.6875))
 });
 static SHAPE458: LazyLock<VoxelShape> = LazyLock::new(|| {
-    let s = collision::box_shape(0., 0., 0.3125, 1., 0.875, 0.6875);
-    let s = Shapes::or(s, collision::box_shape(0.25, 0., 0.25, 0.75, 1., 0.3125));
-    let s = Shapes::or(s, collision::box_shape(0.25, 0., 0.6875, 0.75, 1., 0.75));
-    let s = Shapes::or(s, collision::box_shape(0.3125, 0., 0., 0.6875, 0.875, 0.25));
-    let s = Shapes::or(s, collision::box_shape(0.3125, 0., 0.75, 0.6875, 0.875, 1.));
-    Shapes::or(s, collision::box_shape(0., 0.875, 0.3125, 0.75, 1., 0.6875))
+    let s = shape::box_shape(0., 0., 0.3125, 1., 0.875, 0.6875);
+    let s = Shapes::or(s, shape::box_shape(0.25, 0., 0.25, 0.75, 1., 0.3125));
+    let s = Shapes::or(s, shape::box_shape(0.25, 0., 0.6875, 0.75, 1., 0.75));
+    let s = Shapes::or(s, shape::box_shape(0.3125, 0., 0., 0.6875, 0.875, 0.25));
+    let s = Shapes::or(s, shape::box_shape(0.3125, 0., 0.75, 0.6875, 0.875, 1.));
+    Shapes::or(s, shape::box_shape(0., 0.875, 0.3125, 0.75, 1., 0.6875))
 });
 static SHAPE459: LazyLock<VoxelShape> = LazyLock::new(|| {
-    let s = collision::box_shape(0.3125, 0., 0., 0.6875, 1.5, 1.);
-    Shapes::or(s, collision::box_shape(0.6875, 0., 0.3125, 1., 1.5, 0.6875))
+    let s = shape::box_shape(0.3125, 0., 0., 0.6875, 1.5, 1.);
+    Shapes::or(s, shape::box_shape(0.6875, 0., 0.3125, 1., 1.5, 0.6875))
 });
 static SHAPE460: LazyLock<VoxelShape> = LazyLock::new(|| {
-    let s = collision::box_shape(0.3125, 0., 0., 0.6875, 0.875, 1.);
-    Shapes::or(
-        s,
-        collision::box_shape(0.6875, 0., 0.3125, 1., 0.875, 0.6875),
-    )
+    let s = shape::box_shape(0.3125, 0., 0., 0.6875, 0.875, 1.);
+    Shapes::or(s, shape::box_shape(0.6875, 0., 0.3125, 1., 0.875, 0.6875))
 });
 static SHAPE461: LazyLock<VoxelShape> = LazyLock::new(|| {
-    let s = collision::box_shape(0., 0., 0.3125, 1., 1.5, 0.6875);
-    let s = Shapes::or(s, collision::box_shape(0.3125, 0., 0., 0.6875, 1.5, 0.3125));
-    Shapes::or(s, collision::box_shape(0.3125, 0., 0.6875, 0.6875, 1.5, 1.))
+    let s = shape::box_shape(0., 0., 0.3125, 1., 1.5, 0.6875);
+    let s = Shapes::or(s, shape::box_shape(0.3125, 0., 0., 0.6875, 1.5, 0.3125));
+    Shapes::or(s, shape::box_shape(0.3125, 0., 0.6875, 0.6875, 1.5, 1.))
 });
 static SHAPE462: LazyLock<VoxelShape> = LazyLock::new(|| {
-    let s = collision::box_shape(0., 0., 0.3125, 1., 0.875, 0.6875);
-    let s = Shapes::or(
-        s,
-        collision::box_shape(0.3125, 0., 0., 0.6875, 0.875, 0.3125),
-    );
-    Shapes::or(
-        s,
-        collision::box_shape(0.3125, 0., 0.6875, 0.6875, 0.875, 1.),
-    )
+    let s = shape::box_shape(0., 0., 0.3125, 1., 0.875, 0.6875);
+    let s = Shapes::or(s, shape::box_shape(0.3125, 0., 0., 0.6875, 0.875, 0.3125));
+    Shapes::or(s, shape::box_shape(0.3125, 0., 0.6875, 0.6875, 0.875, 1.))
 });
 static SHAPE463: LazyLock<VoxelShape> = LazyLock::new(|| {
-    let s = collision::box_shape(0., 0., 0.3125, 1., 0.875, 0.6875);
-    let s = Shapes::or(
-        s,
-        collision::box_shape(0.3125, 0., 0., 0.6875, 0.875, 0.3125),
-    );
-    let s = Shapes::or(
-        s,
-        collision::box_shape(0.3125, 0., 0.6875, 0.6875, 0.875, 1.),
-    );
-    Shapes::or(
-        s,
-        collision::box_shape(0., 0.875, 0.3125, 0.6875, 1., 0.6875),
-    )
+    let s = shape::box_shape(0., 0., 0.3125, 1., 0.875, 0.6875);
+    let s = Shapes::or(s, shape::box_shape(0.3125, 0., 0., 0.6875, 0.875, 0.3125));
+    let s = Shapes::or(s, shape::box_shape(0.3125, 0., 0.6875, 0.6875, 0.875, 1.));
+    Shapes::or(s, shape::box_shape(0., 0.875, 0.3125, 0.6875, 1., 0.6875))
 });
 static SHAPE464: LazyLock<VoxelShape> = LazyLock::new(|| {
-    let s = collision::box_shape(0.25, 0., 0.25, 0.75, 1., 0.75);
-    let s = Shapes::or(s, collision::box_shape(0.3125, 0., 0., 0.6875, 0.875, 0.25));
-    let s = Shapes::or(s, collision::box_shape(0.3125, 0., 0.75, 0.6875, 1., 1.));
-    Shapes::or(s, collision::box_shape(0.75, 0., 0.3125, 1., 0.875, 0.6875))
+    let s = shape::box_shape(0.25, 0., 0.25, 0.75, 1., 0.75);
+    let s = Shapes::or(s, shape::box_shape(0.3125, 0., 0., 0.6875, 0.875, 0.25));
+    let s = Shapes::or(s, shape::box_shape(0.3125, 0., 0.75, 0.6875, 1., 1.));
+    Shapes::or(s, shape::box_shape(0.75, 0., 0.3125, 1., 0.875, 0.6875))
 });
 static SHAPE465: LazyLock<VoxelShape> = LazyLock::new(|| {
-    let s = collision::box_shape(0., 0., 0.3125, 1., 0.875, 0.6875);
-    let s = Shapes::or(s, collision::box_shape(0.25, 0., 0.25, 0.75, 1., 0.3125));
-    let s = Shapes::or(s, collision::box_shape(0.25, 0., 0.6875, 0.75, 1., 0.75));
-    let s = Shapes::or(s, collision::box_shape(0.3125, 0., 0., 0.6875, 0.875, 0.25));
-    let s = Shapes::or(s, collision::box_shape(0.3125, 0., 0.75, 0.6875, 1., 1.));
-    Shapes::or(
-        s,
-        collision::box_shape(0.25, 0.875, 0.3125, 0.75, 1., 0.6875),
-    )
+    let s = shape::box_shape(0., 0., 0.3125, 1., 0.875, 0.6875);
+    let s = Shapes::or(s, shape::box_shape(0.25, 0., 0.25, 0.75, 1., 0.3125));
+    let s = Shapes::or(s, shape::box_shape(0.25, 0., 0.6875, 0.75, 1., 0.75));
+    let s = Shapes::or(s, shape::box_shape(0.3125, 0., 0., 0.6875, 0.875, 0.25));
+    let s = Shapes::or(s, shape::box_shape(0.3125, 0., 0.75, 0.6875, 1., 1.));
+    Shapes::or(s, shape::box_shape(0.25, 0.875, 0.3125, 0.75, 1., 0.6875))
 });
 static SHAPE466: LazyLock<VoxelShape> = LazyLock::new(|| {
-    let s = collision::box_shape(0., 0., 0.3125, 1., 0.875, 0.6875);
-    let s = Shapes::or(s, collision::box_shape(0.25, 0., 0.25, 0.75, 1., 0.3125));
-    let s = Shapes::or(s, collision::box_shape(0.25, 0., 0.6875, 0.75, 1., 0.75));
-    let s = Shapes::or(s, collision::box_shape(0.3125, 0., 0., 0.6875, 0.875, 0.25));
-    let s = Shapes::or(s, collision::box_shape(0.3125, 0., 0.75, 0.6875, 1., 1.));
-    Shapes::or(s, collision::box_shape(0., 0.875, 0.3125, 0.75, 1., 0.6875))
+    let s = shape::box_shape(0., 0., 0.3125, 1., 0.875, 0.6875);
+    let s = Shapes::or(s, shape::box_shape(0.25, 0., 0.25, 0.75, 1., 0.3125));
+    let s = Shapes::or(s, shape::box_shape(0.25, 0., 0.6875, 0.75, 1., 0.75));
+    let s = Shapes::or(s, shape::box_shape(0.3125, 0., 0., 0.6875, 0.875, 0.25));
+    let s = Shapes::or(s, shape::box_shape(0.3125, 0., 0.75, 0.6875, 1., 1.));
+    Shapes::or(s, shape::box_shape(0., 0.875, 0.3125, 0.75, 1., 0.6875))
 });
 static SHAPE467: LazyLock<VoxelShape> = LazyLock::new(|| {
-    let s = collision::box_shape(0.3125, 0., 0., 0.6875, 0.875, 1.);
-    let s = Shapes::or(
-        s,
-        collision::box_shape(0.6875, 0., 0.3125, 1., 0.875, 0.6875),
-    );
-    Shapes::or(
-        s,
-        collision::box_shape(0.3125, 0.875, 0.3125, 0.6875, 1., 1.),
-    )
+    let s = shape::box_shape(0.3125, 0., 0., 0.6875, 0.875, 1.);
+    let s = Shapes::or(s, shape::box_shape(0.6875, 0., 0.3125, 1., 0.875, 0.6875));
+    Shapes::or(s, shape::box_shape(0.3125, 0.875, 0.3125, 0.6875, 1., 1.))
 });
 static SHAPE468: LazyLock<VoxelShape> = LazyLock::new(|| {
-    let s = collision::box_shape(0., 0., 0.3125, 1., 0.875, 0.6875);
-    let s = Shapes::or(
-        s,
-        collision::box_shape(0.3125, 0., 0., 0.6875, 0.875, 0.3125),
-    );
-    let s = Shapes::or(s, collision::box_shape(0.3125, 0., 0.6875, 0.6875, 1., 1.));
+    let s = shape::box_shape(0., 0., 0.3125, 1., 0.875, 0.6875);
+    let s = Shapes::or(s, shape::box_shape(0.3125, 0., 0., 0.6875, 0.875, 0.3125));
+    let s = Shapes::or(s, shape::box_shape(0.3125, 0., 0.6875, 0.6875, 1., 1.));
     Shapes::or(
         s,
-        collision::box_shape(0.3125, 0.875, 0.3125, 0.6875, 1., 0.6875),
+        shape::box_shape(0.3125, 0.875, 0.3125, 0.6875, 1., 0.6875),
     )
 });
 static SHAPE469: LazyLock<VoxelShape> = LazyLock::new(|| {
-    let s = collision::box_shape(0., 0., 0.3125, 1., 0.875, 0.6875);
-    let s = Shapes::or(
-        s,
-        collision::box_shape(0.3125, 0., 0., 0.6875, 0.875, 0.3125),
-    );
-    let s = Shapes::or(s, collision::box_shape(0.3125, 0., 0.6875, 0.6875, 1., 1.));
-    Shapes::or(
-        s,
-        collision::box_shape(0., 0.875, 0.3125, 0.6875, 1., 0.6875),
-    )
+    let s = shape::box_shape(0., 0., 0.3125, 1., 0.875, 0.6875);
+    let s = Shapes::or(s, shape::box_shape(0.3125, 0., 0., 0.6875, 0.875, 0.3125));
+    let s = Shapes::or(s, shape::box_shape(0.3125, 0., 0.6875, 0.6875, 1., 1.));
+    Shapes::or(s, shape::box_shape(0., 0.875, 0.3125, 0.6875, 1., 0.6875))
 });
 static SHAPE470: LazyLock<VoxelShape> = LazyLock::new(|| {
-    let s = collision::box_shape(0.25, 0., 0.25, 0.75, 1., 0.75);
-    let s = Shapes::or(s, collision::box_shape(0.3125, 0., 0., 0.6875, 1., 0.25));
-    Shapes::or(s, collision::box_shape(0.75, 0., 0.3125, 1., 0.875, 0.6875))
+    let s = shape::box_shape(0.25, 0., 0.25, 0.75, 1., 0.75);
+    let s = Shapes::or(s, shape::box_shape(0.3125, 0., 0., 0.6875, 1., 0.25));
+    Shapes::or(s, shape::box_shape(0.75, 0., 0.3125, 1., 0.875, 0.6875))
 });
 static SHAPE471: LazyLock<VoxelShape> = LazyLock::new(|| {
-    let s = collision::box_shape(0., 0., 0.3125, 1., 0.875, 0.6875);
-    let s = Shapes::or(s, collision::box_shape(0.25, 0., 0.25, 0.75, 1., 0.3125));
-    let s = Shapes::or(s, collision::box_shape(0.25, 0., 0.6875, 0.75, 1., 0.75));
-    let s = Shapes::or(s, collision::box_shape(0.3125, 0., 0., 0.6875, 1., 0.25));
-    Shapes::or(
-        s,
-        collision::box_shape(0.25, 0.875, 0.3125, 0.75, 1., 0.6875),
-    )
+    let s = shape::box_shape(0., 0., 0.3125, 1., 0.875, 0.6875);
+    let s = Shapes::or(s, shape::box_shape(0.25, 0., 0.25, 0.75, 1., 0.3125));
+    let s = Shapes::or(s, shape::box_shape(0.25, 0., 0.6875, 0.75, 1., 0.75));
+    let s = Shapes::or(s, shape::box_shape(0.3125, 0., 0., 0.6875, 1., 0.25));
+    Shapes::or(s, shape::box_shape(0.25, 0.875, 0.3125, 0.75, 1., 0.6875))
 });
 static SHAPE472: LazyLock<VoxelShape> = LazyLock::new(|| {
-    let s = collision::box_shape(0., 0., 0.3125, 1., 0.875, 0.6875);
-    let s = Shapes::or(s, collision::box_shape(0.25, 0., 0.25, 0.75, 1., 0.3125));
-    let s = Shapes::or(s, collision::box_shape(0.25, 0., 0.6875, 0.75, 1., 0.75));
-    let s = Shapes::or(s, collision::box_shape(0.3125, 0., 0., 0.6875, 1., 0.25));
-    Shapes::or(s, collision::box_shape(0., 0.875, 0.3125, 0.75, 1., 0.6875))
+    let s = shape::box_shape(0., 0., 0.3125, 1., 0.875, 0.6875);
+    let s = Shapes::or(s, shape::box_shape(0.25, 0., 0.25, 0.75, 1., 0.3125));
+    let s = Shapes::or(s, shape::box_shape(0.25, 0., 0.6875, 0.75, 1., 0.75));
+    let s = Shapes::or(s, shape::box_shape(0.3125, 0., 0., 0.6875, 1., 0.25));
+    Shapes::or(s, shape::box_shape(0., 0.875, 0.3125, 0.75, 1., 0.6875))
 });
 static SHAPE473: LazyLock<VoxelShape> = LazyLock::new(|| {
-    let s = collision::box_shape(0.3125, 0., 0., 0.6875, 1., 0.6875);
-    Shapes::or(
-        s,
-        collision::box_shape(0.6875, 0., 0.3125, 1., 0.875, 0.6875),
-    )
+    let s = shape::box_shape(0.3125, 0., 0., 0.6875, 1., 0.6875);
+    Shapes::or(s, shape::box_shape(0.6875, 0., 0.3125, 1., 0.875, 0.6875))
 });
 static SHAPE474: LazyLock<VoxelShape> = LazyLock::new(|| {
-    let s = collision::box_shape(0., 0., 0.3125, 1., 0.875, 0.6875);
-    let s = Shapes::or(s, collision::box_shape(0.3125, 0., 0., 0.6875, 1., 0.3125));
+    let s = shape::box_shape(0., 0., 0.3125, 1., 0.875, 0.6875);
+    let s = Shapes::or(s, shape::box_shape(0.3125, 0., 0., 0.6875, 1., 0.3125));
     Shapes::or(
         s,
-        collision::box_shape(0.3125, 0.875, 0.3125, 0.6875, 1., 0.6875),
+        shape::box_shape(0.3125, 0.875, 0.3125, 0.6875, 1., 0.6875),
     )
 });
 static SHAPE475: LazyLock<VoxelShape> = LazyLock::new(|| {
-    let s = collision::box_shape(0., 0., 0.3125, 1., 0.875, 0.6875);
-    let s = Shapes::or(s, collision::box_shape(0.3125, 0., 0., 0.6875, 1., 0.3125));
-    Shapes::or(
-        s,
-        collision::box_shape(0., 0.875, 0.3125, 0.6875, 1., 0.6875),
-    )
+    let s = shape::box_shape(0., 0., 0.3125, 1., 0.875, 0.6875);
+    let s = Shapes::or(s, shape::box_shape(0.3125, 0., 0., 0.6875, 1., 0.3125));
+    Shapes::or(s, shape::box_shape(0., 0.875, 0.3125, 0.6875, 1., 0.6875))
 });
 static SHAPE476: LazyLock<VoxelShape> = LazyLock::new(|| {
-    let s = collision::box_shape(0.25, 0., 0.25, 0.75, 1., 0.75);
-    let s = Shapes::or(s, collision::box_shape(0.3125, 0., 0., 0.6875, 1., 0.25));
-    let s = Shapes::or(s, collision::box_shape(0.3125, 0., 0.75, 0.6875, 0.875, 1.));
-    Shapes::or(s, collision::box_shape(0.75, 0., 0.3125, 1., 0.875, 0.6875))
+    let s = shape::box_shape(0.25, 0., 0.25, 0.75, 1., 0.75);
+    let s = Shapes::or(s, shape::box_shape(0.3125, 0., 0., 0.6875, 1., 0.25));
+    let s = Shapes::or(s, shape::box_shape(0.3125, 0., 0.75, 0.6875, 0.875, 1.));
+    Shapes::or(s, shape::box_shape(0.75, 0., 0.3125, 1., 0.875, 0.6875))
 });
 static SHAPE477: LazyLock<VoxelShape> = LazyLock::new(|| {
-    let s = collision::box_shape(0., 0., 0.3125, 1., 0.875, 0.6875);
-    let s = Shapes::or(s, collision::box_shape(0.25, 0., 0.25, 0.75, 1., 0.3125));
-    let s = Shapes::or(s, collision::box_shape(0.25, 0., 0.6875, 0.75, 1., 0.75));
-    let s = Shapes::or(s, collision::box_shape(0.3125, 0., 0., 0.6875, 1., 0.25));
-    let s = Shapes::or(s, collision::box_shape(0.3125, 0., 0.75, 0.6875, 0.875, 1.));
-    Shapes::or(
-        s,
-        collision::box_shape(0.25, 0.875, 0.3125, 0.75, 1., 0.6875),
-    )
+    let s = shape::box_shape(0., 0., 0.3125, 1., 0.875, 0.6875);
+    let s = Shapes::or(s, shape::box_shape(0.25, 0., 0.25, 0.75, 1., 0.3125));
+    let s = Shapes::or(s, shape::box_shape(0.25, 0., 0.6875, 0.75, 1., 0.75));
+    let s = Shapes::or(s, shape::box_shape(0.3125, 0., 0., 0.6875, 1., 0.25));
+    let s = Shapes::or(s, shape::box_shape(0.3125, 0., 0.75, 0.6875, 0.875, 1.));
+    Shapes::or(s, shape::box_shape(0.25, 0.875, 0.3125, 0.75, 1., 0.6875))
 });
 static SHAPE478: LazyLock<VoxelShape> = LazyLock::new(|| {
-    let s = collision::box_shape(0., 0., 0.3125, 1., 0.875, 0.6875);
-    let s = Shapes::or(s, collision::box_shape(0.25, 0., 0.25, 0.75, 1., 0.3125));
-    let s = Shapes::or(s, collision::box_shape(0.25, 0., 0.6875, 0.75, 1., 0.75));
-    let s = Shapes::or(s, collision::box_shape(0.3125, 0., 0., 0.6875, 1., 0.25));
-    let s = Shapes::or(s, collision::box_shape(0.3125, 0., 0.75, 0.6875, 0.875, 1.));
-    Shapes::or(s, collision::box_shape(0., 0.875, 0.3125, 0.75, 1., 0.6875))
+    let s = shape::box_shape(0., 0., 0.3125, 1., 0.875, 0.6875);
+    let s = Shapes::or(s, shape::box_shape(0.25, 0., 0.25, 0.75, 1., 0.3125));
+    let s = Shapes::or(s, shape::box_shape(0.25, 0., 0.6875, 0.75, 1., 0.75));
+    let s = Shapes::or(s, shape::box_shape(0.3125, 0., 0., 0.6875, 1., 0.25));
+    let s = Shapes::or(s, shape::box_shape(0.3125, 0., 0.75, 0.6875, 0.875, 1.));
+    Shapes::or(s, shape::box_shape(0., 0.875, 0.3125, 0.75, 1., 0.6875))
 });
 static SHAPE479: LazyLock<VoxelShape> = LazyLock::new(|| {
-    let s = collision::box_shape(0.3125, 0., 0., 0.6875, 0.875, 1.);
-    let s = Shapes::or(
-        s,
-        collision::box_shape(0.6875, 0., 0.3125, 1., 0.875, 0.6875),
-    );
-    Shapes::or(
-        s,
-        collision::box_shape(0.3125, 0.875, 0., 0.6875, 1., 0.6875),
-    )
+    let s = shape::box_shape(0.3125, 0., 0., 0.6875, 0.875, 1.);
+    let s = Shapes::or(s, shape::box_shape(0.6875, 0., 0.3125, 1., 0.875, 0.6875));
+    Shapes::or(s, shape::box_shape(0.3125, 0.875, 0., 0.6875, 1., 0.6875))
 });
 static SHAPE480: LazyLock<VoxelShape> = LazyLock::new(|| {
-    let s = collision::box_shape(0., 0., 0.3125, 1., 0.875, 0.6875);
-    let s = Shapes::or(s, collision::box_shape(0.3125, 0., 0., 0.6875, 1., 0.3125));
-    let s = Shapes::or(
-        s,
-        collision::box_shape(0.3125, 0., 0.6875, 0.6875, 0.875, 1.),
-    );
+    let s = shape::box_shape(0., 0., 0.3125, 1., 0.875, 0.6875);
+    let s = Shapes::or(s, shape::box_shape(0.3125, 0., 0., 0.6875, 1., 0.3125));
+    let s = Shapes::or(s, shape::box_shape(0.3125, 0., 0.6875, 0.6875, 0.875, 1.));
     Shapes::or(
         s,
-        collision::box_shape(0.3125, 0.875, 0.3125, 0.6875, 1., 0.6875),
+        shape::box_shape(0.3125, 0.875, 0.3125, 0.6875, 1., 0.6875),
     )
 });
 static SHAPE481: LazyLock<VoxelShape> = LazyLock::new(|| {
-    let s = collision::box_shape(0., 0., 0.3125, 1., 0.875, 0.6875);
-    let s = Shapes::or(s, collision::box_shape(0.3125, 0., 0., 0.6875, 1., 0.3125));
-    let s = Shapes::or(
-        s,
-        collision::box_shape(0.3125, 0., 0.6875, 0.6875, 0.875, 1.),
-    );
-    Shapes::or(
-        s,
-        collision::box_shape(0., 0.875, 0.3125, 0.6875, 1., 0.6875),
-    )
+    let s = shape::box_shape(0., 0., 0.3125, 1., 0.875, 0.6875);
+    let s = Shapes::or(s, shape::box_shape(0.3125, 0., 0., 0.6875, 1., 0.3125));
+    let s = Shapes::or(s, shape::box_shape(0.3125, 0., 0.6875, 0.6875, 0.875, 1.));
+    Shapes::or(s, shape::box_shape(0., 0.875, 0.3125, 0.6875, 1., 0.6875))
 });
 static SHAPE482: LazyLock<VoxelShape> = LazyLock::new(|| {
-    let s = collision::box_shape(0.25, 0., 0.25, 0.75, 1., 0.75);
-    let s = Shapes::or(s, collision::box_shape(0.3125, 0., 0., 0.6875, 1., 0.25));
-    let s = Shapes::or(s, collision::box_shape(0.3125, 0., 0.75, 0.6875, 1., 1.));
-    Shapes::or(s, collision::box_shape(0.75, 0., 0.3125, 1., 0.875, 0.6875))
+    let s = shape::box_shape(0.25, 0., 0.25, 0.75, 1., 0.75);
+    let s = Shapes::or(s, shape::box_shape(0.3125, 0., 0., 0.6875, 1., 0.25));
+    let s = Shapes::or(s, shape::box_shape(0.3125, 0., 0.75, 0.6875, 1., 1.));
+    Shapes::or(s, shape::box_shape(0.75, 0., 0.3125, 1., 0.875, 0.6875))
 });
 static SHAPE483: LazyLock<VoxelShape> = LazyLock::new(|| {
-    let s = collision::box_shape(0., 0., 0.3125, 1., 0.875, 0.6875);
-    let s = Shapes::or(s, collision::box_shape(0.25, 0., 0.25, 0.75, 1., 0.3125));
-    let s = Shapes::or(s, collision::box_shape(0.25, 0., 0.6875, 0.75, 1., 0.75));
-    let s = Shapes::or(s, collision::box_shape(0.3125, 0., 0., 0.6875, 1., 0.25));
-    let s = Shapes::or(s, collision::box_shape(0.3125, 0., 0.75, 0.6875, 1., 1.));
-    Shapes::or(
-        s,
-        collision::box_shape(0.25, 0.875, 0.3125, 0.75, 1., 0.6875),
-    )
+    let s = shape::box_shape(0., 0., 0.3125, 1., 0.875, 0.6875);
+    let s = Shapes::or(s, shape::box_shape(0.25, 0., 0.25, 0.75, 1., 0.3125));
+    let s = Shapes::or(s, shape::box_shape(0.25, 0., 0.6875, 0.75, 1., 0.75));
+    let s = Shapes::or(s, shape::box_shape(0.3125, 0., 0., 0.6875, 1., 0.25));
+    let s = Shapes::or(s, shape::box_shape(0.3125, 0., 0.75, 0.6875, 1., 1.));
+    Shapes::or(s, shape::box_shape(0.25, 0.875, 0.3125, 0.75, 1., 0.6875))
 });
 static SHAPE484: LazyLock<VoxelShape> = LazyLock::new(|| {
-    let s = collision::box_shape(0., 0., 0.3125, 1., 0.875, 0.6875);
-    let s = Shapes::or(s, collision::box_shape(0.25, 0., 0.25, 0.75, 1., 0.3125));
-    let s = Shapes::or(s, collision::box_shape(0.25, 0., 0.6875, 0.75, 1., 0.75));
-    let s = Shapes::or(s, collision::box_shape(0.3125, 0., 0., 0.6875, 1., 0.25));
-    let s = Shapes::or(s, collision::box_shape(0.3125, 0., 0.75, 0.6875, 1., 1.));
-    Shapes::or(s, collision::box_shape(0., 0.875, 0.3125, 0.75, 1., 0.6875))
+    let s = shape::box_shape(0., 0., 0.3125, 1., 0.875, 0.6875);
+    let s = Shapes::or(s, shape::box_shape(0.25, 0., 0.25, 0.75, 1., 0.3125));
+    let s = Shapes::or(s, shape::box_shape(0.25, 0., 0.6875, 0.75, 1., 0.75));
+    let s = Shapes::or(s, shape::box_shape(0.3125, 0., 0., 0.6875, 1., 0.25));
+    let s = Shapes::or(s, shape::box_shape(0.3125, 0., 0.75, 0.6875, 1., 1.));
+    Shapes::or(s, shape::box_shape(0., 0.875, 0.3125, 0.75, 1., 0.6875))
 });
 static SHAPE485: LazyLock<VoxelShape> = LazyLock::new(|| {
-    let s = collision::box_shape(0.3125, 0., 0., 0.6875, 1., 1.);
-    Shapes::or(
-        s,
-        collision::box_shape(0.6875, 0., 0.3125, 1., 0.875, 0.6875),
-    )
+    let s = shape::box_shape(0.3125, 0., 0., 0.6875, 1., 1.);
+    Shapes::or(s, shape::box_shape(0.6875, 0., 0.3125, 1., 0.875, 0.6875))
 });
 static SHAPE486: LazyLock<VoxelShape> = LazyLock::new(|| {
-    let s = collision::box_shape(0., 0., 0.3125, 1., 0.875, 0.6875);
-    let s = Shapes::or(s, collision::box_shape(0.3125, 0., 0., 0.6875, 1., 0.3125));
-    let s = Shapes::or(s, collision::box_shape(0.3125, 0., 0.6875, 0.6875, 1., 1.));
+    let s = shape::box_shape(0., 0., 0.3125, 1., 0.875, 0.6875);
+    let s = Shapes::or(s, shape::box_shape(0.3125, 0., 0., 0.6875, 1., 0.3125));
+    let s = Shapes::or(s, shape::box_shape(0.3125, 0., 0.6875, 0.6875, 1., 1.));
     Shapes::or(
         s,
-        collision::box_shape(0.3125, 0.875, 0.3125, 0.6875, 1., 0.6875),
+        shape::box_shape(0.3125, 0.875, 0.3125, 0.6875, 1., 0.6875),
     )
 });
 static SHAPE487: LazyLock<VoxelShape> = LazyLock::new(|| {
-    let s = collision::box_shape(0., 0., 0.3125, 1., 0.875, 0.6875);
-    let s = Shapes::or(s, collision::box_shape(0.3125, 0., 0., 0.6875, 1., 0.3125));
-    let s = Shapes::or(s, collision::box_shape(0.3125, 0., 0.6875, 0.6875, 1., 1.));
-    Shapes::or(
-        s,
-        collision::box_shape(0., 0.875, 0.3125, 0.6875, 1., 0.6875),
-    )
+    let s = shape::box_shape(0., 0., 0.3125, 1., 0.875, 0.6875);
+    let s = Shapes::or(s, shape::box_shape(0.3125, 0., 0., 0.6875, 1., 0.3125));
+    let s = Shapes::or(s, shape::box_shape(0.3125, 0., 0.6875, 0.6875, 1., 1.));
+    Shapes::or(s, shape::box_shape(0., 0.875, 0.3125, 0.6875, 1., 0.6875))
 });
 static SHAPE488: LazyLock<VoxelShape> = LazyLock::new(|| {
-    let s = collision::box_shape(0.25, 0., 0.25, 0.75, 1., 0.75);
-    Shapes::or(s, collision::box_shape(0.75, 0., 0.3125, 1., 1., 0.6875))
+    let s = shape::box_shape(0.25, 0., 0.25, 0.75, 1., 0.75);
+    Shapes::or(s, shape::box_shape(0.75, 0., 0.3125, 1., 1., 0.6875))
 });
 static SHAPE489: LazyLock<VoxelShape> = LazyLock::new(|| {
-    let s = collision::box_shape(0., 0., 0.3125, 1., 0.875, 0.6875);
-    let s = Shapes::or(s, collision::box_shape(0.25, 0., 0.25, 0.75, 1., 0.3125));
-    let s = Shapes::or(s, collision::box_shape(0.25, 0., 0.6875, 0.75, 1., 0.75));
-    Shapes::or(s, collision::box_shape(0.25, 0.875, 0.3125, 1., 1., 0.6875))
+    let s = shape::box_shape(0., 0., 0.3125, 1., 0.875, 0.6875);
+    let s = Shapes::or(s, shape::box_shape(0.25, 0., 0.25, 0.75, 1., 0.3125));
+    let s = Shapes::or(s, shape::box_shape(0.25, 0., 0.6875, 0.75, 1., 0.75));
+    Shapes::or(s, shape::box_shape(0.25, 0.875, 0.3125, 1., 1., 0.6875))
 });
 static SHAPE490: LazyLock<VoxelShape> = LazyLock::new(|| {
-    let s = collision::box_shape(0., 0., 0.3125, 1., 1., 0.6875);
-    let s = Shapes::or(s, collision::box_shape(0.25, 0., 0.25, 0.75, 1., 0.3125));
-    Shapes::or(s, collision::box_shape(0.25, 0., 0.6875, 0.75, 1., 0.75))
+    let s = shape::box_shape(0., 0., 0.3125, 1., 1., 0.6875);
+    let s = Shapes::or(s, shape::box_shape(0.25, 0., 0.25, 0.75, 1., 0.3125));
+    Shapes::or(s, shape::box_shape(0.25, 0., 0.6875, 0.75, 1., 0.75))
 });
 static SHAPE491: LazyLock<VoxelShape> =
-    LazyLock::new(|| collision::box_shape(0.3125, 0., 0.3125, 1., 1., 0.6875));
+    LazyLock::new(|| shape::box_shape(0.3125, 0., 0.3125, 1., 1., 0.6875));
 static SHAPE492: LazyLock<VoxelShape> = LazyLock::new(|| {
-    let s = collision::box_shape(0., 0., 0.3125, 1., 0.875, 0.6875);
-    Shapes::or(
-        s,
-        collision::box_shape(0.3125, 0.875, 0.3125, 1., 1., 0.6875),
-    )
+    let s = shape::box_shape(0., 0., 0.3125, 1., 0.875, 0.6875);
+    Shapes::or(s, shape::box_shape(0.3125, 0.875, 0.3125, 1., 1., 0.6875))
 });
 static SHAPE493: LazyLock<VoxelShape> =
-    LazyLock::new(|| collision::box_shape(0., 0., 0.3125, 1., 1., 0.6875));
+    LazyLock::new(|| shape::box_shape(0., 0., 0.3125, 1., 1., 0.6875));
 static SHAPE494: LazyLock<VoxelShape> = LazyLock::new(|| {
-    let s = collision::box_shape(0.25, 0., 0.25, 0.75, 1., 0.75);
-    let s = Shapes::or(s, collision::box_shape(0.3125, 0., 0.75, 0.6875, 0.875, 1.));
-    Shapes::or(s, collision::box_shape(0.75, 0., 0.3125, 1., 1., 0.6875))
+    let s = shape::box_shape(0.25, 0., 0.25, 0.75, 1., 0.75);
+    let s = Shapes::or(s, shape::box_shape(0.3125, 0., 0.75, 0.6875, 0.875, 1.));
+    Shapes::or(s, shape::box_shape(0.75, 0., 0.3125, 1., 1., 0.6875))
 });
 static SHAPE495: LazyLock<VoxelShape> = LazyLock::new(|| {
-    let s = collision::box_shape(0., 0., 0.3125, 1., 0.875, 0.6875);
-    let s = Shapes::or(s, collision::box_shape(0.25, 0., 0.25, 0.75, 1., 0.3125));
-    let s = Shapes::or(s, collision::box_shape(0.25, 0., 0.6875, 0.75, 1., 0.75));
-    let s = Shapes::or(s, collision::box_shape(0.3125, 0., 0.75, 0.6875, 0.875, 1.));
-    Shapes::or(s, collision::box_shape(0.25, 0.875, 0.3125, 1., 1., 0.6875))
+    let s = shape::box_shape(0., 0., 0.3125, 1., 0.875, 0.6875);
+    let s = Shapes::or(s, shape::box_shape(0.25, 0., 0.25, 0.75, 1., 0.3125));
+    let s = Shapes::or(s, shape::box_shape(0.25, 0., 0.6875, 0.75, 1., 0.75));
+    let s = Shapes::or(s, shape::box_shape(0.3125, 0., 0.75, 0.6875, 0.875, 1.));
+    Shapes::or(s, shape::box_shape(0.25, 0.875, 0.3125, 1., 1., 0.6875))
 });
 static SHAPE496: LazyLock<VoxelShape> = LazyLock::new(|| {
-    let s = collision::box_shape(0., 0., 0.3125, 1., 1., 0.6875);
-    let s = Shapes::or(s, collision::box_shape(0.25, 0., 0.25, 0.75, 1., 0.3125));
-    let s = Shapes::or(s, collision::box_shape(0.25, 0., 0.6875, 0.75, 1., 0.75));
-    Shapes::or(s, collision::box_shape(0.3125, 0., 0.75, 0.6875, 0.875, 1.))
+    let s = shape::box_shape(0., 0., 0.3125, 1., 1., 0.6875);
+    let s = Shapes::or(s, shape::box_shape(0.25, 0., 0.25, 0.75, 1., 0.3125));
+    let s = Shapes::or(s, shape::box_shape(0.25, 0., 0.6875, 0.75, 1., 0.75));
+    Shapes::or(s, shape::box_shape(0.3125, 0., 0.75, 0.6875, 0.875, 1.))
 });
 static SHAPE497: LazyLock<VoxelShape> = LazyLock::new(|| {
-    let s = collision::box_shape(0.3125, 0., 0.3125, 0.6875, 0.875, 1.);
-    let s = Shapes::or(s, collision::box_shape(0.6875, 0., 0.3125, 1., 1., 0.6875));
+    let s = shape::box_shape(0.3125, 0., 0.3125, 0.6875, 0.875, 1.);
+    let s = Shapes::or(s, shape::box_shape(0.6875, 0., 0.3125, 1., 1., 0.6875));
     Shapes::or(
         s,
-        collision::box_shape(0.3125, 0.875, 0.3125, 0.6875, 1., 0.6875),
+        shape::box_shape(0.3125, 0.875, 0.3125, 0.6875, 1., 0.6875),
     )
 });
 static SHAPE498: LazyLock<VoxelShape> = LazyLock::new(|| {
-    let s = collision::box_shape(0., 0., 0.3125, 1., 0.875, 0.6875);
-    let s = Shapes::or(
-        s,
-        collision::box_shape(0.3125, 0., 0.6875, 0.6875, 0.875, 1.),
-    );
-    Shapes::or(
-        s,
-        collision::box_shape(0.3125, 0.875, 0.3125, 1., 1., 0.6875),
-    )
+    let s = shape::box_shape(0., 0., 0.3125, 1., 0.875, 0.6875);
+    let s = Shapes::or(s, shape::box_shape(0.3125, 0., 0.6875, 0.6875, 0.875, 1.));
+    Shapes::or(s, shape::box_shape(0.3125, 0.875, 0.3125, 1., 1., 0.6875))
 });
 static SHAPE499: LazyLock<VoxelShape> = LazyLock::new(|| {
-    let s = collision::box_shape(0., 0., 0.3125, 1., 1., 0.6875);
-    Shapes::or(
-        s,
-        collision::box_shape(0.3125, 0., 0.6875, 0.6875, 0.875, 1.),
-    )
+    let s = shape::box_shape(0., 0., 0.3125, 1., 1., 0.6875);
+    Shapes::or(s, shape::box_shape(0.3125, 0., 0.6875, 0.6875, 0.875, 1.))
 });
 static SHAPE500: LazyLock<VoxelShape> = LazyLock::new(|| {
-    let s = collision::box_shape(0.25, 0., 0.25, 0.75, 1., 0.75);
-    let s = Shapes::or(s, collision::box_shape(0.3125, 0., 0.75, 0.6875, 1., 1.));
-    Shapes::or(s, collision::box_shape(0.75, 0., 0.3125, 1., 1., 0.6875))
+    let s = shape::box_shape(0.25, 0., 0.25, 0.75, 1., 0.75);
+    let s = Shapes::or(s, shape::box_shape(0.3125, 0., 0.75, 0.6875, 1., 1.));
+    Shapes::or(s, shape::box_shape(0.75, 0., 0.3125, 1., 1., 0.6875))
 });
 static SHAPE501: LazyLock<VoxelShape> = LazyLock::new(|| {
-    let s = collision::box_shape(0., 0., 0.3125, 1., 0.875, 0.6875);
-    let s = Shapes::or(s, collision::box_shape(0.25, 0., 0.25, 0.75, 1., 0.3125));
-    let s = Shapes::or(s, collision::box_shape(0.25, 0., 0.6875, 0.75, 1., 0.75));
-    let s = Shapes::or(s, collision::box_shape(0.3125, 0., 0.75, 0.6875, 1., 1.));
-    Shapes::or(s, collision::box_shape(0.25, 0.875, 0.3125, 1., 1., 0.6875))
+    let s = shape::box_shape(0., 0., 0.3125, 1., 0.875, 0.6875);
+    let s = Shapes::or(s, shape::box_shape(0.25, 0., 0.25, 0.75, 1., 0.3125));
+    let s = Shapes::or(s, shape::box_shape(0.25, 0., 0.6875, 0.75, 1., 0.75));
+    let s = Shapes::or(s, shape::box_shape(0.3125, 0., 0.75, 0.6875, 1., 1.));
+    Shapes::or(s, shape::box_shape(0.25, 0.875, 0.3125, 1., 1., 0.6875))
 });
 static SHAPE502: LazyLock<VoxelShape> = LazyLock::new(|| {
-    let s = collision::box_shape(0., 0., 0.3125, 1., 1., 0.6875);
-    let s = Shapes::or(s, collision::box_shape(0.25, 0., 0.25, 0.75, 1., 0.3125));
-    let s = Shapes::or(s, collision::box_shape(0.25, 0., 0.6875, 0.75, 1., 0.75));
-    Shapes::or(s, collision::box_shape(0.3125, 0., 0.75, 0.6875, 1., 1.))
+    let s = shape::box_shape(0., 0., 0.3125, 1., 1., 0.6875);
+    let s = Shapes::or(s, shape::box_shape(0.25, 0., 0.25, 0.75, 1., 0.3125));
+    let s = Shapes::or(s, shape::box_shape(0.25, 0., 0.6875, 0.75, 1., 0.75));
+    Shapes::or(s, shape::box_shape(0.3125, 0., 0.75, 0.6875, 1., 1.))
 });
 static SHAPE503: LazyLock<VoxelShape> = LazyLock::new(|| {
-    let s = collision::box_shape(0.3125, 0., 0.3125, 0.6875, 1., 1.);
-    Shapes::or(s, collision::box_shape(0.6875, 0., 0.3125, 1., 1., 0.6875))
+    let s = shape::box_shape(0.3125, 0., 0.3125, 0.6875, 1., 1.);
+    Shapes::or(s, shape::box_shape(0.6875, 0., 0.3125, 1., 1., 0.6875))
 });
 static SHAPE504: LazyLock<VoxelShape> = LazyLock::new(|| {
-    let s = collision::box_shape(0., 0., 0.3125, 1., 0.875, 0.6875);
-    let s = Shapes::or(s, collision::box_shape(0.3125, 0., 0.6875, 0.6875, 1., 1.));
-    Shapes::or(
-        s,
-        collision::box_shape(0.3125, 0.875, 0.3125, 1., 1., 0.6875),
-    )
+    let s = shape::box_shape(0., 0., 0.3125, 1., 0.875, 0.6875);
+    let s = Shapes::or(s, shape::box_shape(0.3125, 0., 0.6875, 0.6875, 1., 1.));
+    Shapes::or(s, shape::box_shape(0.3125, 0.875, 0.3125, 1., 1., 0.6875))
 });
 static SHAPE505: LazyLock<VoxelShape> = LazyLock::new(|| {
-    let s = collision::box_shape(0., 0., 0.3125, 1., 1., 0.6875);
-    Shapes::or(s, collision::box_shape(0.3125, 0., 0.6875, 0.6875, 1., 1.))
+    let s = shape::box_shape(0., 0., 0.3125, 1., 1., 0.6875);
+    Shapes::or(s, shape::box_shape(0.3125, 0., 0.6875, 0.6875, 1., 1.))
 });
 static SHAPE506: LazyLock<VoxelShape> = LazyLock::new(|| {
-    let s = collision::box_shape(0.25, 0., 0.25, 0.75, 1., 0.75);
-    let s = Shapes::or(s, collision::box_shape(0.3125, 0., 0., 0.6875, 0.875, 0.25));
-    Shapes::or(s, collision::box_shape(0.75, 0., 0.3125, 1., 1., 0.6875))
+    let s = shape::box_shape(0.25, 0., 0.25, 0.75, 1., 0.75);
+    let s = Shapes::or(s, shape::box_shape(0.3125, 0., 0., 0.6875, 0.875, 0.25));
+    Shapes::or(s, shape::box_shape(0.75, 0., 0.3125, 1., 1., 0.6875))
 });
 static SHAPE507: LazyLock<VoxelShape> = LazyLock::new(|| {
-    let s = collision::box_shape(0., 0., 0.3125, 1., 0.875, 0.6875);
-    let s = Shapes::or(s, collision::box_shape(0.25, 0., 0.25, 0.75, 1., 0.3125));
-    let s = Shapes::or(s, collision::box_shape(0.25, 0., 0.6875, 0.75, 1., 0.75));
-    let s = Shapes::or(s, collision::box_shape(0.3125, 0., 0., 0.6875, 0.875, 0.25));
-    Shapes::or(s, collision::box_shape(0.25, 0.875, 0.3125, 1., 1., 0.6875))
+    let s = shape::box_shape(0., 0., 0.3125, 1., 0.875, 0.6875);
+    let s = Shapes::or(s, shape::box_shape(0.25, 0., 0.25, 0.75, 1., 0.3125));
+    let s = Shapes::or(s, shape::box_shape(0.25, 0., 0.6875, 0.75, 1., 0.75));
+    let s = Shapes::or(s, shape::box_shape(0.3125, 0., 0., 0.6875, 0.875, 0.25));
+    Shapes::or(s, shape::box_shape(0.25, 0.875, 0.3125, 1., 1., 0.6875))
 });
 static SHAPE508: LazyLock<VoxelShape> = LazyLock::new(|| {
-    let s = collision::box_shape(0., 0., 0.3125, 1., 1., 0.6875);
-    let s = Shapes::or(s, collision::box_shape(0.25, 0., 0.25, 0.75, 1., 0.3125));
-    let s = Shapes::or(s, collision::box_shape(0.25, 0., 0.6875, 0.75, 1., 0.75));
-    Shapes::or(s, collision::box_shape(0.3125, 0., 0., 0.6875, 0.875, 0.25))
+    let s = shape::box_shape(0., 0., 0.3125, 1., 1., 0.6875);
+    let s = Shapes::or(s, shape::box_shape(0.25, 0., 0.25, 0.75, 1., 0.3125));
+    let s = Shapes::or(s, shape::box_shape(0.25, 0., 0.6875, 0.75, 1., 0.75));
+    Shapes::or(s, shape::box_shape(0.3125, 0., 0., 0.6875, 0.875, 0.25))
 });
 static SHAPE509: LazyLock<VoxelShape> = LazyLock::new(|| {
-    let s = collision::box_shape(0.3125, 0., 0., 0.6875, 0.875, 0.6875);
-    let s = Shapes::or(s, collision::box_shape(0.6875, 0., 0.3125, 1., 1., 0.6875));
+    let s = shape::box_shape(0.3125, 0., 0., 0.6875, 0.875, 0.6875);
+    let s = Shapes::or(s, shape::box_shape(0.6875, 0., 0.3125, 1., 1., 0.6875));
     Shapes::or(
         s,
-        collision::box_shape(0.3125, 0.875, 0.3125, 0.6875, 1., 0.6875),
+        shape::box_shape(0.3125, 0.875, 0.3125, 0.6875, 1., 0.6875),
     )
 });
 static SHAPE510: LazyLock<VoxelShape> = LazyLock::new(|| {
-    let s = collision::box_shape(0., 0., 0.3125, 1., 0.875, 0.6875);
-    let s = Shapes::or(
-        s,
-        collision::box_shape(0.3125, 0., 0., 0.6875, 0.875, 0.3125),
-    );
-    Shapes::or(
-        s,
-        collision::box_shape(0.3125, 0.875, 0.3125, 1., 1., 0.6875),
-    )
+    let s = shape::box_shape(0., 0., 0.3125, 1., 0.875, 0.6875);
+    let s = Shapes::or(s, shape::box_shape(0.3125, 0., 0., 0.6875, 0.875, 0.3125));
+    Shapes::or(s, shape::box_shape(0.3125, 0.875, 0.3125, 1., 1., 0.6875))
 });
 static SHAPE511: LazyLock<VoxelShape> = LazyLock::new(|| {
-    let s = collision::box_shape(0., 0., 0.3125, 1., 1., 0.6875);
-    Shapes::or(
-        s,
-        collision::box_shape(0.3125, 0., 0., 0.6875, 0.875, 0.3125),
-    )
+    let s = shape::box_shape(0., 0., 0.3125, 1., 1., 0.6875);
+    Shapes::or(s, shape::box_shape(0.3125, 0., 0., 0.6875, 0.875, 0.3125))
 });
 static SHAPE512: LazyLock<VoxelShape> = LazyLock::new(|| {
-    let s = collision::box_shape(0.25, 0., 0.25, 0.75, 1., 0.75);
-    let s = Shapes::or(s, collision::box_shape(0.3125, 0., 0., 0.6875, 0.875, 0.25));
-    let s = Shapes::or(s, collision::box_shape(0.3125, 0., 0.75, 0.6875, 0.875, 1.));
-    Shapes::or(s, collision::box_shape(0.75, 0., 0.3125, 1., 1., 0.6875))
+    let s = shape::box_shape(0.25, 0., 0.25, 0.75, 1., 0.75);
+    let s = Shapes::or(s, shape::box_shape(0.3125, 0., 0., 0.6875, 0.875, 0.25));
+    let s = Shapes::or(s, shape::box_shape(0.3125, 0., 0.75, 0.6875, 0.875, 1.));
+    Shapes::or(s, shape::box_shape(0.75, 0., 0.3125, 1., 1., 0.6875))
 });
 static SHAPE513: LazyLock<VoxelShape> = LazyLock::new(|| {
-    let s = collision::box_shape(0., 0., 0.3125, 1., 0.875, 0.6875);
-    let s = Shapes::or(s, collision::box_shape(0.25, 0., 0.25, 0.75, 1., 0.3125));
-    let s = Shapes::or(s, collision::box_shape(0.25, 0., 0.6875, 0.75, 1., 0.75));
-    let s = Shapes::or(s, collision::box_shape(0.3125, 0., 0., 0.6875, 0.875, 0.25));
-    let s = Shapes::or(s, collision::box_shape(0.3125, 0., 0.75, 0.6875, 0.875, 1.));
-    Shapes::or(s, collision::box_shape(0.25, 0.875, 0.3125, 1., 1., 0.6875))
+    let s = shape::box_shape(0., 0., 0.3125, 1., 0.875, 0.6875);
+    let s = Shapes::or(s, shape::box_shape(0.25, 0., 0.25, 0.75, 1., 0.3125));
+    let s = Shapes::or(s, shape::box_shape(0.25, 0., 0.6875, 0.75, 1., 0.75));
+    let s = Shapes::or(s, shape::box_shape(0.3125, 0., 0., 0.6875, 0.875, 0.25));
+    let s = Shapes::or(s, shape::box_shape(0.3125, 0., 0.75, 0.6875, 0.875, 1.));
+    Shapes::or(s, shape::box_shape(0.25, 0.875, 0.3125, 1., 1., 0.6875))
 });
 static SHAPE514: LazyLock<VoxelShape> = LazyLock::new(|| {
-    let s = collision::box_shape(0., 0., 0.3125, 1., 1., 0.6875);
-    let s = Shapes::or(s, collision::box_shape(0.25, 0., 0.25, 0.75, 1., 0.3125));
-    let s = Shapes::or(s, collision::box_shape(0.25, 0., 0.6875, 0.75, 1., 0.75));
-    let s = Shapes::or(s, collision::box_shape(0.3125, 0., 0., 0.6875, 0.875, 0.25));
-    Shapes::or(s, collision::box_shape(0.3125, 0., 0.75, 0.6875, 0.875, 1.))
+    let s = shape::box_shape(0., 0., 0.3125, 1., 1., 0.6875);
+    let s = Shapes::or(s, shape::box_shape(0.25, 0., 0.25, 0.75, 1., 0.3125));
+    let s = Shapes::or(s, shape::box_shape(0.25, 0., 0.6875, 0.75, 1., 0.75));
+    let s = Shapes::or(s, shape::box_shape(0.3125, 0., 0., 0.6875, 0.875, 0.25));
+    Shapes::or(s, shape::box_shape(0.3125, 0., 0.75, 0.6875, 0.875, 1.))
 });
 static SHAPE515: LazyLock<VoxelShape> = LazyLock::new(|| {
-    let s = collision::box_shape(0.3125, 0., 0., 0.6875, 0.875, 1.);
-    let s = Shapes::or(s, collision::box_shape(0.6875, 0., 0.3125, 1., 1., 0.6875));
+    let s = shape::box_shape(0.3125, 0., 0., 0.6875, 0.875, 1.);
+    let s = Shapes::or(s, shape::box_shape(0.6875, 0., 0.3125, 1., 1., 0.6875));
     Shapes::or(
         s,
-        collision::box_shape(0.3125, 0.875, 0.3125, 0.6875, 1., 0.6875),
+        shape::box_shape(0.3125, 0.875, 0.3125, 0.6875, 1., 0.6875),
     )
 });
 static SHAPE516: LazyLock<VoxelShape> = LazyLock::new(|| {
-    let s = collision::box_shape(0., 0., 0.3125, 1., 0.875, 0.6875);
-    let s = Shapes::or(
-        s,
-        collision::box_shape(0.3125, 0., 0., 0.6875, 0.875, 0.3125),
-    );
-    let s = Shapes::or(
-        s,
-        collision::box_shape(0.3125, 0., 0.6875, 0.6875, 0.875, 1.),
-    );
-    Shapes::or(
-        s,
-        collision::box_shape(0.3125, 0.875, 0.3125, 1., 1., 0.6875),
-    )
+    let s = shape::box_shape(0., 0., 0.3125, 1., 0.875, 0.6875);
+    let s = Shapes::or(s, shape::box_shape(0.3125, 0., 0., 0.6875, 0.875, 0.3125));
+    let s = Shapes::or(s, shape::box_shape(0.3125, 0., 0.6875, 0.6875, 0.875, 1.));
+    Shapes::or(s, shape::box_shape(0.3125, 0.875, 0.3125, 1., 1., 0.6875))
 });
 static SHAPE517: LazyLock<VoxelShape> = LazyLock::new(|| {
-    let s = collision::box_shape(0., 0., 0.3125, 1., 1., 0.6875);
-    let s = Shapes::or(
-        s,
-        collision::box_shape(0.3125, 0., 0., 0.6875, 0.875, 0.3125),
-    );
-    Shapes::or(
-        s,
-        collision::box_shape(0.3125, 0., 0.6875, 0.6875, 0.875, 1.),
-    )
+    let s = shape::box_shape(0., 0., 0.3125, 1., 1., 0.6875);
+    let s = Shapes::or(s, shape::box_shape(0.3125, 0., 0., 0.6875, 0.875, 0.3125));
+    Shapes::or(s, shape::box_shape(0.3125, 0., 0.6875, 0.6875, 0.875, 1.))
 });
 static SHAPE518: LazyLock<VoxelShape> = LazyLock::new(|| {
-    let s = collision::box_shape(0.25, 0., 0.25, 0.75, 1., 0.75);
-    let s = Shapes::or(s, collision::box_shape(0.3125, 0., 0., 0.6875, 0.875, 0.25));
-    let s = Shapes::or(s, collision::box_shape(0.3125, 0., 0.75, 0.6875, 1., 1.));
-    Shapes::or(s, collision::box_shape(0.75, 0., 0.3125, 1., 1., 0.6875))
+    let s = shape::box_shape(0.25, 0., 0.25, 0.75, 1., 0.75);
+    let s = Shapes::or(s, shape::box_shape(0.3125, 0., 0., 0.6875, 0.875, 0.25));
+    let s = Shapes::or(s, shape::box_shape(0.3125, 0., 0.75, 0.6875, 1., 1.));
+    Shapes::or(s, shape::box_shape(0.75, 0., 0.3125, 1., 1., 0.6875))
 });
 static SHAPE519: LazyLock<VoxelShape> = LazyLock::new(|| {
-    let s = collision::box_shape(0., 0., 0.3125, 1., 0.875, 0.6875);
-    let s = Shapes::or(s, collision::box_shape(0.25, 0., 0.25, 0.75, 1., 0.3125));
-    let s = Shapes::or(s, collision::box_shape(0.25, 0., 0.6875, 0.75, 1., 0.75));
-    let s = Shapes::or(s, collision::box_shape(0.3125, 0., 0., 0.6875, 0.875, 0.25));
-    let s = Shapes::or(s, collision::box_shape(0.3125, 0., 0.75, 0.6875, 1., 1.));
-    Shapes::or(s, collision::box_shape(0.25, 0.875, 0.3125, 1., 1., 0.6875))
+    let s = shape::box_shape(0., 0., 0.3125, 1., 0.875, 0.6875);
+    let s = Shapes::or(s, shape::box_shape(0.25, 0., 0.25, 0.75, 1., 0.3125));
+    let s = Shapes::or(s, shape::box_shape(0.25, 0., 0.6875, 0.75, 1., 0.75));
+    let s = Shapes::or(s, shape::box_shape(0.3125, 0., 0., 0.6875, 0.875, 0.25));
+    let s = Shapes::or(s, shape::box_shape(0.3125, 0., 0.75, 0.6875, 1., 1.));
+    Shapes::or(s, shape::box_shape(0.25, 0.875, 0.3125, 1., 1., 0.6875))
 });
 static SHAPE520: LazyLock<VoxelShape> = LazyLock::new(|| {
-    let s = collision::box_shape(0., 0., 0.3125, 1., 1., 0.6875);
-    let s = Shapes::or(s, collision::box_shape(0.25, 0., 0.25, 0.75, 1., 0.3125));
-    let s = Shapes::or(s, collision::box_shape(0.25, 0., 0.6875, 0.75, 1., 0.75));
-    let s = Shapes::or(s, collision::box_shape(0.3125, 0., 0., 0.6875, 0.875, 0.25));
-    Shapes::or(s, collision::box_shape(0.3125, 0., 0.75, 0.6875, 1., 1.))
+    let s = shape::box_shape(0., 0., 0.3125, 1., 1., 0.6875);
+    let s = Shapes::or(s, shape::box_shape(0.25, 0., 0.25, 0.75, 1., 0.3125));
+    let s = Shapes::or(s, shape::box_shape(0.25, 0., 0.6875, 0.75, 1., 0.75));
+    let s = Shapes::or(s, shape::box_shape(0.3125, 0., 0., 0.6875, 0.875, 0.25));
+    Shapes::or(s, shape::box_shape(0.3125, 0., 0.75, 0.6875, 1., 1.))
 });
 static SHAPE521: LazyLock<VoxelShape> = LazyLock::new(|| {
-    let s = collision::box_shape(0.3125, 0., 0., 0.6875, 0.875, 1.);
-    let s = Shapes::or(s, collision::box_shape(0.6875, 0., 0.3125, 1., 1., 0.6875));
-    Shapes::or(
-        s,
-        collision::box_shape(0.3125, 0.875, 0.3125, 0.6875, 1., 1.),
-    )
+    let s = shape::box_shape(0.3125, 0., 0., 0.6875, 0.875, 1.);
+    let s = Shapes::or(s, shape::box_shape(0.6875, 0., 0.3125, 1., 1., 0.6875));
+    Shapes::or(s, shape::box_shape(0.3125, 0.875, 0.3125, 0.6875, 1., 1.))
 });
 static SHAPE522: LazyLock<VoxelShape> = LazyLock::new(|| {
-    let s = collision::box_shape(0., 0., 0.3125, 1., 0.875, 0.6875);
-    let s = Shapes::or(
-        s,
-        collision::box_shape(0.3125, 0., 0., 0.6875, 0.875, 0.3125),
-    );
-    let s = Shapes::or(s, collision::box_shape(0.3125, 0., 0.6875, 0.6875, 1., 1.));
-    Shapes::or(
-        s,
-        collision::box_shape(0.3125, 0.875, 0.3125, 1., 1., 0.6875),
-    )
+    let s = shape::box_shape(0., 0., 0.3125, 1., 0.875, 0.6875);
+    let s = Shapes::or(s, shape::box_shape(0.3125, 0., 0., 0.6875, 0.875, 0.3125));
+    let s = Shapes::or(s, shape::box_shape(0.3125, 0., 0.6875, 0.6875, 1., 1.));
+    Shapes::or(s, shape::box_shape(0.3125, 0.875, 0.3125, 1., 1., 0.6875))
 });
 static SHAPE523: LazyLock<VoxelShape> = LazyLock::new(|| {
-    let s = collision::box_shape(0., 0., 0.3125, 1., 1., 0.6875);
-    let s = Shapes::or(
-        s,
-        collision::box_shape(0.3125, 0., 0., 0.6875, 0.875, 0.3125),
-    );
-    Shapes::or(s, collision::box_shape(0.3125, 0., 0.6875, 0.6875, 1., 1.))
+    let s = shape::box_shape(0., 0., 0.3125, 1., 1., 0.6875);
+    let s = Shapes::or(s, shape::box_shape(0.3125, 0., 0., 0.6875, 0.875, 0.3125));
+    Shapes::or(s, shape::box_shape(0.3125, 0., 0.6875, 0.6875, 1., 1.))
 });
 static SHAPE524: LazyLock<VoxelShape> = LazyLock::new(|| {
-    let s = collision::box_shape(0.25, 0., 0.25, 0.75, 1., 0.75);
-    let s = Shapes::or(s, collision::box_shape(0.3125, 0., 0., 0.6875, 1., 0.25));
-    Shapes::or(s, collision::box_shape(0.75, 0., 0.3125, 1., 1., 0.6875))
+    let s = shape::box_shape(0.25, 0., 0.25, 0.75, 1., 0.75);
+    let s = Shapes::or(s, shape::box_shape(0.3125, 0., 0., 0.6875, 1., 0.25));
+    Shapes::or(s, shape::box_shape(0.75, 0., 0.3125, 1., 1., 0.6875))
 });
 static SHAPE525: LazyLock<VoxelShape> = LazyLock::new(|| {
-    let s = collision::box_shape(0., 0., 0.3125, 1., 0.875, 0.6875);
-    let s = Shapes::or(s, collision::box_shape(0.25, 0., 0.25, 0.75, 1., 0.3125));
-    let s = Shapes::or(s, collision::box_shape(0.25, 0., 0.6875, 0.75, 1., 0.75));
-    let s = Shapes::or(s, collision::box_shape(0.3125, 0., 0., 0.6875, 1., 0.25));
-    Shapes::or(s, collision::box_shape(0.25, 0.875, 0.3125, 1., 1., 0.6875))
+    let s = shape::box_shape(0., 0., 0.3125, 1., 0.875, 0.6875);
+    let s = Shapes::or(s, shape::box_shape(0.25, 0., 0.25, 0.75, 1., 0.3125));
+    let s = Shapes::or(s, shape::box_shape(0.25, 0., 0.6875, 0.75, 1., 0.75));
+    let s = Shapes::or(s, shape::box_shape(0.3125, 0., 0., 0.6875, 1., 0.25));
+    Shapes::or(s, shape::box_shape(0.25, 0.875, 0.3125, 1., 1., 0.6875))
 });
 static SHAPE526: LazyLock<VoxelShape> = LazyLock::new(|| {
-    let s = collision::box_shape(0., 0., 0.3125, 1., 1., 0.6875);
-    let s = Shapes::or(s, collision::box_shape(0.25, 0., 0.25, 0.75, 1., 0.3125));
-    let s = Shapes::or(s, collision::box_shape(0.25, 0., 0.6875, 0.75, 1., 0.75));
-    Shapes::or(s, collision::box_shape(0.3125, 0., 0., 0.6875, 1., 0.25))
+    let s = shape::box_shape(0., 0., 0.3125, 1., 1., 0.6875);
+    let s = Shapes::or(s, shape::box_shape(0.25, 0., 0.25, 0.75, 1., 0.3125));
+    let s = Shapes::or(s, shape::box_shape(0.25, 0., 0.6875, 0.75, 1., 0.75));
+    Shapes::or(s, shape::box_shape(0.3125, 0., 0., 0.6875, 1., 0.25))
 });
 static SHAPE527: LazyLock<VoxelShape> = LazyLock::new(|| {
-    let s = collision::box_shape(0.3125, 0., 0., 0.6875, 1., 0.6875);
-    Shapes::or(s, collision::box_shape(0.6875, 0., 0.3125, 1., 1., 0.6875))
+    let s = shape::box_shape(0.3125, 0., 0., 0.6875, 1., 0.6875);
+    Shapes::or(s, shape::box_shape(0.6875, 0., 0.3125, 1., 1., 0.6875))
 });
 static SHAPE528: LazyLock<VoxelShape> = LazyLock::new(|| {
-    let s = collision::box_shape(0., 0., 0.3125, 1., 0.875, 0.6875);
-    let s = Shapes::or(s, collision::box_shape(0.3125, 0., 0., 0.6875, 1., 0.3125));
-    Shapes::or(
-        s,
-        collision::box_shape(0.3125, 0.875, 0.3125, 1., 1., 0.6875),
-    )
+    let s = shape::box_shape(0., 0., 0.3125, 1., 0.875, 0.6875);
+    let s = Shapes::or(s, shape::box_shape(0.3125, 0., 0., 0.6875, 1., 0.3125));
+    Shapes::or(s, shape::box_shape(0.3125, 0.875, 0.3125, 1., 1., 0.6875))
 });
 static SHAPE529: LazyLock<VoxelShape> = LazyLock::new(|| {
-    let s = collision::box_shape(0., 0., 0.3125, 1., 1., 0.6875);
-    Shapes::or(s, collision::box_shape(0.3125, 0., 0., 0.6875, 1., 0.3125))
+    let s = shape::box_shape(0., 0., 0.3125, 1., 1., 0.6875);
+    Shapes::or(s, shape::box_shape(0.3125, 0., 0., 0.6875, 1., 0.3125))
 });
 static SHAPE530: LazyLock<VoxelShape> = LazyLock::new(|| {
-    let s = collision::box_shape(0.25, 0., 0.25, 0.75, 1., 0.75);
-    let s = Shapes::or(s, collision::box_shape(0.3125, 0., 0., 0.6875, 1., 0.25));
-    let s = Shapes::or(s, collision::box_shape(0.3125, 0., 0.75, 0.6875, 0.875, 1.));
-    Shapes::or(s, collision::box_shape(0.75, 0., 0.3125, 1., 1., 0.6875))
+    let s = shape::box_shape(0.25, 0., 0.25, 0.75, 1., 0.75);
+    let s = Shapes::or(s, shape::box_shape(0.3125, 0., 0., 0.6875, 1., 0.25));
+    let s = Shapes::or(s, shape::box_shape(0.3125, 0., 0.75, 0.6875, 0.875, 1.));
+    Shapes::or(s, shape::box_shape(0.75, 0., 0.3125, 1., 1., 0.6875))
 });
 static SHAPE531: LazyLock<VoxelShape> = LazyLock::new(|| {
-    let s = collision::box_shape(0., 0., 0.3125, 1., 0.875, 0.6875);
-    let s = Shapes::or(s, collision::box_shape(0.25, 0., 0.25, 0.75, 1., 0.3125));
-    let s = Shapes::or(s, collision::box_shape(0.25, 0., 0.6875, 0.75, 1., 0.75));
-    let s = Shapes::or(s, collision::box_shape(0.3125, 0., 0., 0.6875, 1., 0.25));
-    let s = Shapes::or(s, collision::box_shape(0.3125, 0., 0.75, 0.6875, 0.875, 1.));
-    Shapes::or(s, collision::box_shape(0.25, 0.875, 0.3125, 1., 1., 0.6875))
+    let s = shape::box_shape(0., 0., 0.3125, 1., 0.875, 0.6875);
+    let s = Shapes::or(s, shape::box_shape(0.25, 0., 0.25, 0.75, 1., 0.3125));
+    let s = Shapes::or(s, shape::box_shape(0.25, 0., 0.6875, 0.75, 1., 0.75));
+    let s = Shapes::or(s, shape::box_shape(0.3125, 0., 0., 0.6875, 1., 0.25));
+    let s = Shapes::or(s, shape::box_shape(0.3125, 0., 0.75, 0.6875, 0.875, 1.));
+    Shapes::or(s, shape::box_shape(0.25, 0.875, 0.3125, 1., 1., 0.6875))
 });
 static SHAPE532: LazyLock<VoxelShape> = LazyLock::new(|| {
-    let s = collision::box_shape(0., 0., 0.3125, 1., 1., 0.6875);
-    let s = Shapes::or(s, collision::box_shape(0.25, 0., 0.25, 0.75, 1., 0.3125));
-    let s = Shapes::or(s, collision::box_shape(0.25, 0., 0.6875, 0.75, 1., 0.75));
-    let s = Shapes::or(s, collision::box_shape(0.3125, 0., 0., 0.6875, 1., 0.25));
-    Shapes::or(s, collision::box_shape(0.3125, 0., 0.75, 0.6875, 0.875, 1.))
+    let s = shape::box_shape(0., 0., 0.3125, 1., 1., 0.6875);
+    let s = Shapes::or(s, shape::box_shape(0.25, 0., 0.25, 0.75, 1., 0.3125));
+    let s = Shapes::or(s, shape::box_shape(0.25, 0., 0.6875, 0.75, 1., 0.75));
+    let s = Shapes::or(s, shape::box_shape(0.3125, 0., 0., 0.6875, 1., 0.25));
+    Shapes::or(s, shape::box_shape(0.3125, 0., 0.75, 0.6875, 0.875, 1.))
 });
 static SHAPE533: LazyLock<VoxelShape> = LazyLock::new(|| {
-    let s = collision::box_shape(0.3125, 0., 0., 0.6875, 0.875, 1.);
-    let s = Shapes::or(s, collision::box_shape(0.6875, 0., 0.3125, 1., 1., 0.6875));
-    Shapes::or(
-        s,
-        collision::box_shape(0.3125, 0.875, 0., 0.6875, 1., 0.6875),
-    )
+    let s = shape::box_shape(0.3125, 0., 0., 0.6875, 0.875, 1.);
+    let s = Shapes::or(s, shape::box_shape(0.6875, 0., 0.3125, 1., 1., 0.6875));
+    Shapes::or(s, shape::box_shape(0.3125, 0.875, 0., 0.6875, 1., 0.6875))
 });
 static SHAPE534: LazyLock<VoxelShape> = LazyLock::new(|| {
-    let s = collision::box_shape(0., 0., 0.3125, 1., 0.875, 0.6875);
-    let s = Shapes::or(s, collision::box_shape(0.3125, 0., 0., 0.6875, 1., 0.3125));
-    let s = Shapes::or(
-        s,
-        collision::box_shape(0.3125, 0., 0.6875, 0.6875, 0.875, 1.),
-    );
-    Shapes::or(
-        s,
-        collision::box_shape(0.3125, 0.875, 0.3125, 1., 1., 0.6875),
-    )
+    let s = shape::box_shape(0., 0., 0.3125, 1., 0.875, 0.6875);
+    let s = Shapes::or(s, shape::box_shape(0.3125, 0., 0., 0.6875, 1., 0.3125));
+    let s = Shapes::or(s, shape::box_shape(0.3125, 0., 0.6875, 0.6875, 0.875, 1.));
+    Shapes::or(s, shape::box_shape(0.3125, 0.875, 0.3125, 1., 1., 0.6875))
 });
 static SHAPE535: LazyLock<VoxelShape> = LazyLock::new(|| {
-    let s = collision::box_shape(0., 0., 0.3125, 1., 1., 0.6875);
-    let s = Shapes::or(s, collision::box_shape(0.3125, 0., 0., 0.6875, 1., 0.3125));
-    Shapes::or(
-        s,
-        collision::box_shape(0.3125, 0., 0.6875, 0.6875, 0.875, 1.),
-    )
+    let s = shape::box_shape(0., 0., 0.3125, 1., 1., 0.6875);
+    let s = Shapes::or(s, shape::box_shape(0.3125, 0., 0., 0.6875, 1., 0.3125));
+    Shapes::or(s, shape::box_shape(0.3125, 0., 0.6875, 0.6875, 0.875, 1.))
 });
 static SHAPE536: LazyLock<VoxelShape> = LazyLock::new(|| {
-    let s = collision::box_shape(0.25, 0., 0.25, 0.75, 1., 0.75);
-    let s = Shapes::or(s, collision::box_shape(0.3125, 0., 0., 0.6875, 1., 0.25));
-    let s = Shapes::or(s, collision::box_shape(0.3125, 0., 0.75, 0.6875, 1., 1.));
-    Shapes::or(s, collision::box_shape(0.75, 0., 0.3125, 1., 1., 0.6875))
+    let s = shape::box_shape(0.25, 0., 0.25, 0.75, 1., 0.75);
+    let s = Shapes::or(s, shape::box_shape(0.3125, 0., 0., 0.6875, 1., 0.25));
+    let s = Shapes::or(s, shape::box_shape(0.3125, 0., 0.75, 0.6875, 1., 1.));
+    Shapes::or(s, shape::box_shape(0.75, 0., 0.3125, 1., 1., 0.6875))
 });
 static SHAPE537: LazyLock<VoxelShape> = LazyLock::new(|| {
-    let s = collision::box_shape(0., 0., 0.3125, 1., 0.875, 0.6875);
-    let s = Shapes::or(s, collision::box_shape(0.25, 0., 0.25, 0.75, 1., 0.3125));
-    let s = Shapes::or(s, collision::box_shape(0.25, 0., 0.6875, 0.75, 1., 0.75));
-    let s = Shapes::or(s, collision::box_shape(0.3125, 0., 0., 0.6875, 1., 0.25));
-    let s = Shapes::or(s, collision::box_shape(0.3125, 0., 0.75, 0.6875, 1., 1.));
-    Shapes::or(s, collision::box_shape(0.25, 0.875, 0.3125, 1., 1., 0.6875))
+    let s = shape::box_shape(0., 0., 0.3125, 1., 0.875, 0.6875);
+    let s = Shapes::or(s, shape::box_shape(0.25, 0., 0.25, 0.75, 1., 0.3125));
+    let s = Shapes::or(s, shape::box_shape(0.25, 0., 0.6875, 0.75, 1., 0.75));
+    let s = Shapes::or(s, shape::box_shape(0.3125, 0., 0., 0.6875, 1., 0.25));
+    let s = Shapes::or(s, shape::box_shape(0.3125, 0., 0.75, 0.6875, 1., 1.));
+    Shapes::or(s, shape::box_shape(0.25, 0.875, 0.3125, 1., 1., 0.6875))
 });
 static SHAPE538: LazyLock<VoxelShape> = LazyLock::new(|| {
-    let s = collision::box_shape(0., 0., 0.3125, 1., 1., 0.6875);
-    let s = Shapes::or(s, collision::box_shape(0.25, 0., 0.25, 0.75, 1., 0.3125));
-    let s = Shapes::or(s, collision::box_shape(0.25, 0., 0.6875, 0.75, 1., 0.75));
-    let s = Shapes::or(s, collision::box_shape(0.3125, 0., 0., 0.6875, 1., 0.25));
-    Shapes::or(s, collision::box_shape(0.3125, 0., 0.75, 0.6875, 1., 1.))
+    let s = shape::box_shape(0., 0., 0.3125, 1., 1., 0.6875);
+    let s = Shapes::or(s, shape::box_shape(0.25, 0., 0.25, 0.75, 1., 0.3125));
+    let s = Shapes::or(s, shape::box_shape(0.25, 0., 0.6875, 0.75, 1., 0.75));
+    let s = Shapes::or(s, shape::box_shape(0.3125, 0., 0., 0.6875, 1., 0.25));
+    Shapes::or(s, shape::box_shape(0.3125, 0., 0.75, 0.6875, 1., 1.))
 });
 static SHAPE539: LazyLock<VoxelShape> = LazyLock::new(|| {
-    let s = collision::box_shape(0.3125, 0., 0., 0.6875, 1., 1.);
-    Shapes::or(s, collision::box_shape(0.6875, 0., 0.3125, 1., 1., 0.6875))
+    let s = shape::box_shape(0.3125, 0., 0., 0.6875, 1., 1.);
+    Shapes::or(s, shape::box_shape(0.6875, 0., 0.3125, 1., 1., 0.6875))
 });
 static SHAPE540: LazyLock<VoxelShape> = LazyLock::new(|| {
-    let s = collision::box_shape(0., 0., 0.3125, 1., 0.875, 0.6875);
-    let s = Shapes::or(s, collision::box_shape(0.3125, 0., 0., 0.6875, 1., 0.3125));
-    let s = Shapes::or(s, collision::box_shape(0.3125, 0., 0.6875, 0.6875, 1., 1.));
-    Shapes::or(
-        s,
-        collision::box_shape(0.3125, 0.875, 0.3125, 1., 1., 0.6875),
-    )
+    let s = shape::box_shape(0., 0., 0.3125, 1., 0.875, 0.6875);
+    let s = Shapes::or(s, shape::box_shape(0.3125, 0., 0., 0.6875, 1., 0.3125));
+    let s = Shapes::or(s, shape::box_shape(0.3125, 0., 0.6875, 0.6875, 1., 1.));
+    Shapes::or(s, shape::box_shape(0.3125, 0.875, 0.3125, 1., 1., 0.6875))
 });
 static SHAPE541: LazyLock<VoxelShape> = LazyLock::new(|| {
-    let s = collision::box_shape(0., 0., 0.3125, 1., 1., 0.6875);
-    let s = Shapes::or(s, collision::box_shape(0.3125, 0., 0., 0.6875, 1., 0.3125));
-    Shapes::or(s, collision::box_shape(0.3125, 0., 0.6875, 0.6875, 1., 1.))
+    let s = shape::box_shape(0., 0., 0.3125, 1., 1., 0.6875);
+    let s = Shapes::or(s, shape::box_shape(0.3125, 0., 0., 0.6875, 1., 0.3125));
+    Shapes::or(s, shape::box_shape(0.3125, 0., 0.6875, 0.6875, 1., 1.))
 });
 static SHAPE542: LazyLock<VoxelShape> =
-    LazyLock::new(|| collision::box_shape(0., 0., 0., 1., 0.3125, 1.));
+    LazyLock::new(|| shape::box_shape(0., 0., 0., 1., 0.3125, 1.));
 static SHAPE543: LazyLock<VoxelShape> =
-    LazyLock::new(|| collision::box_shape(0., 0., 0., 1., 0.6875, 1.));
+    LazyLock::new(|| shape::box_shape(0., 0., 0., 1., 0.6875, 1.));
 static SHAPE544: LazyLock<VoxelShape> = LazyLock::new(|| {
-    let s = collision::box_shape(0.0625, 0., 0.0625, 0.9375, 0.125, 0.9375);
+    let s = shape::box_shape(0.0625, 0., 0.0625, 0.9375, 0.125, 0.9375);
     Shapes::or(
         s,
-        collision::box_shape(0.4375, 0.125, 0.4375, 0.5625, 0.875, 0.5625),
+        shape::box_shape(0.4375, 0.125, 0.4375, 0.5625, 0.875, 0.5625),
     )
 });
 static SHAPE545: LazyLock<VoxelShape> = LazyLock::new(|| {
-    let s = collision::box_shape(0., 0., 0., 0.125, 1., 0.25);
-    let s = Shapes::or(s, collision::box_shape(0., 0., 0.75, 0.125, 1., 1.));
-    let s = Shapes::or(s, collision::box_shape(0.125, 0., 0., 0.25, 1., 0.125));
-    let s = Shapes::or(s, collision::box_shape(0.125, 0., 0.875, 0.25, 1., 1.));
-    let s = Shapes::or(s, collision::box_shape(0.75, 0., 0., 1., 1., 0.125));
-    let s = Shapes::or(s, collision::box_shape(0.75, 0., 0.875, 1., 1., 1.));
-    let s = Shapes::or(s, collision::box_shape(0.875, 0., 0.125, 1., 1., 0.25));
-    let s = Shapes::or(s, collision::box_shape(0.875, 0., 0.75, 1., 1., 0.875));
-    let s = Shapes::or(s, collision::box_shape(0., 0.1875, 0.25, 1., 0.25, 0.75));
-    let s = Shapes::or(
-        s,
-        collision::box_shape(0.125, 0.1875, 0.125, 0.875, 0.25, 0.25),
-    );
-    let s = Shapes::or(
-        s,
-        collision::box_shape(0.125, 0.1875, 0.75, 0.875, 0.25, 0.875),
-    );
-    let s = Shapes::or(s, collision::box_shape(0.25, 0.1875, 0., 0.75, 1., 0.125));
-    let s = Shapes::or(s, collision::box_shape(0.25, 0.1875, 0.875, 0.75, 1., 1.));
-    let s = Shapes::or(s, collision::box_shape(0., 0.25, 0.25, 0.125, 1., 0.75));
-    Shapes::or(s, collision::box_shape(0.875, 0.25, 0.25, 1., 1., 0.75))
+    let s = shape::box_shape(0., 0., 0., 0.125, 1., 0.25);
+    let s = Shapes::or(s, shape::box_shape(0., 0., 0.75, 0.125, 1., 1.));
+    let s = Shapes::or(s, shape::box_shape(0.125, 0., 0., 0.25, 1., 0.125));
+    let s = Shapes::or(s, shape::box_shape(0.125, 0., 0.875, 0.25, 1., 1.));
+    let s = Shapes::or(s, shape::box_shape(0.75, 0., 0., 1., 1., 0.125));
+    let s = Shapes::or(s, shape::box_shape(0.75, 0., 0.875, 1., 1., 1.));
+    let s = Shapes::or(s, shape::box_shape(0.875, 0., 0.125, 1., 1., 0.25));
+    let s = Shapes::or(s, shape::box_shape(0.875, 0., 0.75, 1., 1., 0.875));
+    let s = Shapes::or(s, shape::box_shape(0., 0.1875, 0.25, 1., 0.25, 0.75));
+    let s = Shapes::or(s, shape::box_shape(0.125, 0.1875, 0.125, 0.875, 0.25, 0.25));
+    let s = Shapes::or(s, shape::box_shape(0.125, 0.1875, 0.75, 0.875, 0.25, 0.875));
+    let s = Shapes::or(s, shape::box_shape(0.25, 0.1875, 0., 0.75, 1., 0.125));
+    let s = Shapes::or(s, shape::box_shape(0.25, 0.1875, 0.875, 0.75, 1., 1.));
+    let s = Shapes::or(s, shape::box_shape(0., 0.25, 0.25, 0.125, 1., 0.75));
+    Shapes::or(s, shape::box_shape(0.875, 0.25, 0.25, 1., 1., 0.75))
 });
 static SHAPE546: LazyLock<VoxelShape> =
-    LazyLock::new(|| collision::box_shape(0., 0.375, 0., 1., 0.75, 1.));
+    LazyLock::new(|| shape::box_shape(0., 0.375, 0., 1., 0.75, 1.));
 static SHAPE547: LazyLock<VoxelShape> = LazyLock::new(|| {
-    let s = collision::box_shape(0., 0., 0., 1., 0.8125, 1.);
-    Shapes::or(s, collision::box_shape(0.25, 0.8125, 0.25, 0.75, 1., 0.75))
+    let s = shape::box_shape(0., 0., 0., 1., 0.8125, 1.);
+    Shapes::or(s, shape::box_shape(0.25, 0.8125, 0.25, 0.75, 1., 0.75))
 });
 static SHAPE548: LazyLock<VoxelShape> =
-    LazyLock::new(|| collision::box_shape(0.375, 0.4375, 0.0625, 0.625, 0.75, 0.3125));
+    LazyLock::new(|| shape::box_shape(0.375, 0.4375, 0.0625, 0.625, 0.75, 0.3125));
 static SHAPE549: LazyLock<VoxelShape> =
-    LazyLock::new(|| collision::box_shape(0.375, 0.4375, 0.6875, 0.625, 0.75, 0.9375));
+    LazyLock::new(|| shape::box_shape(0.375, 0.4375, 0.6875, 0.625, 0.75, 0.9375));
 static SHAPE550: LazyLock<VoxelShape> =
-    LazyLock::new(|| collision::box_shape(0.0625, 0.4375, 0.375, 0.3125, 0.75, 0.625));
+    LazyLock::new(|| shape::box_shape(0.0625, 0.4375, 0.375, 0.3125, 0.75, 0.625));
 static SHAPE551: LazyLock<VoxelShape> =
-    LazyLock::new(|| collision::box_shape(0.6875, 0.4375, 0.375, 0.9375, 0.75, 0.625));
+    LazyLock::new(|| shape::box_shape(0.6875, 0.4375, 0.375, 0.9375, 0.75, 0.625));
 static SHAPE552: LazyLock<VoxelShape> =
-    LazyLock::new(|| collision::box_shape(0.3125, 0.3125, 0.0625, 0.6875, 0.75, 0.4375));
+    LazyLock::new(|| shape::box_shape(0.3125, 0.3125, 0.0625, 0.6875, 0.75, 0.4375));
 static SHAPE553: LazyLock<VoxelShape> =
-    LazyLock::new(|| collision::box_shape(0.3125, 0.3125, 0.5625, 0.6875, 0.75, 0.9375));
+    LazyLock::new(|| shape::box_shape(0.3125, 0.3125, 0.5625, 0.6875, 0.75, 0.9375));
 static SHAPE554: LazyLock<VoxelShape> =
-    LazyLock::new(|| collision::box_shape(0.0625, 0.3125, 0.3125, 0.4375, 0.75, 0.6875));
+    LazyLock::new(|| shape::box_shape(0.0625, 0.3125, 0.3125, 0.4375, 0.75, 0.6875));
 static SHAPE555: LazyLock<VoxelShape> =
-    LazyLock::new(|| collision::box_shape(0.5625, 0.3125, 0.3125, 0.9375, 0.75, 0.6875));
+    LazyLock::new(|| shape::box_shape(0.5625, 0.3125, 0.3125, 0.9375, 0.75, 0.6875));
 static SHAPE556: LazyLock<VoxelShape> =
-    LazyLock::new(|| collision::box_shape(0.25, 0.1875, 0.0625, 0.75, 0.75, 0.5625));
+    LazyLock::new(|| shape::box_shape(0.25, 0.1875, 0.0625, 0.75, 0.75, 0.5625));
 static SHAPE557: LazyLock<VoxelShape> =
-    LazyLock::new(|| collision::box_shape(0.25, 0.1875, 0.4375, 0.75, 0.75, 0.9375));
+    LazyLock::new(|| shape::box_shape(0.25, 0.1875, 0.4375, 0.75, 0.75, 0.9375));
 static SHAPE558: LazyLock<VoxelShape> =
-    LazyLock::new(|| collision::box_shape(0.0625, 0.1875, 0.25, 0.5625, 0.75, 0.75));
+    LazyLock::new(|| shape::box_shape(0.0625, 0.1875, 0.25, 0.5625, 0.75, 0.75));
 static SHAPE559: LazyLock<VoxelShape> =
-    LazyLock::new(|| collision::box_shape(0.4375, 0.1875, 0.25, 0.9375, 0.75, 0.75));
+    LazyLock::new(|| shape::box_shape(0.4375, 0.1875, 0.25, 0.9375, 0.75, 0.75));
 static SHAPE560: LazyLock<VoxelShape> = LazyLock::new(|| {
-    let s = collision::box_shape(0.3125, 0.5, 0.75, 0.6875, 0.6875, 1.);
+    let s = shape::box_shape(0.3125, 0.5, 0.75, 0.6875, 0.6875, 1.);
     let s = Shapes::or(
         s,
-        collision::box_shape(0.1875, 0.5625, 0.5625, 0.3125, 0.6875, 1.),
+        shape::box_shape(0.1875, 0.5625, 0.5625, 0.3125, 0.6875, 1.),
     );
     let s = Shapes::or(
         s,
-        collision::box_shape(0.3125, 0.5625, 0.5625, 0.8125, 0.6875, 0.75),
+        shape::box_shape(0.3125, 0.5625, 0.5625, 0.8125, 0.6875, 0.75),
     );
     Shapes::or(
         s,
-        collision::box_shape(0.6875, 0.5625, 0.75, 0.8125, 0.6875, 1.),
+        shape::box_shape(0.6875, 0.5625, 0.75, 0.8125, 0.6875, 1.),
     )
 });
 static SHAPE561: LazyLock<VoxelShape> = LazyLock::new(|| {
-    let s = collision::box_shape(0.3125, 0.5, 0., 0.6875, 0.6875, 0.25);
+    let s = shape::box_shape(0.3125, 0.5, 0., 0.6875, 0.6875, 0.25);
     let s = Shapes::or(
         s,
-        collision::box_shape(0.1875, 0.5625, 0., 0.3125, 0.6875, 0.4375),
+        shape::box_shape(0.1875, 0.5625, 0., 0.3125, 0.6875, 0.4375),
     );
     let s = Shapes::or(
         s,
-        collision::box_shape(0.3125, 0.5625, 0.25, 0.8125, 0.6875, 0.4375),
+        shape::box_shape(0.3125, 0.5625, 0.25, 0.8125, 0.6875, 0.4375),
     );
     Shapes::or(
         s,
-        collision::box_shape(0.6875, 0.5625, 0., 0.8125, 0.6875, 0.25),
+        shape::box_shape(0.6875, 0.5625, 0., 0.8125, 0.6875, 0.25),
     )
 });
 static SHAPE562: LazyLock<VoxelShape> = LazyLock::new(|| {
-    let s = collision::box_shape(0.75, 0.5, 0.3125, 1., 0.6875, 0.6875);
+    let s = shape::box_shape(0.75, 0.5, 0.3125, 1., 0.6875, 0.6875);
     let s = Shapes::or(
         s,
-        collision::box_shape(0.5625, 0.5625, 0.1875, 0.75, 0.6875, 0.8125),
+        shape::box_shape(0.5625, 0.5625, 0.1875, 0.75, 0.6875, 0.8125),
     );
     let s = Shapes::or(
         s,
-        collision::box_shape(0.75, 0.5625, 0.1875, 1., 0.6875, 0.3125),
+        shape::box_shape(0.75, 0.5625, 0.1875, 1., 0.6875, 0.3125),
     );
     Shapes::or(
         s,
-        collision::box_shape(0.75, 0.5625, 0.6875, 1., 0.6875, 0.8125),
+        shape::box_shape(0.75, 0.5625, 0.6875, 1., 0.6875, 0.8125),
     )
 });
 static SHAPE563: LazyLock<VoxelShape> = LazyLock::new(|| {
-    let s = collision::box_shape(0., 0.5, 0.3125, 0.25, 0.6875, 0.6875);
+    let s = shape::box_shape(0., 0.5, 0.3125, 0.25, 0.6875, 0.6875);
     let s = Shapes::or(
         s,
-        collision::box_shape(0., 0.5625, 0.1875, 0.4375, 0.6875, 0.3125),
+        shape::box_shape(0., 0.5625, 0.1875, 0.4375, 0.6875, 0.3125),
     );
     let s = Shapes::or(
         s,
-        collision::box_shape(0., 0.5625, 0.6875, 0.4375, 0.6875, 0.8125),
+        shape::box_shape(0., 0.5625, 0.6875, 0.4375, 0.6875, 0.8125),
     );
     Shapes::or(
         s,
-        collision::box_shape(0.25, 0.5625, 0.3125, 0.4375, 0.6875, 0.6875),
+        shape::box_shape(0.25, 0.5625, 0.3125, 0.4375, 0.6875, 0.6875),
     )
 });
 static SHAPE564: LazyLock<VoxelShape> = LazyLock::new(|| {
-    let s = collision::box_shape(0.25, 0.375, 0.625, 0.75, 0.6875, 1.);
-    let s = Shapes::or(
-        s,
-        collision::box_shape(0.0625, 0.5, 0.375, 0.25, 0.6875, 1.),
-    );
-    let s = Shapes::or(
-        s,
-        collision::box_shape(0.25, 0.5, 0.375, 0.9375, 0.6875, 0.625),
-    );
-    Shapes::or(
-        s,
-        collision::box_shape(0.75, 0.5, 0.625, 0.9375, 0.6875, 1.),
-    )
+    let s = shape::box_shape(0.25, 0.375, 0.625, 0.75, 0.6875, 1.);
+    let s = Shapes::or(s, shape::box_shape(0.0625, 0.5, 0.375, 0.25, 0.6875, 1.));
+    let s = Shapes::or(s, shape::box_shape(0.25, 0.5, 0.375, 0.9375, 0.6875, 0.625));
+    Shapes::or(s, shape::box_shape(0.75, 0.5, 0.625, 0.9375, 0.6875, 1.))
 });
 static SHAPE565: LazyLock<VoxelShape> = LazyLock::new(|| {
-    let s = collision::box_shape(0.25, 0.375, 0., 0.75, 0.6875, 0.375);
-    let s = Shapes::or(
-        s,
-        collision::box_shape(0.0625, 0.5, 0., 0.25, 0.6875, 0.625),
-    );
-    let s = Shapes::or(
-        s,
-        collision::box_shape(0.25, 0.5, 0.375, 0.9375, 0.6875, 0.625),
-    );
-    Shapes::or(
-        s,
-        collision::box_shape(0.75, 0.5, 0., 0.9375, 0.6875, 0.375),
-    )
+    let s = shape::box_shape(0.25, 0.375, 0., 0.75, 0.6875, 0.375);
+    let s = Shapes::or(s, shape::box_shape(0.0625, 0.5, 0., 0.25, 0.6875, 0.625));
+    let s = Shapes::or(s, shape::box_shape(0.25, 0.5, 0.375, 0.9375, 0.6875, 0.625));
+    Shapes::or(s, shape::box_shape(0.75, 0.5, 0., 0.9375, 0.6875, 0.375))
 });
 static SHAPE566: LazyLock<VoxelShape> = LazyLock::new(|| {
-    let s = collision::box_shape(0.625, 0.375, 0.25, 1., 0.6875, 0.75);
+    let s = shape::box_shape(0.625, 0.375, 0.25, 1., 0.6875, 0.75);
     let s = Shapes::or(
         s,
-        collision::box_shape(0.375, 0.5, 0.0625, 0.625, 0.6875, 0.9375),
+        shape::box_shape(0.375, 0.5, 0.0625, 0.625, 0.6875, 0.9375),
     );
-    let s = Shapes::or(
-        s,
-        collision::box_shape(0.625, 0.5, 0.0625, 1., 0.6875, 0.25),
-    );
-    Shapes::or(
-        s,
-        collision::box_shape(0.625, 0.5, 0.75, 1., 0.6875, 0.9375),
-    )
+    let s = Shapes::or(s, shape::box_shape(0.625, 0.5, 0.0625, 1., 0.6875, 0.25));
+    Shapes::or(s, shape::box_shape(0.625, 0.5, 0.75, 1., 0.6875, 0.9375))
 });
 static SHAPE567: LazyLock<VoxelShape> = LazyLock::new(|| {
-    let s = collision::box_shape(0., 0.375, 0.25, 0.375, 0.6875, 0.75);
-    let s = Shapes::or(
-        s,
-        collision::box_shape(0., 0.5, 0.0625, 0.625, 0.6875, 0.25),
-    );
-    let s = Shapes::or(
-        s,
-        collision::box_shape(0., 0.5, 0.75, 0.625, 0.6875, 0.9375),
-    );
-    Shapes::or(
-        s,
-        collision::box_shape(0.375, 0.5, 0.25, 0.625, 0.6875, 0.75),
-    )
+    let s = shape::box_shape(0., 0.375, 0.25, 0.375, 0.6875, 0.75);
+    let s = Shapes::or(s, shape::box_shape(0., 0.5, 0.0625, 0.625, 0.6875, 0.25));
+    let s = Shapes::or(s, shape::box_shape(0., 0.5, 0.75, 0.625, 0.6875, 0.9375));
+    Shapes::or(s, shape::box_shape(0.375, 0.5, 0.25, 0.625, 0.6875, 0.75))
 });
 static SHAPE568: LazyLock<VoxelShape> =
-    LazyLock::new(|| collision::box_shape(0.3125, 0., 0.625, 0.6875, 0.625, 1.));
+    LazyLock::new(|| shape::box_shape(0.3125, 0., 0.625, 0.6875, 0.625, 1.));
 static SHAPE569: LazyLock<VoxelShape> =
-    LazyLock::new(|| collision::box_shape(0.3125, 0., 0., 0.6875, 0.625, 0.375));
+    LazyLock::new(|| shape::box_shape(0.3125, 0., 0., 0.6875, 0.625, 0.375));
 static SHAPE570: LazyLock<VoxelShape> =
-    LazyLock::new(|| collision::box_shape(0.625, 0., 0.3125, 1., 0.625, 0.6875));
+    LazyLock::new(|| shape::box_shape(0.625, 0., 0.3125, 1., 0.625, 0.6875));
 static SHAPE571: LazyLock<VoxelShape> =
-    LazyLock::new(|| collision::box_shape(0., 0., 0.3125, 0.375, 0.625, 0.6875));
+    LazyLock::new(|| shape::box_shape(0., 0., 0.3125, 0.375, 0.625, 0.6875));
 static SHAPE572: LazyLock<VoxelShape> =
-    LazyLock::new(|| collision::box_shape(0., 0.0625, 0., 1., 0.15625, 1.));
+    LazyLock::new(|| shape::box_shape(0., 0.0625, 0., 1., 0.15625, 1.));
 static SHAPE573: LazyLock<VoxelShape> =
-    LazyLock::new(|| collision::box_shape(0., 0., 0., 1., 0.4375, 1.));
+    LazyLock::new(|| shape::box_shape(0., 0., 0., 1., 0.4375, 1.));
 static SHAPE574: LazyLock<VoxelShape> =
-    LazyLock::new(|| collision::box_shape(0., 0., 0., 1., 0.5625, 1.));
+    LazyLock::new(|| shape::box_shape(0., 0., 0., 1., 0.5625, 1.));
 static SHAPE575: LazyLock<VoxelShape> =
-    LazyLock::new(|| collision::box_shape(0.25, 0., 0.25, 0.75, 0.5, 0.75));
+    LazyLock::new(|| shape::box_shape(0.25, 0., 0.25, 0.75, 0.5, 0.75));
 static SHAPE576: LazyLock<VoxelShape> =
-    LazyLock::new(|| collision::box_shape(0.25, 0.25, 0.5, 0.75, 0.75, 1.));
+    LazyLock::new(|| shape::box_shape(0.25, 0.25, 0.5, 0.75, 0.75, 1.));
 static SHAPE577: LazyLock<VoxelShape> =
-    LazyLock::new(|| collision::box_shape(0.25, 0.25, 0., 0.75, 0.75, 0.5));
+    LazyLock::new(|| shape::box_shape(0.25, 0.25, 0., 0.75, 0.75, 0.5));
 static SHAPE578: LazyLock<VoxelShape> =
-    LazyLock::new(|| collision::box_shape(0.5, 0.25, 0.25, 1., 0.75, 0.75));
+    LazyLock::new(|| shape::box_shape(0.5, 0.25, 0.25, 1., 0.75, 0.75));
 static SHAPE579: LazyLock<VoxelShape> =
-    LazyLock::new(|| collision::box_shape(0., 0.25, 0.25, 0.5, 0.75, 0.75));
+    LazyLock::new(|| shape::box_shape(0., 0.25, 0.25, 0.5, 0.75, 0.75));
 static SHAPE580: LazyLock<VoxelShape> =
-    LazyLock::new(|| collision::box_shape(0.25, 0., 0.25, 0.75, 0.53125, 0.75));
+    LazyLock::new(|| shape::box_shape(0.25, 0., 0.25, 0.75, 0.53125, 0.75));
 static SHAPE581: LazyLock<VoxelShape> =
-    LazyLock::new(|| collision::box_shape(0.1875, 0., 0.1875, 0.8125, 0.5, 0.8125));
+    LazyLock::new(|| shape::box_shape(0.1875, 0., 0.1875, 0.8125, 0.5, 0.8125));
 static SHAPE582: LazyLock<VoxelShape> =
-    LazyLock::new(|| collision::box_shape(0.1875, 0.25, 0.5, 0.8125, 0.75, 1.));
+    LazyLock::new(|| shape::box_shape(0.1875, 0.25, 0.5, 0.8125, 0.75, 1.));
 static SHAPE583: LazyLock<VoxelShape> =
-    LazyLock::new(|| collision::box_shape(0.1875, 0.25, 0., 0.8125, 0.75, 0.5));
+    LazyLock::new(|| shape::box_shape(0.1875, 0.25, 0., 0.8125, 0.75, 0.5));
 static SHAPE584: LazyLock<VoxelShape> =
-    LazyLock::new(|| collision::box_shape(0.5, 0.25, 0.1875, 1., 0.75, 0.8125));
+    LazyLock::new(|| shape::box_shape(0.5, 0.25, 0.1875, 1., 0.75, 0.8125));
 static SHAPE585: LazyLock<VoxelShape> =
-    LazyLock::new(|| collision::box_shape(0., 0.25, 0.1875, 0.5, 0.75, 0.8125));
+    LazyLock::new(|| shape::box_shape(0., 0.25, 0.1875, 0.5, 0.75, 0.8125));
 static SHAPE586: LazyLock<VoxelShape> = LazyLock::new(|| {
-    let s = collision::box_shape(0.125, 0., 0.125, 0.875, 0.25, 0.875);
+    let s = shape::box_shape(0.125, 0., 0.125, 0.875, 0.25, 0.875);
     let s = Shapes::or(
         s,
-        collision::box_shape(0.25, 0.25, 0.1875, 0.75, 0.3125, 0.8125),
+        shape::box_shape(0.25, 0.25, 0.1875, 0.75, 0.3125, 0.8125),
     );
-    let s = Shapes::or(
-        s,
-        collision::box_shape(0.375, 0.3125, 0.25, 0.625, 1., 0.75),
-    );
-    let s = Shapes::or(s, collision::box_shape(0.1875, 0.625, 0., 0.375, 1., 1.));
-    let s = Shapes::or(s, collision::box_shape(0.375, 0.625, 0., 0.8125, 1., 0.25));
-    let s = Shapes::or(s, collision::box_shape(0.375, 0.625, 0.75, 0.8125, 1., 1.));
-    Shapes::or(
-        s,
-        collision::box_shape(0.625, 0.625, 0.25, 0.8125, 1., 0.75),
-    )
+    let s = Shapes::or(s, shape::box_shape(0.375, 0.3125, 0.25, 0.625, 1., 0.75));
+    let s = Shapes::or(s, shape::box_shape(0.1875, 0.625, 0., 0.375, 1., 1.));
+    let s = Shapes::or(s, shape::box_shape(0.375, 0.625, 0., 0.8125, 1., 0.25));
+    let s = Shapes::or(s, shape::box_shape(0.375, 0.625, 0.75, 0.8125, 1., 1.));
+    Shapes::or(s, shape::box_shape(0.625, 0.625, 0.25, 0.8125, 1., 0.75))
 });
 static SHAPE587: LazyLock<VoxelShape> = LazyLock::new(|| {
-    let s = collision::box_shape(0.125, 0., 0.125, 0.875, 0.25, 0.875);
+    let s = shape::box_shape(0.125, 0., 0.125, 0.875, 0.25, 0.875);
     let s = Shapes::or(
         s,
-        collision::box_shape(0.1875, 0.25, 0.25, 0.8125, 0.3125, 0.75),
+        shape::box_shape(0.1875, 0.25, 0.25, 0.8125, 0.3125, 0.75),
     );
-    let s = Shapes::or(
-        s,
-        collision::box_shape(0.25, 0.3125, 0.375, 0.75, 1., 0.625),
-    );
-    let s = Shapes::or(s, collision::box_shape(0., 0.625, 0.1875, 0.25, 1., 0.8125));
-    let s = Shapes::or(s, collision::box_shape(0.25, 0.625, 0.1875, 1., 1., 0.375));
-    let s = Shapes::or(s, collision::box_shape(0.25, 0.625, 0.625, 1., 1., 0.8125));
-    Shapes::or(s, collision::box_shape(0.75, 0.625, 0.375, 1., 1., 0.625))
+    let s = Shapes::or(s, shape::box_shape(0.25, 0.3125, 0.375, 0.75, 1., 0.625));
+    let s = Shapes::or(s, shape::box_shape(0., 0.625, 0.1875, 0.25, 1., 0.8125));
+    let s = Shapes::or(s, shape::box_shape(0.25, 0.625, 0.1875, 1., 1., 0.375));
+    let s = Shapes::or(s, shape::box_shape(0.25, 0.625, 0.625, 1., 1., 0.8125));
+    Shapes::or(s, shape::box_shape(0.75, 0.625, 0.375, 1., 1., 0.625))
 });
 static SHAPE588: LazyLock<VoxelShape> = LazyLock::new(|| {
-    let s = collision::box_shape(0.375, 0., 0.375, 0.625, 0.6875, 0.625);
-    let s = Shapes::or(
-        s,
-        collision::box_shape(0.25, 0.25, 0.25, 0.375, 0.6875, 0.75),
-    );
-    let s = Shapes::or(
-        s,
-        collision::box_shape(0.375, 0.25, 0.25, 0.75, 0.6875, 0.375),
-    );
-    let s = Shapes::or(
-        s,
-        collision::box_shape(0.375, 0.25, 0.625, 0.75, 0.6875, 0.75),
-    );
-    let s = Shapes::or(
-        s,
-        collision::box_shape(0.625, 0.25, 0.375, 0.75, 0.6875, 0.625),
-    );
-    let s = Shapes::or(s, collision::box_shape(0., 0.625, 0., 0.25, 0.6875, 1.));
-    let s = Shapes::or(s, collision::box_shape(0.25, 0.625, 0., 1., 0.6875, 0.25));
-    let s = Shapes::or(s, collision::box_shape(0.25, 0.625, 0.75, 1., 0.6875, 1.));
-    let s = Shapes::or(s, collision::box_shape(0.75, 0.625, 0.25, 1., 0.6875, 0.75));
-    let s = Shapes::or(s, collision::box_shape(0., 0.6875, 0., 0.125, 1., 1.));
-    let s = Shapes::or(s, collision::box_shape(0.125, 0.6875, 0., 1., 1., 0.125));
-    let s = Shapes::or(s, collision::box_shape(0.125, 0.6875, 0.875, 1., 1., 1.));
-    Shapes::or(s, collision::box_shape(0.875, 0.6875, 0.125, 1., 1., 0.875))
+    let s = shape::box_shape(0.375, 0., 0.375, 0.625, 0.6875, 0.625);
+    let s = Shapes::or(s, shape::box_shape(0.25, 0.25, 0.25, 0.375, 0.6875, 0.75));
+    let s = Shapes::or(s, shape::box_shape(0.375, 0.25, 0.25, 0.75, 0.6875, 0.375));
+    let s = Shapes::or(s, shape::box_shape(0.375, 0.25, 0.625, 0.75, 0.6875, 0.75));
+    let s = Shapes::or(s, shape::box_shape(0.625, 0.25, 0.375, 0.75, 0.6875, 0.625));
+    let s = Shapes::or(s, shape::box_shape(0., 0.625, 0., 0.25, 0.6875, 1.));
+    let s = Shapes::or(s, shape::box_shape(0.25, 0.625, 0., 1., 0.6875, 0.25));
+    let s = Shapes::or(s, shape::box_shape(0.25, 0.625, 0.75, 1., 0.6875, 1.));
+    let s = Shapes::or(s, shape::box_shape(0.75, 0.625, 0.25, 1., 0.6875, 0.75));
+    let s = Shapes::or(s, shape::box_shape(0., 0.6875, 0., 0.125, 1., 1.));
+    let s = Shapes::or(s, shape::box_shape(0.125, 0.6875, 0., 1., 1., 0.125));
+    let s = Shapes::or(s, shape::box_shape(0.125, 0.6875, 0.875, 1., 1., 1.));
+    Shapes::or(s, shape::box_shape(0.875, 0.6875, 0.125, 1., 1., 0.875))
 });
 static SHAPE589: LazyLock<VoxelShape> = LazyLock::new(|| {
-    let s = collision::box_shape(0.25, 0.25, 0.25, 0.75, 0.6875, 0.75);
-    let s = Shapes::or(s, collision::box_shape(0.375, 0.25, 0., 0.625, 0.5, 0.25));
-    let s = Shapes::or(s, collision::box_shape(0., 0.625, 0., 0.25, 0.6875, 1.));
-    let s = Shapes::or(s, collision::box_shape(0.25, 0.625, 0., 1., 0.6875, 0.25));
-    let s = Shapes::or(s, collision::box_shape(0.25, 0.625, 0.75, 1., 0.6875, 1.));
-    let s = Shapes::or(s, collision::box_shape(0.75, 0.625, 0.25, 1., 0.6875, 0.75));
-    let s = Shapes::or(s, collision::box_shape(0., 0.6875, 0., 0.125, 1., 1.));
-    let s = Shapes::or(s, collision::box_shape(0.125, 0.6875, 0., 1., 1., 0.125));
-    let s = Shapes::or(s, collision::box_shape(0.125, 0.6875, 0.875, 1., 1., 1.));
-    Shapes::or(s, collision::box_shape(0.875, 0.6875, 0.125, 1., 1., 0.875))
+    let s = shape::box_shape(0.25, 0.25, 0.25, 0.75, 0.6875, 0.75);
+    let s = Shapes::or(s, shape::box_shape(0.375, 0.25, 0., 0.625, 0.5, 0.25));
+    let s = Shapes::or(s, shape::box_shape(0., 0.625, 0., 0.25, 0.6875, 1.));
+    let s = Shapes::or(s, shape::box_shape(0.25, 0.625, 0., 1., 0.6875, 0.25));
+    let s = Shapes::or(s, shape::box_shape(0.25, 0.625, 0.75, 1., 0.6875, 1.));
+    let s = Shapes::or(s, shape::box_shape(0.75, 0.625, 0.25, 1., 0.6875, 0.75));
+    let s = Shapes::or(s, shape::box_shape(0., 0.6875, 0., 0.125, 1., 1.));
+    let s = Shapes::or(s, shape::box_shape(0.125, 0.6875, 0., 1., 1., 0.125));
+    let s = Shapes::or(s, shape::box_shape(0.125, 0.6875, 0.875, 1., 1., 1.));
+    Shapes::or(s, shape::box_shape(0.875, 0.6875, 0.125, 1., 1., 0.875))
 });
 static SHAPE590: LazyLock<VoxelShape> = LazyLock::new(|| {
-    let s = collision::box_shape(0.25, 0.25, 0.25, 0.75, 0.6875, 0.75);
-    let s = Shapes::or(s, collision::box_shape(0.375, 0.25, 0.75, 0.625, 0.5, 1.));
-    let s = Shapes::or(s, collision::box_shape(0., 0.625, 0., 0.25, 0.6875, 1.));
-    let s = Shapes::or(s, collision::box_shape(0.25, 0.625, 0., 1., 0.6875, 0.25));
-    let s = Shapes::or(s, collision::box_shape(0.25, 0.625, 0.75, 1., 0.6875, 1.));
-    let s = Shapes::or(s, collision::box_shape(0.75, 0.625, 0.25, 1., 0.6875, 0.75));
-    let s = Shapes::or(s, collision::box_shape(0., 0.6875, 0., 0.125, 1., 1.));
-    let s = Shapes::or(s, collision::box_shape(0.125, 0.6875, 0., 1., 1., 0.125));
-    let s = Shapes::or(s, collision::box_shape(0.125, 0.6875, 0.875, 1., 1., 1.));
-    Shapes::or(s, collision::box_shape(0.875, 0.6875, 0.125, 1., 1., 0.875))
+    let s = shape::box_shape(0.25, 0.25, 0.25, 0.75, 0.6875, 0.75);
+    let s = Shapes::or(s, shape::box_shape(0.375, 0.25, 0.75, 0.625, 0.5, 1.));
+    let s = Shapes::or(s, shape::box_shape(0., 0.625, 0., 0.25, 0.6875, 1.));
+    let s = Shapes::or(s, shape::box_shape(0.25, 0.625, 0., 1., 0.6875, 0.25));
+    let s = Shapes::or(s, shape::box_shape(0.25, 0.625, 0.75, 1., 0.6875, 1.));
+    let s = Shapes::or(s, shape::box_shape(0.75, 0.625, 0.25, 1., 0.6875, 0.75));
+    let s = Shapes::or(s, shape::box_shape(0., 0.6875, 0., 0.125, 1., 1.));
+    let s = Shapes::or(s, shape::box_shape(0.125, 0.6875, 0., 1., 1., 0.125));
+    let s = Shapes::or(s, shape::box_shape(0.125, 0.6875, 0.875, 1., 1., 1.));
+    Shapes::or(s, shape::box_shape(0.875, 0.6875, 0.125, 1., 1., 0.875))
 });
 static SHAPE591: LazyLock<VoxelShape> = LazyLock::new(|| {
-    let s = collision::box_shape(0., 0.25, 0.375, 0.75, 0.5, 0.625);
-    let s = Shapes::or(
-        s,
-        collision::box_shape(0.25, 0.25, 0.25, 0.75, 0.6875, 0.375),
-    );
-    let s = Shapes::or(
-        s,
-        collision::box_shape(0.25, 0.25, 0.625, 0.75, 0.6875, 0.75),
-    );
-    let s = Shapes::or(
-        s,
-        collision::box_shape(0.25, 0.5, 0.375, 0.75, 0.6875, 0.625),
-    );
-    let s = Shapes::or(s, collision::box_shape(0., 0.625, 0., 0.25, 0.6875, 1.));
-    let s = Shapes::or(s, collision::box_shape(0.25, 0.625, 0., 1., 0.6875, 0.25));
-    let s = Shapes::or(s, collision::box_shape(0.25, 0.625, 0.75, 1., 0.6875, 1.));
-    let s = Shapes::or(s, collision::box_shape(0.75, 0.625, 0.25, 1., 0.6875, 0.75));
-    let s = Shapes::or(s, collision::box_shape(0., 0.6875, 0., 0.125, 1., 1.));
-    let s = Shapes::or(s, collision::box_shape(0.125, 0.6875, 0., 1., 1., 0.125));
-    let s = Shapes::or(s, collision::box_shape(0.125, 0.6875, 0.875, 1., 1., 1.));
-    Shapes::or(s, collision::box_shape(0.875, 0.6875, 0.125, 1., 1., 0.875))
+    let s = shape::box_shape(0., 0.25, 0.375, 0.75, 0.5, 0.625);
+    let s = Shapes::or(s, shape::box_shape(0.25, 0.25, 0.25, 0.75, 0.6875, 0.375));
+    let s = Shapes::or(s, shape::box_shape(0.25, 0.25, 0.625, 0.75, 0.6875, 0.75));
+    let s = Shapes::or(s, shape::box_shape(0.25, 0.5, 0.375, 0.75, 0.6875, 0.625));
+    let s = Shapes::or(s, shape::box_shape(0., 0.625, 0., 0.25, 0.6875, 1.));
+    let s = Shapes::or(s, shape::box_shape(0.25, 0.625, 0., 1., 0.6875, 0.25));
+    let s = Shapes::or(s, shape::box_shape(0.25, 0.625, 0.75, 1., 0.6875, 1.));
+    let s = Shapes::or(s, shape::box_shape(0.75, 0.625, 0.25, 1., 0.6875, 0.75));
+    let s = Shapes::or(s, shape::box_shape(0., 0.6875, 0., 0.125, 1., 1.));
+    let s = Shapes::or(s, shape::box_shape(0.125, 0.6875, 0., 1., 1., 0.125));
+    let s = Shapes::or(s, shape::box_shape(0.125, 0.6875, 0.875, 1., 1., 1.));
+    Shapes::or(s, shape::box_shape(0.875, 0.6875, 0.125, 1., 1., 0.875))
 });
 static SHAPE592: LazyLock<VoxelShape> = LazyLock::new(|| {
-    let s = collision::box_shape(0.25, 0.25, 0.25, 0.75, 0.6875, 0.75);
-    let s = Shapes::or(s, collision::box_shape(0.75, 0.25, 0.375, 1., 0.5, 0.625));
-    let s = Shapes::or(s, collision::box_shape(0., 0.625, 0., 0.25, 0.6875, 1.));
-    let s = Shapes::or(s, collision::box_shape(0.25, 0.625, 0., 1., 0.6875, 0.25));
-    let s = Shapes::or(s, collision::box_shape(0.25, 0.625, 0.75, 1., 0.6875, 1.));
-    let s = Shapes::or(s, collision::box_shape(0.75, 0.625, 0.25, 1., 0.6875, 0.75));
-    let s = Shapes::or(s, collision::box_shape(0., 0.6875, 0., 0.125, 1., 1.));
-    let s = Shapes::or(s, collision::box_shape(0.125, 0.6875, 0., 1., 1., 0.125));
-    let s = Shapes::or(s, collision::box_shape(0.125, 0.6875, 0.875, 1., 1., 1.));
-    Shapes::or(s, collision::box_shape(0.875, 0.6875, 0.125, 1., 1., 0.875))
+    let s = shape::box_shape(0.25, 0.25, 0.25, 0.75, 0.6875, 0.75);
+    let s = Shapes::or(s, shape::box_shape(0.75, 0.25, 0.375, 1., 0.5, 0.625));
+    let s = Shapes::or(s, shape::box_shape(0., 0.625, 0., 0.25, 0.6875, 1.));
+    let s = Shapes::or(s, shape::box_shape(0.25, 0.625, 0., 1., 0.6875, 0.25));
+    let s = Shapes::or(s, shape::box_shape(0.25, 0.625, 0.75, 1., 0.6875, 1.));
+    let s = Shapes::or(s, shape::box_shape(0.75, 0.625, 0.25, 1., 0.6875, 0.75));
+    let s = Shapes::or(s, shape::box_shape(0., 0.6875, 0., 0.125, 1., 1.));
+    let s = Shapes::or(s, shape::box_shape(0.125, 0.6875, 0., 1., 1., 0.125));
+    let s = Shapes::or(s, shape::box_shape(0.125, 0.6875, 0.875, 1., 1., 1.));
+    Shapes::or(s, shape::box_shape(0.875, 0.6875, 0.125, 1., 1., 0.875))
 });
 static SHAPE593: LazyLock<VoxelShape> =
-    LazyLock::new(|| collision::box_shape(0.25, 0., 0.25, 1.25, 1., 1.25));
+    LazyLock::new(|| shape::box_shape(0.25, 0., 0.25, 1.25, 1., 1.25));
 static SHAPE594: LazyLock<VoxelShape> =
-    LazyLock::new(|| collision::box_shape(0., 0., 0.875, 1., 0.78125, 1.));
+    LazyLock::new(|| shape::box_shape(0., 0., 0.875, 1., 0.78125, 1.));
 static SHAPE595: LazyLock<VoxelShape> =
-    LazyLock::new(|| collision::box_shape(0., 0., 0., 1., 0.78125, 0.125));
+    LazyLock::new(|| shape::box_shape(0., 0., 0., 1., 0.78125, 0.125));
 static SHAPE596: LazyLock<VoxelShape> =
-    LazyLock::new(|| collision::box_shape(0.875, 0., 0., 1., 0.78125, 1.));
+    LazyLock::new(|| shape::box_shape(0.875, 0., 0., 1., 0.78125, 1.));
 static SHAPE597: LazyLock<VoxelShape> =
-    LazyLock::new(|| collision::box_shape(0., 0., 0., 0.125, 0.78125, 1.));
+    LazyLock::new(|| shape::box_shape(0., 0., 0., 0.125, 0.78125, 1.));
 static SHAPE598: LazyLock<VoxelShape> =
-    LazyLock::new(|| collision::box_shape(0.375, 0.375, 0., 0.625, 0.625, 1.));
+    LazyLock::new(|| shape::box_shape(0.375, 0.375, 0., 0.625, 0.625, 1.));
 static SHAPE599: LazyLock<VoxelShape> =
-    LazyLock::new(|| collision::box_shape(0., 0.375, 0.375, 1., 0.625, 0.625));
+    LazyLock::new(|| shape::box_shape(0., 0.375, 0.375, 1., 0.625, 0.625));
 static SHAPE600: LazyLock<VoxelShape> = LazyLock::new(|| {
-    let s = collision::box_shape(0.1875, 0., 0.1875, 0.8125, 1., 0.8125);
+    let s = shape::box_shape(0.1875, 0., 0.1875, 0.8125, 1., 0.8125);
     let s = Shapes::or(
         s,
-        collision::box_shape(0., 0.1875, 0.1875, 0.1875, 0.8125, 0.8125),
+        shape::box_shape(0., 0.1875, 0.1875, 0.1875, 0.8125, 0.8125),
     );
     let s = Shapes::or(
         s,
-        collision::box_shape(0.1875, 0.1875, 0., 0.8125, 0.8125, 0.1875),
+        shape::box_shape(0.1875, 0.1875, 0., 0.8125, 0.8125, 0.1875),
     );
     let s = Shapes::or(
         s,
-        collision::box_shape(0.1875, 0.1875, 0.8125, 0.8125, 0.8125, 1.),
+        shape::box_shape(0.1875, 0.1875, 0.8125, 0.8125, 0.8125, 1.),
     );
     Shapes::or(
         s,
-        collision::box_shape(0.8125, 0.1875, 0.1875, 1., 0.8125, 0.8125),
+        shape::box_shape(0.8125, 0.1875, 0.1875, 1., 0.8125, 0.8125),
     )
 });
 static SHAPE601: LazyLock<VoxelShape> = LazyLock::new(|| {
-    let s = collision::box_shape(0.1875, 0., 0.1875, 0.8125, 1., 0.8125);
+    let s = shape::box_shape(0.1875, 0., 0.1875, 0.8125, 1., 0.8125);
     let s = Shapes::or(
         s,
-        collision::box_shape(0.1875, 0.1875, 0., 0.8125, 0.8125, 0.1875),
+        shape::box_shape(0.1875, 0.1875, 0., 0.8125, 0.8125, 0.1875),
     );
     let s = Shapes::or(
         s,
-        collision::box_shape(0.1875, 0.1875, 0.8125, 0.8125, 0.8125, 1.),
+        shape::box_shape(0.1875, 0.1875, 0.8125, 0.8125, 0.8125, 1.),
     );
     Shapes::or(
         s,
-        collision::box_shape(0.8125, 0.1875, 0.1875, 1., 0.8125, 0.8125),
+        shape::box_shape(0.8125, 0.1875, 0.1875, 1., 0.8125, 0.8125),
     )
 });
 static SHAPE602: LazyLock<VoxelShape> = LazyLock::new(|| {
-    let s = collision::box_shape(0.1875, 0., 0.1875, 0.8125, 0.8125, 0.8125);
+    let s = shape::box_shape(0.1875, 0., 0.1875, 0.8125, 0.8125, 0.8125);
     let s = Shapes::or(
         s,
-        collision::box_shape(0., 0.1875, 0.1875, 0.1875, 0.8125, 0.8125),
+        shape::box_shape(0., 0.1875, 0.1875, 0.1875, 0.8125, 0.8125),
     );
     let s = Shapes::or(
         s,
-        collision::box_shape(0.1875, 0.1875, 0., 0.8125, 0.8125, 0.1875),
+        shape::box_shape(0.1875, 0.1875, 0., 0.8125, 0.8125, 0.1875),
     );
     let s = Shapes::or(
         s,
-        collision::box_shape(0.1875, 0.1875, 0.8125, 0.8125, 0.8125, 1.),
+        shape::box_shape(0.1875, 0.1875, 0.8125, 0.8125, 0.8125, 1.),
     );
     Shapes::or(
         s,
-        collision::box_shape(0.8125, 0.1875, 0.1875, 1., 0.8125, 0.8125),
+        shape::box_shape(0.8125, 0.1875, 0.1875, 1., 0.8125, 0.8125),
     )
 });
 static SHAPE603: LazyLock<VoxelShape> = LazyLock::new(|| {
-    let s = collision::box_shape(0.1875, 0., 0.1875, 0.8125, 0.8125, 0.8125);
+    let s = shape::box_shape(0.1875, 0., 0.1875, 0.8125, 0.8125, 0.8125);
     let s = Shapes::or(
         s,
-        collision::box_shape(0.1875, 0.1875, 0., 0.8125, 0.8125, 0.1875),
+        shape::box_shape(0.1875, 0.1875, 0., 0.8125, 0.8125, 0.1875),
     );
     let s = Shapes::or(
         s,
-        collision::box_shape(0.1875, 0.1875, 0.8125, 0.8125, 0.8125, 1.),
+        shape::box_shape(0.1875, 0.1875, 0.8125, 0.8125, 0.8125, 1.),
     );
     Shapes::or(
         s,
-        collision::box_shape(0.8125, 0.1875, 0.1875, 1., 0.8125, 0.8125),
+        shape::box_shape(0.8125, 0.1875, 0.1875, 1., 0.8125, 0.8125),
     )
 });
 static SHAPE604: LazyLock<VoxelShape> = LazyLock::new(|| {
-    let s = collision::box_shape(0.1875, 0., 0.1875, 0.8125, 1., 0.8125);
+    let s = shape::box_shape(0.1875, 0., 0.1875, 0.8125, 1., 0.8125);
     let s = Shapes::or(
         s,
-        collision::box_shape(0., 0.1875, 0.1875, 0.1875, 0.8125, 0.8125),
+        shape::box_shape(0., 0.1875, 0.1875, 0.1875, 0.8125, 0.8125),
     );
     let s = Shapes::or(
         s,
-        collision::box_shape(0.1875, 0.1875, 0., 0.8125, 0.8125, 0.1875),
+        shape::box_shape(0.1875, 0.1875, 0., 0.8125, 0.8125, 0.1875),
     );
     Shapes::or(
         s,
-        collision::box_shape(0.8125, 0.1875, 0.1875, 1., 0.8125, 0.8125),
+        shape::box_shape(0.8125, 0.1875, 0.1875, 1., 0.8125, 0.8125),
     )
 });
 static SHAPE605: LazyLock<VoxelShape> = LazyLock::new(|| {
-    let s = collision::box_shape(0.1875, 0., 0.1875, 0.8125, 1., 0.8125);
+    let s = shape::box_shape(0.1875, 0., 0.1875, 0.8125, 1., 0.8125);
     let s = Shapes::or(
         s,
-        collision::box_shape(0.1875, 0.1875, 0., 0.8125, 0.8125, 0.1875),
+        shape::box_shape(0.1875, 0.1875, 0., 0.8125, 0.8125, 0.1875),
     );
     Shapes::or(
         s,
-        collision::box_shape(0.8125, 0.1875, 0.1875, 1., 0.8125, 0.8125),
+        shape::box_shape(0.8125, 0.1875, 0.1875, 1., 0.8125, 0.8125),
     )
 });
 static SHAPE606: LazyLock<VoxelShape> = LazyLock::new(|| {
-    let s = collision::box_shape(0.1875, 0., 0.1875, 0.8125, 0.8125, 0.8125);
+    let s = shape::box_shape(0.1875, 0., 0.1875, 0.8125, 0.8125, 0.8125);
     let s = Shapes::or(
         s,
-        collision::box_shape(0., 0.1875, 0.1875, 0.1875, 0.8125, 0.8125),
+        shape::box_shape(0., 0.1875, 0.1875, 0.1875, 0.8125, 0.8125),
     );
     let s = Shapes::or(
         s,
-        collision::box_shape(0.1875, 0.1875, 0., 0.8125, 0.8125, 0.1875),
+        shape::box_shape(0.1875, 0.1875, 0., 0.8125, 0.8125, 0.1875),
     );
     Shapes::or(
         s,
-        collision::box_shape(0.8125, 0.1875, 0.1875, 1., 0.8125, 0.8125),
+        shape::box_shape(0.8125, 0.1875, 0.1875, 1., 0.8125, 0.8125),
     )
 });
 static SHAPE607: LazyLock<VoxelShape> = LazyLock::new(|| {
-    let s = collision::box_shape(0.1875, 0., 0.1875, 0.8125, 0.8125, 0.8125);
+    let s = shape::box_shape(0.1875, 0., 0.1875, 0.8125, 0.8125, 0.8125);
     let s = Shapes::or(
         s,
-        collision::box_shape(0.1875, 0.1875, 0., 0.8125, 0.8125, 0.1875),
+        shape::box_shape(0.1875, 0.1875, 0., 0.8125, 0.8125, 0.1875),
     );
     Shapes::or(
         s,
-        collision::box_shape(0.8125, 0.1875, 0.1875, 1., 0.8125, 0.8125),
+        shape::box_shape(0.8125, 0.1875, 0.1875, 1., 0.8125, 0.8125),
     )
 });
 static SHAPE608: LazyLock<VoxelShape> = LazyLock::new(|| {
-    let s = collision::box_shape(0.1875, 0., 0.1875, 0.8125, 1., 0.8125);
+    let s = shape::box_shape(0.1875, 0., 0.1875, 0.8125, 1., 0.8125);
     let s = Shapes::or(
         s,
-        collision::box_shape(0., 0.1875, 0.1875, 0.1875, 0.8125, 0.8125),
+        shape::box_shape(0., 0.1875, 0.1875, 0.1875, 0.8125, 0.8125),
     );
     let s = Shapes::or(
         s,
-        collision::box_shape(0.1875, 0.1875, 0.8125, 0.8125, 0.8125, 1.),
+        shape::box_shape(0.1875, 0.1875, 0.8125, 0.8125, 0.8125, 1.),
     );
     Shapes::or(
         s,
-        collision::box_shape(0.8125, 0.1875, 0.1875, 1., 0.8125, 0.8125),
+        shape::box_shape(0.8125, 0.1875, 0.1875, 1., 0.8125, 0.8125),
     )
 });
 static SHAPE609: LazyLock<VoxelShape> = LazyLock::new(|| {
-    let s = collision::box_shape(0.1875, 0., 0.1875, 0.8125, 1., 0.8125);
+    let s = shape::box_shape(0.1875, 0., 0.1875, 0.8125, 1., 0.8125);
     let s = Shapes::or(
         s,
-        collision::box_shape(0.1875, 0.1875, 0.8125, 0.8125, 0.8125, 1.),
+        shape::box_shape(0.1875, 0.1875, 0.8125, 0.8125, 0.8125, 1.),
     );
     Shapes::or(
         s,
-        collision::box_shape(0.8125, 0.1875, 0.1875, 1., 0.8125, 0.8125),
+        shape::box_shape(0.8125, 0.1875, 0.1875, 1., 0.8125, 0.8125),
     )
 });
 static SHAPE610: LazyLock<VoxelShape> = LazyLock::new(|| {
-    let s = collision::box_shape(0.1875, 0., 0.1875, 0.8125, 0.8125, 0.8125);
+    let s = shape::box_shape(0.1875, 0., 0.1875, 0.8125, 0.8125, 0.8125);
     let s = Shapes::or(
         s,
-        collision::box_shape(0., 0.1875, 0.1875, 0.1875, 0.8125, 0.8125),
+        shape::box_shape(0., 0.1875, 0.1875, 0.1875, 0.8125, 0.8125),
     );
     let s = Shapes::or(
         s,
-        collision::box_shape(0.1875, 0.1875, 0.8125, 0.8125, 0.8125, 1.),
+        shape::box_shape(0.1875, 0.1875, 0.8125, 0.8125, 0.8125, 1.),
     );
     Shapes::or(
         s,
-        collision::box_shape(0.8125, 0.1875, 0.1875, 1., 0.8125, 0.8125),
+        shape::box_shape(0.8125, 0.1875, 0.1875, 1., 0.8125, 0.8125),
     )
 });
 static SHAPE611: LazyLock<VoxelShape> = LazyLock::new(|| {
-    let s = collision::box_shape(0.1875, 0., 0.1875, 0.8125, 0.8125, 0.8125);
+    let s = shape::box_shape(0.1875, 0., 0.1875, 0.8125, 0.8125, 0.8125);
     let s = Shapes::or(
         s,
-        collision::box_shape(0.1875, 0.1875, 0.8125, 0.8125, 0.8125, 1.),
+        shape::box_shape(0.1875, 0.1875, 0.8125, 0.8125, 0.8125, 1.),
     );
     Shapes::or(
         s,
-        collision::box_shape(0.8125, 0.1875, 0.1875, 1., 0.8125, 0.8125),
+        shape::box_shape(0.8125, 0.1875, 0.1875, 1., 0.8125, 0.8125),
     )
 });
 static SHAPE612: LazyLock<VoxelShape> = LazyLock::new(|| {
-    let s = collision::box_shape(0.1875, 0., 0.1875, 0.8125, 1., 0.8125);
+    let s = shape::box_shape(0.1875, 0., 0.1875, 0.8125, 1., 0.8125);
     let s = Shapes::or(
         s,
-        collision::box_shape(0., 0.1875, 0.1875, 0.1875, 0.8125, 0.8125),
+        shape::box_shape(0., 0.1875, 0.1875, 0.1875, 0.8125, 0.8125),
     );
     Shapes::or(
         s,
-        collision::box_shape(0.8125, 0.1875, 0.1875, 1., 0.8125, 0.8125),
+        shape::box_shape(0.8125, 0.1875, 0.1875, 1., 0.8125, 0.8125),
     )
 });
 static SHAPE613: LazyLock<VoxelShape> = LazyLock::new(|| {
-    let s = collision::box_shape(0.1875, 0., 0.1875, 0.8125, 1., 0.8125);
+    let s = shape::box_shape(0.1875, 0., 0.1875, 0.8125, 1., 0.8125);
     Shapes::or(
         s,
-        collision::box_shape(0.8125, 0.1875, 0.1875, 1., 0.8125, 0.8125),
+        shape::box_shape(0.8125, 0.1875, 0.1875, 1., 0.8125, 0.8125),
     )
 });
 static SHAPE614: LazyLock<VoxelShape> = LazyLock::new(|| {
-    let s = collision::box_shape(0.1875, 0., 0.1875, 0.8125, 0.8125, 0.8125);
+    let s = shape::box_shape(0.1875, 0., 0.1875, 0.8125, 0.8125, 0.8125);
     let s = Shapes::or(
         s,
-        collision::box_shape(0., 0.1875, 0.1875, 0.1875, 0.8125, 0.8125),
+        shape::box_shape(0., 0.1875, 0.1875, 0.1875, 0.8125, 0.8125),
     );
     Shapes::or(
         s,
-        collision::box_shape(0.8125, 0.1875, 0.1875, 1., 0.8125, 0.8125),
+        shape::box_shape(0.8125, 0.1875, 0.1875, 1., 0.8125, 0.8125),
     )
 });
 static SHAPE615: LazyLock<VoxelShape> = LazyLock::new(|| {
-    let s = collision::box_shape(0.1875, 0., 0.1875, 0.8125, 0.8125, 0.8125);
+    let s = shape::box_shape(0.1875, 0., 0.1875, 0.8125, 0.8125, 0.8125);
     Shapes::or(
         s,
-        collision::box_shape(0.8125, 0.1875, 0.1875, 1., 0.8125, 0.8125),
+        shape::box_shape(0.8125, 0.1875, 0.1875, 1., 0.8125, 0.8125),
     )
 });
 static SHAPE616: LazyLock<VoxelShape> = LazyLock::new(|| {
-    let s = collision::box_shape(0.1875, 0., 0.1875, 0.8125, 1., 0.8125);
+    let s = shape::box_shape(0.1875, 0., 0.1875, 0.8125, 1., 0.8125);
     let s = Shapes::or(
         s,
-        collision::box_shape(0., 0.1875, 0.1875, 0.1875, 0.8125, 0.8125),
+        shape::box_shape(0., 0.1875, 0.1875, 0.1875, 0.8125, 0.8125),
     );
     let s = Shapes::or(
         s,
-        collision::box_shape(0.1875, 0.1875, 0., 0.8125, 0.8125, 0.1875),
+        shape::box_shape(0.1875, 0.1875, 0., 0.8125, 0.8125, 0.1875),
     );
     Shapes::or(
         s,
-        collision::box_shape(0.1875, 0.1875, 0.8125, 0.8125, 0.8125, 1.),
+        shape::box_shape(0.1875, 0.1875, 0.8125, 0.8125, 0.8125, 1.),
     )
 });
 static SHAPE617: LazyLock<VoxelShape> = LazyLock::new(|| {
-    let s = collision::box_shape(0.1875, 0., 0.1875, 0.8125, 1., 0.8125);
+    let s = shape::box_shape(0.1875, 0., 0.1875, 0.8125, 1., 0.8125);
     let s = Shapes::or(
         s,
-        collision::box_shape(0.1875, 0.1875, 0., 0.8125, 0.8125, 0.1875),
+        shape::box_shape(0.1875, 0.1875, 0., 0.8125, 0.8125, 0.1875),
     );
     Shapes::or(
         s,
-        collision::box_shape(0.1875, 0.1875, 0.8125, 0.8125, 0.8125, 1.),
+        shape::box_shape(0.1875, 0.1875, 0.8125, 0.8125, 0.8125, 1.),
     )
 });
 static SHAPE618: LazyLock<VoxelShape> = LazyLock::new(|| {
-    let s = collision::box_shape(0.1875, 0., 0.1875, 0.8125, 0.8125, 0.8125);
+    let s = shape::box_shape(0.1875, 0., 0.1875, 0.8125, 0.8125, 0.8125);
     let s = Shapes::or(
         s,
-        collision::box_shape(0., 0.1875, 0.1875, 0.1875, 0.8125, 0.8125),
+        shape::box_shape(0., 0.1875, 0.1875, 0.1875, 0.8125, 0.8125),
     );
     let s = Shapes::or(
         s,
-        collision::box_shape(0.1875, 0.1875, 0., 0.8125, 0.8125, 0.1875),
+        shape::box_shape(0.1875, 0.1875, 0., 0.8125, 0.8125, 0.1875),
     );
     Shapes::or(
         s,
-        collision::box_shape(0.1875, 0.1875, 0.8125, 0.8125, 0.8125, 1.),
+        shape::box_shape(0.1875, 0.1875, 0.8125, 0.8125, 0.8125, 1.),
     )
 });
 static SHAPE619: LazyLock<VoxelShape> = LazyLock::new(|| {
-    let s = collision::box_shape(0.1875, 0., 0.1875, 0.8125, 0.8125, 0.8125);
+    let s = shape::box_shape(0.1875, 0., 0.1875, 0.8125, 0.8125, 0.8125);
     let s = Shapes::or(
         s,
-        collision::box_shape(0.1875, 0.1875, 0., 0.8125, 0.8125, 0.1875),
+        shape::box_shape(0.1875, 0.1875, 0., 0.8125, 0.8125, 0.1875),
     );
     Shapes::or(
         s,
-        collision::box_shape(0.1875, 0.1875, 0.8125, 0.8125, 0.8125, 1.),
+        shape::box_shape(0.1875, 0.1875, 0.8125, 0.8125, 0.8125, 1.),
     )
 });
 static SHAPE620: LazyLock<VoxelShape> = LazyLock::new(|| {
-    let s = collision::box_shape(0.1875, 0., 0.1875, 0.8125, 1., 0.8125);
+    let s = shape::box_shape(0.1875, 0., 0.1875, 0.8125, 1., 0.8125);
     let s = Shapes::or(
         s,
-        collision::box_shape(0., 0.1875, 0.1875, 0.1875, 0.8125, 0.8125),
+        shape::box_shape(0., 0.1875, 0.1875, 0.1875, 0.8125, 0.8125),
     );
     Shapes::or(
         s,
-        collision::box_shape(0.1875, 0.1875, 0., 0.8125, 0.8125, 0.1875),
+        shape::box_shape(0.1875, 0.1875, 0., 0.8125, 0.8125, 0.1875),
     )
 });
 static SHAPE621: LazyLock<VoxelShape> = LazyLock::new(|| {
-    let s = collision::box_shape(0.1875, 0., 0.1875, 0.8125, 1., 0.8125);
+    let s = shape::box_shape(0.1875, 0., 0.1875, 0.8125, 1., 0.8125);
     Shapes::or(
         s,
-        collision::box_shape(0.1875, 0.1875, 0., 0.8125, 0.8125, 0.1875),
+        shape::box_shape(0.1875, 0.1875, 0., 0.8125, 0.8125, 0.1875),
     )
 });
 static SHAPE622: LazyLock<VoxelShape> = LazyLock::new(|| {
-    let s = collision::box_shape(0.1875, 0., 0.1875, 0.8125, 0.8125, 0.8125);
+    let s = shape::box_shape(0.1875, 0., 0.1875, 0.8125, 0.8125, 0.8125);
     let s = Shapes::or(
         s,
-        collision::box_shape(0., 0.1875, 0.1875, 0.1875, 0.8125, 0.8125),
+        shape::box_shape(0., 0.1875, 0.1875, 0.1875, 0.8125, 0.8125),
     );
     Shapes::or(
         s,
-        collision::box_shape(0.1875, 0.1875, 0., 0.8125, 0.8125, 0.1875),
+        shape::box_shape(0.1875, 0.1875, 0., 0.8125, 0.8125, 0.1875),
     )
 });
 static SHAPE623: LazyLock<VoxelShape> = LazyLock::new(|| {
-    let s = collision::box_shape(0.1875, 0., 0.1875, 0.8125, 0.8125, 0.8125);
+    let s = shape::box_shape(0.1875, 0., 0.1875, 0.8125, 0.8125, 0.8125);
     Shapes::or(
         s,
-        collision::box_shape(0.1875, 0.1875, 0., 0.8125, 0.8125, 0.1875),
+        shape::box_shape(0.1875, 0.1875, 0., 0.8125, 0.8125, 0.1875),
     )
 });
 static SHAPE624: LazyLock<VoxelShape> = LazyLock::new(|| {
-    let s = collision::box_shape(0.1875, 0., 0.1875, 0.8125, 1., 0.8125);
+    let s = shape::box_shape(0.1875, 0., 0.1875, 0.8125, 1., 0.8125);
     let s = Shapes::or(
         s,
-        collision::box_shape(0., 0.1875, 0.1875, 0.1875, 0.8125, 0.8125),
+        shape::box_shape(0., 0.1875, 0.1875, 0.1875, 0.8125, 0.8125),
     );
     Shapes::or(
         s,
-        collision::box_shape(0.1875, 0.1875, 0.8125, 0.8125, 0.8125, 1.),
+        shape::box_shape(0.1875, 0.1875, 0.8125, 0.8125, 0.8125, 1.),
     )
 });
 static SHAPE625: LazyLock<VoxelShape> = LazyLock::new(|| {
-    let s = collision::box_shape(0.1875, 0., 0.1875, 0.8125, 1., 0.8125);
+    let s = shape::box_shape(0.1875, 0., 0.1875, 0.8125, 1., 0.8125);
     Shapes::or(
         s,
-        collision::box_shape(0.1875, 0.1875, 0.8125, 0.8125, 0.8125, 1.),
+        shape::box_shape(0.1875, 0.1875, 0.8125, 0.8125, 0.8125, 1.),
     )
 });
 static SHAPE626: LazyLock<VoxelShape> = LazyLock::new(|| {
-    let s = collision::box_shape(0.1875, 0., 0.1875, 0.8125, 0.8125, 0.8125);
+    let s = shape::box_shape(0.1875, 0., 0.1875, 0.8125, 0.8125, 0.8125);
     let s = Shapes::or(
         s,
-        collision::box_shape(0., 0.1875, 0.1875, 0.1875, 0.8125, 0.8125),
+        shape::box_shape(0., 0.1875, 0.1875, 0.1875, 0.8125, 0.8125),
     );
     Shapes::or(
         s,
-        collision::box_shape(0.1875, 0.1875, 0.8125, 0.8125, 0.8125, 1.),
+        shape::box_shape(0.1875, 0.1875, 0.8125, 0.8125, 0.8125, 1.),
     )
 });
 static SHAPE627: LazyLock<VoxelShape> = LazyLock::new(|| {
-    let s = collision::box_shape(0.1875, 0., 0.1875, 0.8125, 0.8125, 0.8125);
+    let s = shape::box_shape(0.1875, 0., 0.1875, 0.8125, 0.8125, 0.8125);
     Shapes::or(
         s,
-        collision::box_shape(0.1875, 0.1875, 0.8125, 0.8125, 0.8125, 1.),
+        shape::box_shape(0.1875, 0.1875, 0.8125, 0.8125, 0.8125, 1.),
     )
 });
 static SHAPE628: LazyLock<VoxelShape> = LazyLock::new(|| {
-    let s = collision::box_shape(0.1875, 0., 0.1875, 0.8125, 1., 0.8125);
+    let s = shape::box_shape(0.1875, 0., 0.1875, 0.8125, 1., 0.8125);
     Shapes::or(
         s,
-        collision::box_shape(0., 0.1875, 0.1875, 0.1875, 0.8125, 0.8125),
+        shape::box_shape(0., 0.1875, 0.1875, 0.1875, 0.8125, 0.8125),
     )
 });
 static SHAPE629: LazyLock<VoxelShape> = LazyLock::new(|| {
-    let s = collision::box_shape(0.1875, 0., 0.1875, 0.8125, 0.8125, 0.8125);
+    let s = shape::box_shape(0.1875, 0., 0.1875, 0.8125, 0.8125, 0.8125);
     Shapes::or(
         s,
-        collision::box_shape(0., 0.1875, 0.1875, 0.1875, 0.8125, 0.8125),
+        shape::box_shape(0., 0.1875, 0.1875, 0.1875, 0.8125, 0.8125),
     )
 });
 static SHAPE630: LazyLock<VoxelShape> =
-    LazyLock::new(|| collision::box_shape(0.1875, 0., 0.1875, 0.8125, 0.8125, 0.8125));
+    LazyLock::new(|| shape::box_shape(0.1875, 0., 0.1875, 0.8125, 0.8125, 0.8125));
 static SHAPE631: LazyLock<VoxelShape> = LazyLock::new(|| {
-    let s = collision::box_shape(0., 0.1875, 0.1875, 1., 0.8125, 0.8125);
+    let s = shape::box_shape(0., 0.1875, 0.1875, 1., 0.8125, 0.8125);
     let s = Shapes::or(
         s,
-        collision::box_shape(0.1875, 0.1875, 0., 0.8125, 0.8125, 0.1875),
+        shape::box_shape(0.1875, 0.1875, 0., 0.8125, 0.8125, 0.1875),
     );
     let s = Shapes::or(
         s,
-        collision::box_shape(0.1875, 0.1875, 0.8125, 0.8125, 0.8125, 1.),
+        shape::box_shape(0.1875, 0.1875, 0.8125, 0.8125, 0.8125, 1.),
     );
     Shapes::or(
         s,
-        collision::box_shape(0.1875, 0.8125, 0.1875, 0.8125, 1., 0.8125),
+        shape::box_shape(0.1875, 0.8125, 0.1875, 0.8125, 1., 0.8125),
     )
 });
 static SHAPE632: LazyLock<VoxelShape> = LazyLock::new(|| {
-    let s = collision::box_shape(0.1875, 0.1875, 0., 0.8125, 0.8125, 1.);
+    let s = shape::box_shape(0.1875, 0.1875, 0., 0.8125, 0.8125, 1.);
     let s = Shapes::or(
         s,
-        collision::box_shape(0.8125, 0.1875, 0.1875, 1., 0.8125, 0.8125),
+        shape::box_shape(0.8125, 0.1875, 0.1875, 1., 0.8125, 0.8125),
     );
     Shapes::or(
         s,
-        collision::box_shape(0.1875, 0.8125, 0.1875, 0.8125, 1., 0.8125),
+        shape::box_shape(0.1875, 0.8125, 0.1875, 0.8125, 1., 0.8125),
     )
 });
 static SHAPE633: LazyLock<VoxelShape> = LazyLock::new(|| {
-    let s = collision::box_shape(0., 0.1875, 0.1875, 1., 0.8125, 0.8125);
+    let s = shape::box_shape(0., 0.1875, 0.1875, 1., 0.8125, 0.8125);
     let s = Shapes::or(
         s,
-        collision::box_shape(0.1875, 0.1875, 0., 0.8125, 0.8125, 0.1875),
+        shape::box_shape(0.1875, 0.1875, 0., 0.8125, 0.8125, 0.1875),
     );
     Shapes::or(
         s,
-        collision::box_shape(0.1875, 0.1875, 0.8125, 0.8125, 0.8125, 1.),
+        shape::box_shape(0.1875, 0.1875, 0.8125, 0.8125, 0.8125, 1.),
     )
 });
 static SHAPE634: LazyLock<VoxelShape> = LazyLock::new(|| {
-    let s = collision::box_shape(0.1875, 0.1875, 0., 0.8125, 0.8125, 1.);
+    let s = shape::box_shape(0.1875, 0.1875, 0., 0.8125, 0.8125, 1.);
     Shapes::or(
         s,
-        collision::box_shape(0.8125, 0.1875, 0.1875, 1., 0.8125, 0.8125),
+        shape::box_shape(0.8125, 0.1875, 0.1875, 1., 0.8125, 0.8125),
     )
 });
 static SHAPE635: LazyLock<VoxelShape> = LazyLock::new(|| {
-    let s = collision::box_shape(0., 0.1875, 0.1875, 1., 0.8125, 0.8125);
+    let s = shape::box_shape(0., 0.1875, 0.1875, 1., 0.8125, 0.8125);
     let s = Shapes::or(
         s,
-        collision::box_shape(0.1875, 0.1875, 0., 0.8125, 0.8125, 0.1875),
+        shape::box_shape(0.1875, 0.1875, 0., 0.8125, 0.8125, 0.1875),
     );
     Shapes::or(
         s,
-        collision::box_shape(0.1875, 0.8125, 0.1875, 0.8125, 1., 0.8125),
+        shape::box_shape(0.1875, 0.8125, 0.1875, 0.8125, 1., 0.8125),
     )
 });
 static SHAPE636: LazyLock<VoxelShape> = LazyLock::new(|| {
-    let s = collision::box_shape(0.1875, 0.1875, 0., 0.8125, 0.8125, 0.8125);
+    let s = shape::box_shape(0.1875, 0.1875, 0., 0.8125, 0.8125, 0.8125);
     let s = Shapes::or(
         s,
-        collision::box_shape(0.8125, 0.1875, 0.1875, 1., 0.8125, 0.8125),
+        shape::box_shape(0.8125, 0.1875, 0.1875, 1., 0.8125, 0.8125),
     );
     Shapes::or(
         s,
-        collision::box_shape(0.1875, 0.8125, 0.1875, 0.8125, 1., 0.8125),
+        shape::box_shape(0.1875, 0.8125, 0.1875, 0.8125, 1., 0.8125),
     )
 });
 static SHAPE637: LazyLock<VoxelShape> = LazyLock::new(|| {
-    let s = collision::box_shape(0., 0.1875, 0.1875, 1., 0.8125, 0.8125);
+    let s = shape::box_shape(0., 0.1875, 0.1875, 1., 0.8125, 0.8125);
     Shapes::or(
         s,
-        collision::box_shape(0.1875, 0.1875, 0., 0.8125, 0.8125, 0.1875),
+        shape::box_shape(0.1875, 0.1875, 0., 0.8125, 0.8125, 0.1875),
     )
 });
 static SHAPE638: LazyLock<VoxelShape> = LazyLock::new(|| {
-    let s = collision::box_shape(0.1875, 0.1875, 0., 0.8125, 0.8125, 0.8125);
+    let s = shape::box_shape(0.1875, 0.1875, 0., 0.8125, 0.8125, 0.8125);
     Shapes::or(
         s,
-        collision::box_shape(0.8125, 0.1875, 0.1875, 1., 0.8125, 0.8125),
+        shape::box_shape(0.8125, 0.1875, 0.1875, 1., 0.8125, 0.8125),
     )
 });
 static SHAPE639: LazyLock<VoxelShape> = LazyLock::new(|| {
-    let s = collision::box_shape(0., 0.1875, 0.1875, 1., 0.8125, 0.8125);
+    let s = shape::box_shape(0., 0.1875, 0.1875, 1., 0.8125, 0.8125);
     let s = Shapes::or(
         s,
-        collision::box_shape(0.1875, 0.1875, 0.8125, 0.8125, 0.8125, 1.),
+        shape::box_shape(0.1875, 0.1875, 0.8125, 0.8125, 0.8125, 1.),
     );
     Shapes::or(
         s,
-        collision::box_shape(0.1875, 0.8125, 0.1875, 0.8125, 1., 0.8125),
+        shape::box_shape(0.1875, 0.8125, 0.1875, 0.8125, 1., 0.8125),
     )
 });
 static SHAPE640: LazyLock<VoxelShape> = LazyLock::new(|| {
-    let s = collision::box_shape(0.1875, 0.1875, 0.1875, 0.8125, 0.8125, 1.);
+    let s = shape::box_shape(0.1875, 0.1875, 0.1875, 0.8125, 0.8125, 1.);
     let s = Shapes::or(
         s,
-        collision::box_shape(0.8125, 0.1875, 0.1875, 1., 0.8125, 0.8125),
+        shape::box_shape(0.8125, 0.1875, 0.1875, 1., 0.8125, 0.8125),
     );
     Shapes::or(
         s,
-        collision::box_shape(0.1875, 0.8125, 0.1875, 0.8125, 1., 0.8125),
+        shape::box_shape(0.1875, 0.8125, 0.1875, 0.8125, 1., 0.8125),
     )
 });
 static SHAPE641: LazyLock<VoxelShape> = LazyLock::new(|| {
-    let s = collision::box_shape(0., 0.1875, 0.1875, 1., 0.8125, 0.8125);
+    let s = shape::box_shape(0., 0.1875, 0.1875, 1., 0.8125, 0.8125);
     Shapes::or(
         s,
-        collision::box_shape(0.1875, 0.1875, 0.8125, 0.8125, 0.8125, 1.),
+        shape::box_shape(0.1875, 0.1875, 0.8125, 0.8125, 0.8125, 1.),
     )
 });
 static SHAPE642: LazyLock<VoxelShape> = LazyLock::new(|| {
-    let s = collision::box_shape(0.1875, 0.1875, 0.1875, 0.8125, 0.8125, 1.);
+    let s = shape::box_shape(0.1875, 0.1875, 0.1875, 0.8125, 0.8125, 1.);
     Shapes::or(
         s,
-        collision::box_shape(0.8125, 0.1875, 0.1875, 1., 0.8125, 0.8125),
+        shape::box_shape(0.8125, 0.1875, 0.1875, 1., 0.8125, 0.8125),
     )
 });
 static SHAPE643: LazyLock<VoxelShape> = LazyLock::new(|| {
-    let s = collision::box_shape(0., 0.1875, 0.1875, 1., 0.8125, 0.8125);
+    let s = shape::box_shape(0., 0.1875, 0.1875, 1., 0.8125, 0.8125);
     Shapes::or(
         s,
-        collision::box_shape(0.1875, 0.8125, 0.1875, 0.8125, 1., 0.8125),
+        shape::box_shape(0.1875, 0.8125, 0.1875, 0.8125, 1., 0.8125),
     )
 });
 static SHAPE644: LazyLock<VoxelShape> = LazyLock::new(|| {
-    let s = collision::box_shape(0.1875, 0.1875, 0.1875, 1., 0.8125, 0.8125);
+    let s = shape::box_shape(0.1875, 0.1875, 0.1875, 1., 0.8125, 0.8125);
     Shapes::or(
         s,
-        collision::box_shape(0.1875, 0.8125, 0.1875, 0.8125, 1., 0.8125),
+        shape::box_shape(0.1875, 0.8125, 0.1875, 0.8125, 1., 0.8125),
     )
 });
 static SHAPE645: LazyLock<VoxelShape> =
-    LazyLock::new(|| collision::box_shape(0., 0.1875, 0.1875, 1., 0.8125, 0.8125));
+    LazyLock::new(|| shape::box_shape(0., 0.1875, 0.1875, 1., 0.8125, 0.8125));
 static SHAPE646: LazyLock<VoxelShape> =
-    LazyLock::new(|| collision::box_shape(0.1875, 0.1875, 0.1875, 1., 0.8125, 0.8125));
+    LazyLock::new(|| shape::box_shape(0.1875, 0.1875, 0.1875, 1., 0.8125, 0.8125));
 static SHAPE647: LazyLock<VoxelShape> = LazyLock::new(|| {
-    let s = collision::box_shape(0., 0.1875, 0.1875, 0.8125, 0.8125, 0.8125);
+    let s = shape::box_shape(0., 0.1875, 0.1875, 0.8125, 0.8125, 0.8125);
     let s = Shapes::or(
         s,
-        collision::box_shape(0.1875, 0.1875, 0., 0.8125, 0.8125, 0.1875),
+        shape::box_shape(0.1875, 0.1875, 0., 0.8125, 0.8125, 0.1875),
     );
     let s = Shapes::or(
         s,
-        collision::box_shape(0.1875, 0.1875, 0.8125, 0.8125, 0.8125, 1.),
+        shape::box_shape(0.1875, 0.1875, 0.8125, 0.8125, 0.8125, 1.),
     );
     Shapes::or(
         s,
-        collision::box_shape(0.1875, 0.8125, 0.1875, 0.8125, 1., 0.8125),
+        shape::box_shape(0.1875, 0.8125, 0.1875, 0.8125, 1., 0.8125),
     )
 });
 static SHAPE648: LazyLock<VoxelShape> = LazyLock::new(|| {
-    let s = collision::box_shape(0.1875, 0.1875, 0., 0.8125, 0.8125, 1.);
+    let s = shape::box_shape(0.1875, 0.1875, 0., 0.8125, 0.8125, 1.);
     Shapes::or(
         s,
-        collision::box_shape(0.1875, 0.8125, 0.1875, 0.8125, 1., 0.8125),
+        shape::box_shape(0.1875, 0.8125, 0.1875, 0.8125, 1., 0.8125),
     )
 });
 static SHAPE649: LazyLock<VoxelShape> = LazyLock::new(|| {
-    let s = collision::box_shape(0., 0.1875, 0.1875, 0.8125, 0.8125, 0.8125);
+    let s = shape::box_shape(0., 0.1875, 0.1875, 0.8125, 0.8125, 0.8125);
     let s = Shapes::or(
         s,
-        collision::box_shape(0.1875, 0.1875, 0., 0.8125, 0.8125, 0.1875),
+        shape::box_shape(0.1875, 0.1875, 0., 0.8125, 0.8125, 0.1875),
     );
     Shapes::or(
         s,
-        collision::box_shape(0.1875, 0.1875, 0.8125, 0.8125, 0.8125, 1.),
+        shape::box_shape(0.1875, 0.1875, 0.8125, 0.8125, 0.8125, 1.),
     )
 });
 static SHAPE650: LazyLock<VoxelShape> =
-    LazyLock::new(|| collision::box_shape(0.1875, 0.1875, 0., 0.8125, 0.8125, 1.));
+    LazyLock::new(|| shape::box_shape(0.1875, 0.1875, 0., 0.8125, 0.8125, 1.));
 static SHAPE651: LazyLock<VoxelShape> = LazyLock::new(|| {
-    let s = collision::box_shape(0., 0.1875, 0.1875, 0.8125, 0.8125, 0.8125);
+    let s = shape::box_shape(0., 0.1875, 0.1875, 0.8125, 0.8125, 0.8125);
     let s = Shapes::or(
         s,
-        collision::box_shape(0.1875, 0.1875, 0., 0.8125, 0.8125, 0.1875),
+        shape::box_shape(0.1875, 0.1875, 0., 0.8125, 0.8125, 0.1875),
     );
     Shapes::or(
         s,
-        collision::box_shape(0.1875, 0.8125, 0.1875, 0.8125, 1., 0.8125),
+        shape::box_shape(0.1875, 0.8125, 0.1875, 0.8125, 1., 0.8125),
     )
 });
 static SHAPE652: LazyLock<VoxelShape> = LazyLock::new(|| {
-    let s = collision::box_shape(0.1875, 0.1875, 0., 0.8125, 0.8125, 0.8125);
+    let s = shape::box_shape(0.1875, 0.1875, 0., 0.8125, 0.8125, 0.8125);
     Shapes::or(
         s,
-        collision::box_shape(0.1875, 0.8125, 0.1875, 0.8125, 1., 0.8125),
+        shape::box_shape(0.1875, 0.8125, 0.1875, 0.8125, 1., 0.8125),
     )
 });
 static SHAPE653: LazyLock<VoxelShape> = LazyLock::new(|| {
-    let s = collision::box_shape(0., 0.1875, 0.1875, 0.8125, 0.8125, 0.8125);
+    let s = shape::box_shape(0., 0.1875, 0.1875, 0.8125, 0.8125, 0.8125);
     Shapes::or(
         s,
-        collision::box_shape(0.1875, 0.1875, 0., 0.8125, 0.8125, 0.1875),
+        shape::box_shape(0.1875, 0.1875, 0., 0.8125, 0.8125, 0.1875),
     )
 });
 static SHAPE654: LazyLock<VoxelShape> =
-    LazyLock::new(|| collision::box_shape(0.1875, 0.1875, 0., 0.8125, 0.8125, 0.8125));
+    LazyLock::new(|| shape::box_shape(0.1875, 0.1875, 0., 0.8125, 0.8125, 0.8125));
 static SHAPE655: LazyLock<VoxelShape> = LazyLock::new(|| {
-    let s = collision::box_shape(0., 0.1875, 0.1875, 0.8125, 0.8125, 0.8125);
+    let s = shape::box_shape(0., 0.1875, 0.1875, 0.8125, 0.8125, 0.8125);
     let s = Shapes::or(
         s,
-        collision::box_shape(0.1875, 0.1875, 0.8125, 0.8125, 0.8125, 1.),
+        shape::box_shape(0.1875, 0.1875, 0.8125, 0.8125, 0.8125, 1.),
     );
     Shapes::or(
         s,
-        collision::box_shape(0.1875, 0.8125, 0.1875, 0.8125, 1., 0.8125),
+        shape::box_shape(0.1875, 0.8125, 0.1875, 0.8125, 1., 0.8125),
     )
 });
 static SHAPE656: LazyLock<VoxelShape> = LazyLock::new(|| {
-    let s = collision::box_shape(0.1875, 0.1875, 0.1875, 0.8125, 0.8125, 1.);
+    let s = shape::box_shape(0.1875, 0.1875, 0.1875, 0.8125, 0.8125, 1.);
     Shapes::or(
         s,
-        collision::box_shape(0.1875, 0.8125, 0.1875, 0.8125, 1., 0.8125),
+        shape::box_shape(0.1875, 0.8125, 0.1875, 0.8125, 1., 0.8125),
     )
 });
 static SHAPE657: LazyLock<VoxelShape> = LazyLock::new(|| {
-    let s = collision::box_shape(0., 0.1875, 0.1875, 0.8125, 0.8125, 0.8125);
+    let s = shape::box_shape(0., 0.1875, 0.1875, 0.8125, 0.8125, 0.8125);
     Shapes::or(
         s,
-        collision::box_shape(0.1875, 0.1875, 0.8125, 0.8125, 0.8125, 1.),
+        shape::box_shape(0.1875, 0.1875, 0.8125, 0.8125, 0.8125, 1.),
     )
 });
 static SHAPE658: LazyLock<VoxelShape> =
-    LazyLock::new(|| collision::box_shape(0.1875, 0.1875, 0.1875, 0.8125, 0.8125, 1.));
+    LazyLock::new(|| shape::box_shape(0.1875, 0.1875, 0.1875, 0.8125, 0.8125, 1.));
 static SHAPE659: LazyLock<VoxelShape> = LazyLock::new(|| {
-    let s = collision::box_shape(0., 0.1875, 0.1875, 0.8125, 0.8125, 0.8125);
+    let s = shape::box_shape(0., 0.1875, 0.1875, 0.8125, 0.8125, 0.8125);
     Shapes::or(
         s,
-        collision::box_shape(0.1875, 0.8125, 0.1875, 0.8125, 1., 0.8125),
+        shape::box_shape(0.1875, 0.8125, 0.1875, 0.8125, 1., 0.8125),
     )
 });
 static SHAPE660: LazyLock<VoxelShape> =
-    LazyLock::new(|| collision::box_shape(0.1875, 0.1875, 0.1875, 0.8125, 1., 0.8125));
+    LazyLock::new(|| shape::box_shape(0.1875, 0.1875, 0.1875, 0.8125, 1., 0.8125));
 static SHAPE661: LazyLock<VoxelShape> =
-    LazyLock::new(|| collision::box_shape(0., 0.1875, 0.1875, 0.8125, 0.8125, 0.8125));
+    LazyLock::new(|| shape::box_shape(0., 0.1875, 0.1875, 0.8125, 0.8125, 0.8125));
 static SHAPE662: LazyLock<VoxelShape> =
-    LazyLock::new(|| collision::box_shape(0.1875, 0.1875, 0.1875, 0.8125, 0.8125, 0.8125));
+    LazyLock::new(|| shape::box_shape(0.1875, 0.1875, 0.1875, 0.8125, 0.8125, 0.8125));
 static SHAPE663: LazyLock<VoxelShape> =
-    LazyLock::new(|| collision::box_shape(0.3125, -0.0625, 0.3125, 0.6875, 0.1875, 0.6875));
+    LazyLock::new(|| shape::box_shape(0.3125, -0.0625, 0.3125, 0.6875, 0.1875, 0.6875));
 static SHAPE664: LazyLock<VoxelShape> =
-    LazyLock::new(|| collision::box_shape(0.1875, -0.0625, 0.1875, 0.8125, 0.3125, 0.8125));
+    LazyLock::new(|| shape::box_shape(0.1875, -0.0625, 0.1875, 0.8125, 0.3125, 0.8125));
 static SHAPE665: LazyLock<VoxelShape> =
-    LazyLock::new(|| collision::box_shape(0.1875, -0.0625, 0.1875, 0.8125, 0.875, 0.8125));
+    LazyLock::new(|| shape::box_shape(0.1875, -0.0625, 0.1875, 0.8125, 0.875, 0.8125));
 static SHAPE666: LazyLock<VoxelShape> =
-    LazyLock::new(|| collision::box_shape(0.1875, -0.0625, 0.1875, 0.8125, 1., 0.8125));
+    LazyLock::new(|| shape::box_shape(0.1875, -0.0625, 0.1875, 0.8125, 1., 0.8125));
 static SHAPE667: LazyLock<VoxelShape> =
-    LazyLock::new(|| collision::box_shape(0.1875, 0., 0.1875, 0.8125, 0.6875, 0.8125));
+    LazyLock::new(|| shape::box_shape(0.1875, 0., 0.1875, 0.8125, 0.6875, 0.8125));
 static SHAPE668: LazyLock<VoxelShape> =
-    LazyLock::new(|| collision::box_shape(0.1875, 0., 0.1875, 0.8125, 0.9375, 0.8125));
+    LazyLock::new(|| shape::box_shape(0.1875, 0., 0.1875, 0.8125, 0.9375, 0.8125));
 static SHAPE669: LazyLock<VoxelShape> =
-    LazyLock::new(|| collision::box_shape(0.3125, 0.3125, 0.3125, 0.6875, 0.6875, 0.6875));
+    LazyLock::new(|| shape::box_shape(0.3125, 0.3125, 0.3125, 0.6875, 0.6875, 0.6875));
 static SHAPE670: LazyLock<VoxelShape> =
-    LazyLock::new(|| collision::box_shape(0.1875, 0., 0.1875, 0.75, 0.4375, 0.75));
+    LazyLock::new(|| shape::box_shape(0.1875, 0., 0.1875, 0.75, 0.4375, 0.75));
 static SHAPE671: LazyLock<VoxelShape> =
-    LazyLock::new(|| collision::box_shape(0.0625, 0., 0.0625, 0.9375, 0.4375, 0.9375));
+    LazyLock::new(|| shape::box_shape(0.0625, 0., 0.0625, 0.9375, 0.4375, 0.9375));
 static SHAPE672: LazyLock<VoxelShape> =
-    LazyLock::new(|| collision::box_shape(0.0625, 0., 0.125, 0.9375, 1., 0.875));
+    LazyLock::new(|| shape::box_shape(0.0625, 0., 0.125, 0.9375, 1., 0.875));
 static SHAPE673: LazyLock<VoxelShape> =
-    LazyLock::new(|| collision::box_shape(0.1875, 0., 0.1875, 0.8125, 0.625, 0.8125));
+    LazyLock::new(|| shape::box_shape(0.1875, 0., 0.1875, 0.8125, 0.625, 0.8125));
 static SHAPE674: LazyLock<VoxelShape> =
-    LazyLock::new(|| collision::box_shape(0.125, 0., 0.125, 0.875, 0.9375, 0.875));
+    LazyLock::new(|| shape::box_shape(0.125, 0., 0.125, 0.875, 0.9375, 0.875));
 static SHAPE675: LazyLock<VoxelShape> =
-    LazyLock::new(|| collision::box_shape(0.125, 0., 0.125, 0.875, 0.25, 0.875));
+    LazyLock::new(|| shape::box_shape(0.125, 0., 0.125, 0.875, 0.25, 0.875));
 static SHAPE676: LazyLock<VoxelShape> =
-    LazyLock::new(|| collision::box_shape(0., 0.25, 0.3125, 1., 0.75, 1.));
+    LazyLock::new(|| shape::box_shape(0., 0.25, 0.3125, 1., 0.75, 1.));
 static SHAPE677: LazyLock<VoxelShape> =
-    LazyLock::new(|| collision::box_shape(0., 0.25, 0., 1., 0.75, 0.6875));
+    LazyLock::new(|| shape::box_shape(0., 0.25, 0., 1., 0.75, 0.6875));
 static SHAPE678: LazyLock<VoxelShape> =
-    LazyLock::new(|| collision::box_shape(0.3125, 0.25, 0., 1., 0.75, 1.));
+    LazyLock::new(|| shape::box_shape(0.3125, 0.25, 0., 1., 0.75, 1.));
 static SHAPE679: LazyLock<VoxelShape> =
-    LazyLock::new(|| collision::box_shape(0., 0.25, 0., 0.6875, 0.75, 1.));
+    LazyLock::new(|| shape::box_shape(0., 0.25, 0., 0.6875, 0.75, 1.));
 static SHAPE680: LazyLock<VoxelShape> =
-    LazyLock::new(|| collision::box_shape(0.375, 0., 0.375, 0.625, 0.375, 0.625));
+    LazyLock::new(|| shape::box_shape(0.375, 0., 0.375, 0.625, 0.375, 0.625));
 static SHAPE681: LazyLock<VoxelShape> =
-    LazyLock::new(|| collision::box_shape(0.1875, 0., 0.1875, 0.8125, 0.375, 0.8125));
+    LazyLock::new(|| shape::box_shape(0.1875, 0., 0.1875, 0.8125, 0.375, 0.8125));
 static SHAPE682: LazyLock<VoxelShape> =
-    LazyLock::new(|| collision::box_shape(0.125, 0., 0.125, 0.875, 0.375, 0.875));
+    LazyLock::new(|| shape::box_shape(0.125, 0., 0.125, 0.875, 0.375, 0.875));
 static SHAPE683: LazyLock<VoxelShape> =
-    LazyLock::new(|| collision::box_shape(0.125, 0., 0.125, 0.875, 0.4375, 0.875));
+    LazyLock::new(|| shape::box_shape(0.125, 0., 0.125, 0.875, 0.4375, 0.875));
 static SHAPE684: LazyLock<VoxelShape> =
-    LazyLock::new(|| collision::box_shape(0.25, 0., 0.25, 0.75, 0.75, 0.75));
+    LazyLock::new(|| shape::box_shape(0.25, 0., 0.25, 0.75, 0.75, 0.75));
 static SHAPE685: LazyLock<VoxelShape> =
-    LazyLock::new(|| collision::box_shape(0.3125, 0., 0.3125, 0.6875, 1., 0.6875));
+    LazyLock::new(|| shape::box_shape(0.3125, 0., 0.3125, 0.6875, 1., 0.6875));
 static SHAPE686: LazyLock<VoxelShape> = LazyLock::new(|| {
-    let s = collision::box_shape(0., 0., 0., 0.125, 1., 0.125);
-    let s = Shapes::or(s, collision::box_shape(0., 0., 0.875, 0.125, 1., 1.));
-    let s = Shapes::or(s, collision::box_shape(0.875, 0., 0., 1., 1., 0.125));
-    let s = Shapes::or(s, collision::box_shape(0.875, 0., 0.875, 1., 1., 1.));
-    let s = Shapes::or(s, collision::box_shape(0., 0.875, 0.125, 1., 1., 0.875));
-    let s = Shapes::or(s, collision::box_shape(0.125, 0.875, 0., 0.875, 1., 0.125));
-    Shapes::or(s, collision::box_shape(0.125, 0.875, 0.875, 0.875, 1., 1.))
+    let s = shape::box_shape(0., 0., 0., 0.125, 1., 0.125);
+    let s = Shapes::or(s, shape::box_shape(0., 0., 0.875, 0.125, 1., 1.));
+    let s = Shapes::or(s, shape::box_shape(0.875, 0., 0., 1., 1., 0.125));
+    let s = Shapes::or(s, shape::box_shape(0.875, 0., 0.875, 1., 1., 1.));
+    let s = Shapes::or(s, shape::box_shape(0., 0.875, 0.125, 1., 1., 0.875));
+    let s = Shapes::or(s, shape::box_shape(0.125, 0.875, 0., 0.875, 1., 0.125));
+    Shapes::or(s, shape::box_shape(0.125, 0.875, 0.875, 0.875, 1., 1.))
 });
 static SHAPE687: LazyLock<VoxelShape> = LazyLock::new(|| {
-    let s = collision::box_shape(0., 0., 0., 1., 0.125, 1.);
-    let s = Shapes::or(s, collision::box_shape(0., 0.125, 0., 0.125, 1., 0.125));
-    let s = Shapes::or(s, collision::box_shape(0., 0.125, 0.875, 0.125, 1., 1.));
-    let s = Shapes::or(s, collision::box_shape(0.875, 0.125, 0., 1., 1., 0.125));
-    let s = Shapes::or(s, collision::box_shape(0.875, 0.125, 0.875, 1., 1., 1.));
-    let s = Shapes::or(s, collision::box_shape(0., 0.875, 0.125, 1., 1., 0.875));
-    let s = Shapes::or(s, collision::box_shape(0.125, 0.875, 0., 0.875, 1., 0.125));
-    Shapes::or(s, collision::box_shape(0.125, 0.875, 0.875, 0.875, 1., 1.))
+    let s = shape::box_shape(0., 0., 0., 1., 0.125, 1.);
+    let s = Shapes::or(s, shape::box_shape(0., 0.125, 0., 0.125, 1., 0.125));
+    let s = Shapes::or(s, shape::box_shape(0., 0.125, 0.875, 0.125, 1., 1.));
+    let s = Shapes::or(s, shape::box_shape(0.875, 0.125, 0., 1., 1., 0.125));
+    let s = Shapes::or(s, shape::box_shape(0.875, 0.125, 0.875, 1., 1., 1.));
+    let s = Shapes::or(s, shape::box_shape(0., 0.875, 0.125, 1., 1., 0.875));
+    let s = Shapes::or(s, shape::box_shape(0.125, 0.875, 0., 0.875, 1., 0.125));
+    Shapes::or(s, shape::box_shape(0.125, 0.875, 0.875, 0.875, 1., 1.))
 });
 static SHAPE688: LazyLock<VoxelShape> = LazyLock::new(|| {
-    let s = collision::box_shape(0.125, 0., 0.375, 0.25, 0.8125, 0.625);
+    let s = shape::box_shape(0.125, 0., 0.375, 0.25, 0.8125, 0.625);
+    let s = Shapes::or(s, shape::box_shape(0.75, 0., 0.375, 0.875, 0.8125, 0.625));
+    let s = Shapes::or(s, shape::box_shape(0.25, 0.25, 0.125, 0.75, 1., 0.875));
     let s = Shapes::or(
         s,
-        collision::box_shape(0.75, 0., 0.375, 0.875, 0.8125, 0.625),
-    );
-    let s = Shapes::or(s, collision::box_shape(0.25, 0.25, 0.125, 0.75, 1., 0.875));
-    let s = Shapes::or(
-        s,
-        collision::box_shape(0.125, 0.4375, 0.3125, 0.25, 0.8125, 0.375),
+        shape::box_shape(0.125, 0.4375, 0.3125, 0.25, 0.8125, 0.375),
     );
     let s = Shapes::or(
         s,
-        collision::box_shape(0.125, 0.4375, 0.625, 0.25, 0.8125, 0.6875),
+        shape::box_shape(0.125, 0.4375, 0.625, 0.25, 0.8125, 0.6875),
     );
     let s = Shapes::or(
         s,
-        collision::box_shape(0.75, 0.4375, 0.3125, 0.875, 0.8125, 0.375),
+        shape::box_shape(0.75, 0.4375, 0.3125, 0.875, 0.8125, 0.375),
     );
     Shapes::or(
         s,
-        collision::box_shape(0.75, 0.4375, 0.625, 0.875, 0.8125, 0.6875),
+        shape::box_shape(0.75, 0.4375, 0.625, 0.875, 0.8125, 0.6875),
     )
 });
 static SHAPE689: LazyLock<VoxelShape> = LazyLock::new(|| {
-    let s = collision::box_shape(0.375, 0., 0.125, 0.625, 0.8125, 0.25);
+    let s = shape::box_shape(0.375, 0., 0.125, 0.625, 0.8125, 0.25);
+    let s = Shapes::or(s, shape::box_shape(0.375, 0., 0.75, 0.625, 0.8125, 0.875));
+    let s = Shapes::or(s, shape::box_shape(0.125, 0.25, 0.25, 0.875, 1., 0.75));
     let s = Shapes::or(
         s,
-        collision::box_shape(0.375, 0., 0.75, 0.625, 0.8125, 0.875),
-    );
-    let s = Shapes::or(s, collision::box_shape(0.125, 0.25, 0.25, 0.875, 1., 0.75));
-    let s = Shapes::or(
-        s,
-        collision::box_shape(0.3125, 0.4375, 0.125, 0.375, 0.8125, 0.25),
+        shape::box_shape(0.3125, 0.4375, 0.125, 0.375, 0.8125, 0.25),
     );
     let s = Shapes::or(
         s,
-        collision::box_shape(0.3125, 0.4375, 0.75, 0.375, 0.8125, 0.875),
+        shape::box_shape(0.3125, 0.4375, 0.75, 0.375, 0.8125, 0.875),
     );
     let s = Shapes::or(
         s,
-        collision::box_shape(0.625, 0.4375, 0.125, 0.6875, 0.8125, 0.25),
+        shape::box_shape(0.625, 0.4375, 0.125, 0.6875, 0.8125, 0.25),
     );
     Shapes::or(
         s,
-        collision::box_shape(0.625, 0.4375, 0.75, 0.6875, 0.8125, 0.875),
+        shape::box_shape(0.625, 0.4375, 0.75, 0.6875, 0.8125, 0.875),
     )
 });
 static SHAPE690: LazyLock<VoxelShape> = LazyLock::new(|| {
-    let s = collision::box_shape(0.25, 0.125, 0., 0.75, 0.875, 0.75);
+    let s = shape::box_shape(0.25, 0.125, 0., 0.75, 0.875, 0.75);
     let s = Shapes::or(
         s,
-        collision::box_shape(0.125, 0.3125, 0.1875, 0.25, 0.6875, 0.5625),
+        shape::box_shape(0.125, 0.3125, 0.1875, 0.25, 0.6875, 0.5625),
     );
     let s = Shapes::or(
         s,
-        collision::box_shape(0.75, 0.3125, 0.1875, 0.875, 0.6875, 0.5625),
+        shape::box_shape(0.75, 0.3125, 0.1875, 0.875, 0.6875, 0.5625),
     );
-    let s = Shapes::or(
-        s,
-        collision::box_shape(0.125, 0.375, 0.5625, 0.25, 0.625, 1.),
-    );
-    Shapes::or(
-        s,
-        collision::box_shape(0.75, 0.375, 0.5625, 0.875, 0.625, 1.),
-    )
+    let s = Shapes::or(s, shape::box_shape(0.125, 0.375, 0.5625, 0.25, 0.625, 1.));
+    Shapes::or(s, shape::box_shape(0.75, 0.375, 0.5625, 0.875, 0.625, 1.))
 });
 static SHAPE691: LazyLock<VoxelShape> = LazyLock::new(|| {
-    let s = collision::box_shape(0.25, 0.125, 0.25, 0.75, 0.875, 1.);
+    let s = shape::box_shape(0.25, 0.125, 0.25, 0.75, 0.875, 1.);
     let s = Shapes::or(
         s,
-        collision::box_shape(0.125, 0.3125, 0.4375, 0.25, 0.6875, 0.8125),
+        shape::box_shape(0.125, 0.3125, 0.4375, 0.25, 0.6875, 0.8125),
     );
     let s = Shapes::or(
         s,
-        collision::box_shape(0.75, 0.3125, 0.4375, 0.875, 0.6875, 0.8125),
+        shape::box_shape(0.75, 0.3125, 0.4375, 0.875, 0.6875, 0.8125),
     );
-    let s = Shapes::or(
-        s,
-        collision::box_shape(0.125, 0.375, 0., 0.25, 0.625, 0.4375),
-    );
-    Shapes::or(
-        s,
-        collision::box_shape(0.75, 0.375, 0., 0.875, 0.625, 0.4375),
-    )
+    let s = Shapes::or(s, shape::box_shape(0.125, 0.375, 0., 0.25, 0.625, 0.4375));
+    Shapes::or(s, shape::box_shape(0.75, 0.375, 0., 0.875, 0.625, 0.4375))
 });
 static SHAPE692: LazyLock<VoxelShape> = LazyLock::new(|| {
-    let s = collision::box_shape(0., 0.125, 0.25, 0.75, 0.875, 0.75);
+    let s = shape::box_shape(0., 0.125, 0.25, 0.75, 0.875, 0.75);
     let s = Shapes::or(
         s,
-        collision::box_shape(0.1875, 0.3125, 0.125, 0.5625, 0.6875, 0.25),
+        shape::box_shape(0.1875, 0.3125, 0.125, 0.5625, 0.6875, 0.25),
     );
     let s = Shapes::or(
         s,
-        collision::box_shape(0.1875, 0.3125, 0.75, 0.5625, 0.6875, 0.875),
+        shape::box_shape(0.1875, 0.3125, 0.75, 0.5625, 0.6875, 0.875),
     );
-    let s = Shapes::or(
-        s,
-        collision::box_shape(0.5625, 0.375, 0.125, 1., 0.625, 0.25),
-    );
-    Shapes::or(
-        s,
-        collision::box_shape(0.5625, 0.375, 0.75, 1., 0.625, 0.875),
-    )
+    let s = Shapes::or(s, shape::box_shape(0.5625, 0.375, 0.125, 1., 0.625, 0.25));
+    Shapes::or(s, shape::box_shape(0.5625, 0.375, 0.75, 1., 0.625, 0.875))
 });
 static SHAPE693: LazyLock<VoxelShape> = LazyLock::new(|| {
-    let s = collision::box_shape(0.25, 0.125, 0.25, 1., 0.875, 0.75);
+    let s = shape::box_shape(0.25, 0.125, 0.25, 1., 0.875, 0.75);
     let s = Shapes::or(
         s,
-        collision::box_shape(0.4375, 0.3125, 0.125, 0.8125, 0.6875, 0.25),
+        shape::box_shape(0.4375, 0.3125, 0.125, 0.8125, 0.6875, 0.25),
     );
     let s = Shapes::or(
         s,
-        collision::box_shape(0.4375, 0.3125, 0.75, 0.8125, 0.6875, 0.875),
+        shape::box_shape(0.4375, 0.3125, 0.75, 0.8125, 0.6875, 0.875),
     );
-    let s = Shapes::or(
-        s,
-        collision::box_shape(0., 0.375, 0.125, 0.4375, 0.625, 0.25),
-    );
-    Shapes::or(
-        s,
-        collision::box_shape(0., 0.375, 0.75, 0.4375, 0.625, 0.875),
-    )
+    let s = Shapes::or(s, shape::box_shape(0., 0.375, 0.125, 0.4375, 0.625, 0.25));
+    Shapes::or(s, shape::box_shape(0., 0.375, 0.75, 0.4375, 0.625, 0.875))
 });
 static SHAPE694: LazyLock<VoxelShape> = LazyLock::new(|| {
-    let s = collision::box_shape(0.25, 0., 0.125, 0.75, 0.75, 0.875);
+    let s = shape::box_shape(0.25, 0., 0.125, 0.75, 0.75, 0.875);
     let s = Shapes::or(
         s,
-        collision::box_shape(0.125, 0.1875, 0.3125, 0.25, 0.5625, 0.6875),
+        shape::box_shape(0.125, 0.1875, 0.3125, 0.25, 0.5625, 0.6875),
     );
     let s = Shapes::or(
         s,
-        collision::box_shape(0.75, 0.1875, 0.3125, 0.875, 0.5625, 0.6875),
+        shape::box_shape(0.75, 0.1875, 0.3125, 0.875, 0.5625, 0.6875),
     );
-    let s = Shapes::or(
-        s,
-        collision::box_shape(0.125, 0.5625, 0.375, 0.25, 1., 0.625),
-    );
-    Shapes::or(
-        s,
-        collision::box_shape(0.75, 0.5625, 0.375, 0.875, 1., 0.625),
-    )
+    let s = Shapes::or(s, shape::box_shape(0.125, 0.5625, 0.375, 0.25, 1., 0.625));
+    Shapes::or(s, shape::box_shape(0.75, 0.5625, 0.375, 0.875, 1., 0.625))
 });
 static SHAPE695: LazyLock<VoxelShape> = LazyLock::new(|| {
-    let s = collision::box_shape(0.125, 0., 0.25, 0.875, 0.75, 0.75);
+    let s = shape::box_shape(0.125, 0., 0.25, 0.875, 0.75, 0.75);
     let s = Shapes::or(
         s,
-        collision::box_shape(0.3125, 0.1875, 0.125, 0.6875, 0.5625, 0.25),
+        shape::box_shape(0.3125, 0.1875, 0.125, 0.6875, 0.5625, 0.25),
     );
     let s = Shapes::or(
         s,
-        collision::box_shape(0.3125, 0.1875, 0.75, 0.6875, 0.5625, 0.875),
+        shape::box_shape(0.3125, 0.1875, 0.75, 0.6875, 0.5625, 0.875),
     );
-    let s = Shapes::or(
-        s,
-        collision::box_shape(0.375, 0.5625, 0.125, 0.625, 1., 0.25),
-    );
-    Shapes::or(
-        s,
-        collision::box_shape(0.375, 0.5625, 0.75, 0.625, 1., 0.875),
-    )
+    let s = Shapes::or(s, shape::box_shape(0.375, 0.5625, 0.125, 0.625, 1., 0.25));
+    Shapes::or(s, shape::box_shape(0.375, 0.5625, 0.75, 0.625, 1., 0.875))
 });
 static SHAPE696: LazyLock<VoxelShape> = LazyLock::new(|| {
-    let s = collision::box_shape(0., 0., 0., 1., 0.125, 1.);
-    Shapes::or(
-        s,
-        collision::box_shape(0.25, 0.125, 0.25, 0.75, 0.875, 0.75),
-    )
+    let s = shape::box_shape(0., 0., 0., 1., 0.125, 1.);
+    Shapes::or(s, shape::box_shape(0.25, 0.125, 0.25, 0.75, 0.875, 0.75))
 });
 static SHAPE697: LazyLock<VoxelShape> = LazyLock::new(|| {
-    let s = collision::box_shape(0., 0., 0., 1., 0.125, 1.);
+    let s = shape::box_shape(0., 0., 0., 1., 0.125, 1.);
+    let s = Shapes::or(s, shape::box_shape(0.25, 0.125, 0.25, 0.75, 0.875, 0.75));
     let s = Shapes::or(
         s,
-        collision::box_shape(0.25, 0.125, 0.25, 0.75, 0.875, 0.75),
+        shape::box_shape(0., 0.625, 0.0625, 0.25, 0.875, 0.3333333125),
+    );
+    let s = Shapes::or(s, shape::box_shape(0.25, 0.625, 0.0625, 1., 0.875, 0.25));
+    let s = Shapes::or(
+        s,
+        shape::box_shape(0.75, 0.625, 0.25, 1., 0.875, 0.3333333125),
     );
     let s = Shapes::or(
         s,
-        collision::box_shape(0., 0.625, 0.0625, 0.25, 0.875, 0.3333333125),
+        shape::box_shape(0., 0.75, 0.3333333125, 0.25, 1., 0.6041666875),
     );
     let s = Shapes::or(
         s,
-        collision::box_shape(0.25, 0.625, 0.0625, 1., 0.875, 0.25),
+        shape::box_shape(0.75, 0.75, 0.3333333125, 1., 1., 0.6041666875),
     );
     let s = Shapes::or(
         s,
-        collision::box_shape(0.75, 0.625, 0.25, 1., 0.875, 0.3333333125),
-    );
-    let s = Shapes::or(
-        s,
-        collision::box_shape(0., 0.75, 0.3333333125, 0.25, 1., 0.6041666875),
-    );
-    let s = Shapes::or(
-        s,
-        collision::box_shape(0.75, 0.75, 0.3333333125, 1., 1., 0.6041666875),
-    );
-    let s = Shapes::or(
-        s,
-        collision::box_shape(0., 0.875, 0.6041666875, 1., 1.125, 0.875),
+        shape::box_shape(0., 0.875, 0.6041666875, 1., 1.125, 0.875),
     );
     Shapes::or(
         s,
-        collision::box_shape(0.25, 0.875, 0.3333333125, 0.75, 1., 0.6041666875),
+        shape::box_shape(0.25, 0.875, 0.3333333125, 0.75, 1., 0.6041666875),
     )
 });
 static SHAPE698: LazyLock<VoxelShape> = LazyLock::new(|| {
-    let s = collision::box_shape(0., 0., 0., 1., 0.125, 1.);
+    let s = shape::box_shape(0., 0., 0., 1., 0.125, 1.);
+    let s = Shapes::or(s, shape::box_shape(0.25, 0.125, 0.25, 0.75, 0.875, 0.75));
     let s = Shapes::or(
         s,
-        collision::box_shape(0.25, 0.125, 0.25, 0.75, 0.875, 0.75),
+        shape::box_shape(0., 0.625, 0.6666666875, 0.25, 0.875, 0.9375),
+    );
+    let s = Shapes::or(s, shape::box_shape(0.25, 0.625, 0.75, 1., 0.875, 0.9375));
+    let s = Shapes::or(
+        s,
+        shape::box_shape(0.75, 0.625, 0.6666666875, 1., 0.875, 0.75),
     );
     let s = Shapes::or(
         s,
-        collision::box_shape(0., 0.625, 0.6666666875, 0.25, 0.875, 0.9375),
+        shape::box_shape(0., 0.75, 0.3958333125, 0.25, 1., 0.6666666875),
     );
     let s = Shapes::or(
         s,
-        collision::box_shape(0.25, 0.625, 0.75, 1., 0.875, 0.9375),
+        shape::box_shape(0.75, 0.75, 0.3958333125, 1., 1., 0.6666666875),
     );
     let s = Shapes::or(
         s,
-        collision::box_shape(0.75, 0.625, 0.6666666875, 1., 0.875, 0.75),
-    );
-    let s = Shapes::or(
-        s,
-        collision::box_shape(0., 0.75, 0.3958333125, 0.25, 1., 0.6666666875),
-    );
-    let s = Shapes::or(
-        s,
-        collision::box_shape(0.75, 0.75, 0.3958333125, 1., 1., 0.6666666875),
-    );
-    let s = Shapes::or(
-        s,
-        collision::box_shape(0., 0.875, 0.125, 1., 1.125, 0.3958333125),
+        shape::box_shape(0., 0.875, 0.125, 1., 1.125, 0.3958333125),
     );
     Shapes::or(
         s,
-        collision::box_shape(0.25, 0.875, 0.3958333125, 0.75, 1., 0.6666666875),
+        shape::box_shape(0.25, 0.875, 0.3958333125, 0.75, 1., 0.6666666875),
     )
 });
 static SHAPE699: LazyLock<VoxelShape> = LazyLock::new(|| {
-    let s = collision::box_shape(0., 0., 0., 1., 0.125, 1.);
+    let s = shape::box_shape(0., 0., 0., 1., 0.125, 1.);
+    let s = Shapes::or(s, shape::box_shape(0.25, 0.125, 0.25, 0.75, 0.875, 0.75));
+    let s = Shapes::or(s, shape::box_shape(0.0625, 0.625, 0., 0.25, 0.875, 1.));
     let s = Shapes::or(
         s,
-        collision::box_shape(0.25, 0.125, 0.25, 0.75, 0.875, 0.75),
-    );
-    let s = Shapes::or(s, collision::box_shape(0.0625, 0.625, 0., 0.25, 0.875, 1.));
-    let s = Shapes::or(
-        s,
-        collision::box_shape(0.25, 0.625, 0., 0.3333333125, 0.875, 0.25),
+        shape::box_shape(0.25, 0.625, 0., 0.3333333125, 0.875, 0.25),
     );
     let s = Shapes::or(
         s,
-        collision::box_shape(0.25, 0.625, 0.75, 0.3333333125, 0.875, 1.),
+        shape::box_shape(0.25, 0.625, 0.75, 0.3333333125, 0.875, 1.),
     );
     let s = Shapes::or(
         s,
-        collision::box_shape(0.3333333125, 0.75, 0., 0.6041666875, 1., 0.25),
+        shape::box_shape(0.3333333125, 0.75, 0., 0.6041666875, 1., 0.25),
     );
     let s = Shapes::or(
         s,
-        collision::box_shape(0.3333333125, 0.75, 0.75, 0.6041666875, 1., 1.),
+        shape::box_shape(0.3333333125, 0.75, 0.75, 0.6041666875, 1., 1.),
     );
     let s = Shapes::or(
         s,
-        collision::box_shape(0.3333333125, 0.875, 0.25, 0.875, 1., 0.75),
+        shape::box_shape(0.3333333125, 0.875, 0.25, 0.875, 1., 0.75),
     );
     let s = Shapes::or(
         s,
-        collision::box_shape(0.6041666875, 0.875, 0., 0.875, 1.125, 0.25),
+        shape::box_shape(0.6041666875, 0.875, 0., 0.875, 1.125, 0.25),
     );
     let s = Shapes::or(
         s,
-        collision::box_shape(0.6041666875, 0.875, 0.75, 0.875, 1.125, 1.),
+        shape::box_shape(0.6041666875, 0.875, 0.75, 0.875, 1.125, 1.),
     );
     Shapes::or(
         s,
-        collision::box_shape(0.6041666875, 1., 0.25, 0.875, 1.125, 0.75),
+        shape::box_shape(0.6041666875, 1., 0.25, 0.875, 1.125, 0.75),
     )
 });
 static SHAPE700: LazyLock<VoxelShape> = LazyLock::new(|| {
-    let s = collision::box_shape(0., 0., 0., 1., 0.125, 1.);
+    let s = shape::box_shape(0., 0., 0., 1., 0.125, 1.);
+    let s = Shapes::or(s, shape::box_shape(0.25, 0.125, 0.25, 0.75, 0.875, 0.75));
     let s = Shapes::or(
         s,
-        collision::box_shape(0.25, 0.125, 0.25, 0.75, 0.875, 0.75),
+        shape::box_shape(0.6666666875, 0.625, 0., 0.9375, 0.875, 0.25),
     );
     let s = Shapes::or(
         s,
-        collision::box_shape(0.6666666875, 0.625, 0., 0.9375, 0.875, 0.25),
+        shape::box_shape(0.6666666875, 0.625, 0.75, 0.9375, 0.875, 1.),
+    );
+    let s = Shapes::or(s, shape::box_shape(0.75, 0.625, 0.25, 0.9375, 0.875, 0.75));
+    let s = Shapes::or(
+        s,
+        shape::box_shape(0.3958333125, 0.75, 0., 0.6666666875, 1., 0.25),
     );
     let s = Shapes::or(
         s,
-        collision::box_shape(0.6666666875, 0.625, 0.75, 0.9375, 0.875, 1.),
+        shape::box_shape(0.3958333125, 0.75, 0.75, 0.6666666875, 1., 1.),
     );
     let s = Shapes::or(
         s,
-        collision::box_shape(0.75, 0.625, 0.25, 0.9375, 0.875, 0.75),
-    );
-    let s = Shapes::or(
-        s,
-        collision::box_shape(0.3958333125, 0.75, 0., 0.6666666875, 1., 0.25),
-    );
-    let s = Shapes::or(
-        s,
-        collision::box_shape(0.3958333125, 0.75, 0.75, 0.6666666875, 1., 1.),
-    );
-    let s = Shapes::or(
-        s,
-        collision::box_shape(0.125, 0.875, 0., 0.3958333125, 1.125, 1.),
+        shape::box_shape(0.125, 0.875, 0., 0.3958333125, 1.125, 1.),
     );
     Shapes::or(
         s,
-        collision::box_shape(0.3958333125, 0.875, 0.25, 0.6666666875, 1., 0.75),
+        shape::box_shape(0.3958333125, 0.875, 0.25, 0.6666666875, 1., 0.75),
     )
 });
 static SHAPE701: LazyLock<VoxelShape> =
-    LazyLock::new(|| collision::box_shape(0., 0., 0.25, 1., 1., 0.75));
+    LazyLock::new(|| shape::box_shape(0., 0., 0.25, 1., 1., 0.75));
 static SHAPE702: LazyLock<VoxelShape> =
-    LazyLock::new(|| collision::box_shape(0.25, 0., 0., 0.75, 1., 1.));
+    LazyLock::new(|| shape::box_shape(0.25, 0., 0., 0.75, 1., 1.));
 static SHAPE703: LazyLock<VoxelShape> = LazyLock::new(|| {
-    let s = collision::box_shape(0.25, 0.25, 0.25, 0.75, 0.375, 0.75);
+    let s = shape::box_shape(0.25, 0.25, 0.25, 0.75, 0.375, 0.75);
     let s = Shapes::or(
         s,
-        collision::box_shape(0.3125, 0.375, 0.3125, 0.6875, 0.8125, 0.6875),
+        shape::box_shape(0.3125, 0.375, 0.3125, 0.6875, 0.8125, 0.6875),
     );
     Shapes::or(
         s,
-        collision::box_shape(0.4375, 0.8125, 0.4375, 0.5625, 1., 0.5625),
+        shape::box_shape(0.4375, 0.8125, 0.4375, 0.5625, 1., 0.5625),
     )
 });
 static SHAPE704: LazyLock<VoxelShape> = LazyLock::new(|| {
-    let s = collision::box_shape(0.25, 0.25, 0.25, 0.75, 0.375, 0.75);
+    let s = shape::box_shape(0.25, 0.25, 0.25, 0.75, 0.375, 0.75);
     let s = Shapes::or(
         s,
-        collision::box_shape(0.3125, 0.375, 0.3125, 0.6875, 0.8125, 0.6875),
+        shape::box_shape(0.3125, 0.375, 0.3125, 0.6875, 0.8125, 0.6875),
     );
     Shapes::or(
         s,
-        collision::box_shape(0.4375, 0.8125, 0., 0.5625, 0.9375, 0.8125),
+        shape::box_shape(0.4375, 0.8125, 0., 0.5625, 0.9375, 0.8125),
     )
 });
 static SHAPE705: LazyLock<VoxelShape> = LazyLock::new(|| {
-    let s = collision::box_shape(0.25, 0.25, 0.25, 0.75, 0.375, 0.75);
+    let s = shape::box_shape(0.25, 0.25, 0.25, 0.75, 0.375, 0.75);
     let s = Shapes::or(
         s,
-        collision::box_shape(0.3125, 0.375, 0.3125, 0.6875, 0.8125, 0.6875),
+        shape::box_shape(0.3125, 0.375, 0.3125, 0.6875, 0.8125, 0.6875),
     );
     Shapes::or(
         s,
-        collision::box_shape(0.4375, 0.8125, 0.1875, 0.5625, 0.9375, 1.),
+        shape::box_shape(0.4375, 0.8125, 0.1875, 0.5625, 0.9375, 1.),
     )
 });
 static SHAPE706: LazyLock<VoxelShape> = LazyLock::new(|| {
-    let s = collision::box_shape(0.25, 0.25, 0.25, 0.75, 0.375, 0.75);
+    let s = shape::box_shape(0.25, 0.25, 0.25, 0.75, 0.375, 0.75);
     let s = Shapes::or(
         s,
-        collision::box_shape(0.3125, 0.375, 0.3125, 0.6875, 0.8125, 0.6875),
+        shape::box_shape(0.3125, 0.375, 0.3125, 0.6875, 0.8125, 0.6875),
     );
     Shapes::or(
         s,
-        collision::box_shape(0., 0.8125, 0.4375, 0.8125, 0.9375, 0.5625),
+        shape::box_shape(0., 0.8125, 0.4375, 0.8125, 0.9375, 0.5625),
     )
 });
 static SHAPE707: LazyLock<VoxelShape> = LazyLock::new(|| {
-    let s = collision::box_shape(0.25, 0.25, 0.25, 0.75, 0.375, 0.75);
+    let s = shape::box_shape(0.25, 0.25, 0.25, 0.75, 0.375, 0.75);
     let s = Shapes::or(
         s,
-        collision::box_shape(0.3125, 0.375, 0.3125, 0.6875, 0.8125, 0.6875),
+        shape::box_shape(0.3125, 0.375, 0.3125, 0.6875, 0.8125, 0.6875),
     );
     Shapes::or(
         s,
-        collision::box_shape(0.1875, 0.8125, 0.4375, 1., 0.9375, 0.5625),
+        shape::box_shape(0.1875, 0.8125, 0.4375, 1., 0.9375, 0.5625),
     )
 });
 static SHAPE708: LazyLock<VoxelShape> = LazyLock::new(|| {
-    let s = collision::box_shape(0.25, 0.25, 0.25, 0.75, 0.375, 0.75);
+    let s = shape::box_shape(0.25, 0.25, 0.25, 0.75, 0.375, 0.75);
     let s = Shapes::or(
         s,
-        collision::box_shape(0.3125, 0.375, 0.3125, 0.6875, 0.8125, 0.6875),
+        shape::box_shape(0.3125, 0.375, 0.3125, 0.6875, 0.8125, 0.6875),
     );
-    Shapes::or(
-        s,
-        collision::box_shape(0.4375, 0.8125, 0., 0.5625, 0.9375, 1.),
-    )
+    Shapes::or(s, shape::box_shape(0.4375, 0.8125, 0., 0.5625, 0.9375, 1.))
 });
 static SHAPE709: LazyLock<VoxelShape> = LazyLock::new(|| {
-    let s = collision::box_shape(0.25, 0.25, 0.25, 0.75, 0.375, 0.75);
+    let s = shape::box_shape(0.25, 0.25, 0.25, 0.75, 0.375, 0.75);
     let s = Shapes::or(
         s,
-        collision::box_shape(0.3125, 0.375, 0.3125, 0.6875, 0.8125, 0.6875),
+        shape::box_shape(0.3125, 0.375, 0.3125, 0.6875, 0.8125, 0.6875),
     );
-    Shapes::or(
-        s,
-        collision::box_shape(0., 0.8125, 0.4375, 1., 0.9375, 0.5625),
-    )
+    Shapes::or(s, shape::box_shape(0., 0.8125, 0.4375, 1., 0.9375, 0.5625))
 });
 static SHAPE710: LazyLock<VoxelShape> = LazyLock::new(|| {
-    let s = collision::box_shape(0.3125, 0.0625, 0.3125, 0.6875, 0.5, 0.6875);
-    Shapes::or(
-        s,
-        collision::box_shape(0.375, 0.5, 0.375, 0.625, 0.625, 0.625),
-    )
+    let s = shape::box_shape(0.3125, 0.0625, 0.3125, 0.6875, 0.5, 0.6875);
+    Shapes::or(s, shape::box_shape(0.375, 0.5, 0.375, 0.625, 0.625, 0.625))
 });
 static SHAPE711: LazyLock<VoxelShape> = LazyLock::new(|| {
-    let s = collision::box_shape(0.3125, 0., 0.3125, 0.6875, 0.4375, 0.6875);
+    let s = shape::box_shape(0.3125, 0., 0.3125, 0.6875, 0.4375, 0.6875);
     Shapes::or(
         s,
-        collision::box_shape(0.375, 0.4375, 0.375, 0.625, 0.5625, 0.625),
+        shape::box_shape(0.375, 0.4375, 0.375, 0.625, 0.5625, 0.625),
     )
 });
 static SHAPE712: LazyLock<VoxelShape> =
-    LazyLock::new(|| collision::box_shape(0.25, 0., 0.25, 0.75, 0.5625, 0.75));
+    LazyLock::new(|| shape::box_shape(0.25, 0., 0.25, 0.75, 0.5625, 0.75));
 static SHAPE713: LazyLock<VoxelShape> =
-    LazyLock::new(|| collision::box_shape(0.375, 0., 0.375, 1.125, 0.8125, 1.125));
+    LazyLock::new(|| shape::box_shape(0.375, 0., 0.375, 1.125, 0.8125, 1.125));
 static SHAPE714: LazyLock<VoxelShape> =
-    LazyLock::new(|| collision::box_shape(0.375, 0., 0.375, 1.125, 0.1875, 1.125));
+    LazyLock::new(|| shape::box_shape(0.375, 0., 0.375, 1.125, 0.1875, 1.125));
 static SHAPE715: LazyLock<VoxelShape> =
-    LazyLock::new(|| collision::box_shape(0.25, 0.5625, 0.25, 0.75, 1., 0.75));
+    LazyLock::new(|| shape::box_shape(0.25, 0.5625, 0.25, 0.75, 1., 0.75));
 static SHAPE716: LazyLock<VoxelShape> =
-    LazyLock::new(|| collision::box_shape(0.25, 0., 0.25, 0.75, 0.9375, 0.75));
+    LazyLock::new(|| shape::box_shape(0.25, 0., 0.25, 0.75, 0.9375, 0.75));
 static SHAPE717: LazyLock<VoxelShape> = LazyLock::new(|| {
-    let s = collision::box_shape(0., 0., 0., 1., 0.125, 1.);
-    let s = Shapes::or(s, collision::box_shape(0., 0.125, 0., 0.125, 1., 1.));
-    let s = Shapes::or(s, collision::box_shape(0.125, 0.125, 0., 1., 1., 0.125));
-    let s = Shapes::or(s, collision::box_shape(0.125, 0.125, 0.875, 1., 1., 1.));
-    Shapes::or(s, collision::box_shape(0.875, 0.125, 0.125, 1., 1., 0.875))
+    let s = shape::box_shape(0., 0., 0., 1., 0.125, 1.);
+    let s = Shapes::or(s, shape::box_shape(0., 0.125, 0., 0.125, 1., 1.));
+    let s = Shapes::or(s, shape::box_shape(0.125, 0.125, 0., 1., 1., 0.125));
+    let s = Shapes::or(s, shape::box_shape(0.125, 0.125, 0.875, 1., 1., 1.));
+    Shapes::or(s, shape::box_shape(0.875, 0.125, 0.125, 1., 1., 0.875))
 });
 static SHAPE718: LazyLock<VoxelShape> = LazyLock::new(|| {
-    let s = collision::box_shape(0., 0., 0., 1., 0.1875, 1.);
-    let s = Shapes::or(s, collision::box_shape(0., 0.1875, 0., 0.125, 1., 1.));
-    let s = Shapes::or(s, collision::box_shape(0.125, 0.1875, 0., 1., 1., 0.125));
-    let s = Shapes::or(s, collision::box_shape(0.125, 0.1875, 0.875, 1., 1., 1.));
-    Shapes::or(s, collision::box_shape(0.875, 0.1875, 0.125, 1., 1., 0.875))
+    let s = shape::box_shape(0., 0., 0., 1., 0.1875, 1.);
+    let s = Shapes::or(s, shape::box_shape(0., 0.1875, 0., 0.125, 1., 1.));
+    let s = Shapes::or(s, shape::box_shape(0.125, 0.1875, 0., 1., 1., 0.125));
+    let s = Shapes::or(s, shape::box_shape(0.125, 0.1875, 0.875, 1., 1., 1.));
+    Shapes::or(s, shape::box_shape(0.875, 0.1875, 0.125, 1., 1., 0.875))
 });
 static SHAPE719: LazyLock<VoxelShape> = LazyLock::new(|| {
-    let s = collision::box_shape(0., 0., 0., 1., 0.3125, 1.);
-    let s = Shapes::or(s, collision::box_shape(0., 0.3125, 0., 0.125, 1., 1.));
-    let s = Shapes::or(s, collision::box_shape(0.125, 0.3125, 0., 1., 1., 0.125));
-    let s = Shapes::or(s, collision::box_shape(0.125, 0.3125, 0.875, 1., 1., 1.));
-    Shapes::or(s, collision::box_shape(0.875, 0.3125, 0.125, 1., 1., 0.875))
+    let s = shape::box_shape(0., 0., 0., 1., 0.3125, 1.);
+    let s = Shapes::or(s, shape::box_shape(0., 0.3125, 0., 0.125, 1., 1.));
+    let s = Shapes::or(s, shape::box_shape(0.125, 0.3125, 0., 1., 1., 0.125));
+    let s = Shapes::or(s, shape::box_shape(0.125, 0.3125, 0.875, 1., 1., 1.));
+    Shapes::or(s, shape::box_shape(0.875, 0.3125, 0.125, 1., 1., 0.875))
 });
 static SHAPE720: LazyLock<VoxelShape> = LazyLock::new(|| {
-    let s = collision::box_shape(0., 0., 0., 1., 0.4375, 1.);
-    let s = Shapes::or(s, collision::box_shape(0., 0.4375, 0., 0.125, 1., 1.));
-    let s = Shapes::or(s, collision::box_shape(0.125, 0.4375, 0., 1., 1., 0.125));
-    let s = Shapes::or(s, collision::box_shape(0.125, 0.4375, 0.875, 1., 1., 1.));
-    Shapes::or(s, collision::box_shape(0.875, 0.4375, 0.125, 1., 1., 0.875))
+    let s = shape::box_shape(0., 0., 0., 1., 0.4375, 1.);
+    let s = Shapes::or(s, shape::box_shape(0., 0.4375, 0., 0.125, 1., 1.));
+    let s = Shapes::or(s, shape::box_shape(0.125, 0.4375, 0., 1., 1., 0.125));
+    let s = Shapes::or(s, shape::box_shape(0.125, 0.4375, 0.875, 1., 1., 1.));
+    Shapes::or(s, shape::box_shape(0.875, 0.4375, 0.125, 1., 1., 0.875))
 });
 static SHAPE721: LazyLock<VoxelShape> = LazyLock::new(|| {
-    let s = collision::box_shape(0., 0., 0., 1., 0.5625, 1.);
-    let s = Shapes::or(s, collision::box_shape(0., 0.5625, 0., 0.125, 1., 1.));
-    let s = Shapes::or(s, collision::box_shape(0.125, 0.5625, 0., 1., 1., 0.125));
-    let s = Shapes::or(s, collision::box_shape(0.125, 0.5625, 0.875, 1., 1., 1.));
-    Shapes::or(s, collision::box_shape(0.875, 0.5625, 0.125, 1., 1., 0.875))
+    let s = shape::box_shape(0., 0., 0., 1., 0.5625, 1.);
+    let s = Shapes::or(s, shape::box_shape(0., 0.5625, 0., 0.125, 1., 1.));
+    let s = Shapes::or(s, shape::box_shape(0.125, 0.5625, 0., 1., 1., 0.125));
+    let s = Shapes::or(s, shape::box_shape(0.125, 0.5625, 0.875, 1., 1., 1.));
+    Shapes::or(s, shape::box_shape(0.875, 0.5625, 0.125, 1., 1., 0.875))
 });
 static SHAPE722: LazyLock<VoxelShape> = LazyLock::new(|| {
-    let s = collision::box_shape(0., 0., 0., 1., 0.6875, 1.);
-    let s = Shapes::or(s, collision::box_shape(0., 0.6875, 0., 0.125, 1., 1.));
-    let s = Shapes::or(s, collision::box_shape(0.125, 0.6875, 0., 1., 1., 0.125));
-    let s = Shapes::or(s, collision::box_shape(0.125, 0.6875, 0.875, 1., 1., 1.));
-    Shapes::or(s, collision::box_shape(0.875, 0.6875, 0.125, 1., 1., 0.875))
+    let s = shape::box_shape(0., 0., 0., 1., 0.6875, 1.);
+    let s = Shapes::or(s, shape::box_shape(0., 0.6875, 0., 0.125, 1., 1.));
+    let s = Shapes::or(s, shape::box_shape(0.125, 0.6875, 0., 1., 1., 0.125));
+    let s = Shapes::or(s, shape::box_shape(0.125, 0.6875, 0.875, 1., 1., 1.));
+    Shapes::or(s, shape::box_shape(0.875, 0.6875, 0.125, 1., 1., 0.875))
 });
 static SHAPE723: LazyLock<VoxelShape> = LazyLock::new(|| {
-    let s = collision::box_shape(0., 0., 0., 1., 0.8125, 1.);
-    let s = Shapes::or(s, collision::box_shape(0., 0.8125, 0., 0.125, 1., 1.));
-    let s = Shapes::or(s, collision::box_shape(0.125, 0.8125, 0., 1., 1., 0.125));
-    let s = Shapes::or(s, collision::box_shape(0.125, 0.8125, 0.875, 1., 1., 1.));
-    Shapes::or(s, collision::box_shape(0.875, 0.8125, 0.125, 1., 1., 0.875))
+    let s = shape::box_shape(0., 0., 0., 1., 0.8125, 1.);
+    let s = Shapes::or(s, shape::box_shape(0., 0.8125, 0., 0.125, 1., 1.));
+    let s = Shapes::or(s, shape::box_shape(0.125, 0.8125, 0., 1., 1., 0.125));
+    let s = Shapes::or(s, shape::box_shape(0.125, 0.8125, 0.875, 1., 1., 1.));
+    Shapes::or(s, shape::box_shape(0.875, 0.8125, 0.125, 1., 1., 0.875))
 });
 static SHAPE724: LazyLock<VoxelShape> = LazyLock::new(|| {
-    let s = collision::box_shape(0., 0., 0., 1., 0.9375, 1.);
-    let s = Shapes::or(s, collision::box_shape(0., 0.9375, 0., 0.125, 1., 1.));
-    let s = Shapes::or(s, collision::box_shape(0.125, 0.9375, 0., 1., 1., 0.125));
-    let s = Shapes::or(s, collision::box_shape(0.125, 0.9375, 0.875, 1., 1., 1.));
-    Shapes::or(s, collision::box_shape(0.875, 0.9375, 0.125, 1., 1., 0.875))
+    let s = shape::box_shape(0., 0., 0., 1., 0.9375, 1.);
+    let s = Shapes::or(s, shape::box_shape(0., 0.9375, 0., 0.125, 1., 1.));
+    let s = Shapes::or(s, shape::box_shape(0.125, 0.9375, 0., 1., 1., 0.125));
+    let s = Shapes::or(s, shape::box_shape(0.125, 0.9375, 0.875, 1., 1., 1.));
+    Shapes::or(s, shape::box_shape(0.875, 0.9375, 0.125, 1., 1., 0.875))
 });
 static SHAPE725: LazyLock<VoxelShape> =
-    LazyLock::new(|| collision::box_shape(0.3125, 0., 0.375, 0.6875, 0.375, 0.5625));
+    LazyLock::new(|| shape::box_shape(0.3125, 0., 0.375, 0.6875, 0.375, 0.5625));
 static SHAPE726: LazyLock<VoxelShape> =
-    LazyLock::new(|| collision::box_shape(0.3125, 0., 0.375, 0.625, 0.375, 0.6875));
+    LazyLock::new(|| shape::box_shape(0.3125, 0., 0.375, 0.625, 0.375, 0.6875));
 static SHAPE727: LazyLock<VoxelShape> =
-    LazyLock::new(|| collision::box_shape(0.3125, 0., 0.3125, 0.6875, 0.375, 0.625));
+    LazyLock::new(|| shape::box_shape(0.3125, 0., 0.3125, 0.6875, 0.375, 0.625));
 static SHAPE728: LazyLock<VoxelShape> = LazyLock::new(|| {
-    let s = collision::box_shape(0.0625, 0., 0.0625, 0.9375, 0.5, 0.9375);
+    let s = shape::box_shape(0.0625, 0., 0.0625, 0.9375, 0.5, 0.9375);
     Shapes::or(
         s,
-        collision::box_shape(0.4375, 0.5, 0.4375, 0.5625, 0.875, 0.5625),
+        shape::box_shape(0.4375, 0.5, 0.4375, 0.5625, 0.875, 0.5625),
     )
 });
 static SHAPE729: LazyLock<VoxelShape> =
-    LazyLock::new(|| collision::box_shape(0.1875, 0.1875, 0.5625, 0.8125, 0.8125, 1.));
+    LazyLock::new(|| shape::box_shape(0.1875, 0.1875, 0.5625, 0.8125, 0.8125, 1.));
 static SHAPE730: LazyLock<VoxelShape> =
-    LazyLock::new(|| collision::box_shape(0., 0.1875, 0.1875, 0.4375, 0.8125, 0.8125));
+    LazyLock::new(|| shape::box_shape(0., 0.1875, 0.1875, 0.4375, 0.8125, 0.8125));
 static SHAPE731: LazyLock<VoxelShape> =
-    LazyLock::new(|| collision::box_shape(0.1875, 0.1875, 0., 0.8125, 0.8125, 0.4375));
+    LazyLock::new(|| shape::box_shape(0.1875, 0.1875, 0., 0.8125, 0.8125, 0.4375));
 static SHAPE732: LazyLock<VoxelShape> =
-    LazyLock::new(|| collision::box_shape(0.5625, 0.1875, 0.1875, 1., 0.8125, 0.8125));
+    LazyLock::new(|| shape::box_shape(0.5625, 0.1875, 0.1875, 1., 0.8125, 0.8125));
 static SHAPE733: LazyLock<VoxelShape> =
-    LazyLock::new(|| collision::box_shape(0.1875, 0., 0.1875, 0.8125, 0.4375, 0.8125));
+    LazyLock::new(|| shape::box_shape(0.1875, 0., 0.1875, 0.8125, 0.4375, 0.8125));
 static SHAPE734: LazyLock<VoxelShape> =
-    LazyLock::new(|| collision::box_shape(0.1875, 0.5625, 0.1875, 0.8125, 1., 0.8125));
+    LazyLock::new(|| shape::box_shape(0.1875, 0.5625, 0.1875, 0.8125, 1., 0.8125));
 static SHAPE735: LazyLock<VoxelShape> =
-    LazyLock::new(|| collision::box_shape(0.1875, 0.1875, 0.6875, 0.8125, 0.8125, 1.));
+    LazyLock::new(|| shape::box_shape(0.1875, 0.1875, 0.6875, 0.8125, 0.8125, 1.));
 static SHAPE736: LazyLock<VoxelShape> =
-    LazyLock::new(|| collision::box_shape(0., 0.1875, 0.1875, 0.3125, 0.8125, 0.8125));
+    LazyLock::new(|| shape::box_shape(0., 0.1875, 0.1875, 0.3125, 0.8125, 0.8125));
 static SHAPE737: LazyLock<VoxelShape> =
-    LazyLock::new(|| collision::box_shape(0.1875, 0.1875, 0., 0.8125, 0.8125, 0.3125));
+    LazyLock::new(|| shape::box_shape(0.1875, 0.1875, 0., 0.8125, 0.8125, 0.3125));
 static SHAPE738: LazyLock<VoxelShape> =
-    LazyLock::new(|| collision::box_shape(0.6875, 0.1875, 0.1875, 1., 0.8125, 0.8125));
+    LazyLock::new(|| shape::box_shape(0.6875, 0.1875, 0.1875, 1., 0.8125, 0.8125));
 static SHAPE739: LazyLock<VoxelShape> =
-    LazyLock::new(|| collision::box_shape(0.1875, 0., 0.1875, 0.8125, 0.3125, 0.8125));
+    LazyLock::new(|| shape::box_shape(0.1875, 0., 0.1875, 0.8125, 0.3125, 0.8125));
 static SHAPE740: LazyLock<VoxelShape> =
-    LazyLock::new(|| collision::box_shape(0.1875, 0.6875, 0.1875, 0.8125, 1., 0.8125));
+    LazyLock::new(|| shape::box_shape(0.1875, 0.6875, 0.1875, 0.8125, 1., 0.8125));
 static SHAPE741: LazyLock<VoxelShape> =
-    LazyLock::new(|| collision::box_shape(0.1875, 0.1875, 0.75, 0.8125, 0.8125, 1.));
+    LazyLock::new(|| shape::box_shape(0.1875, 0.1875, 0.75, 0.8125, 0.8125, 1.));
 static SHAPE742: LazyLock<VoxelShape> =
-    LazyLock::new(|| collision::box_shape(0., 0.1875, 0.1875, 0.25, 0.8125, 0.8125));
+    LazyLock::new(|| shape::box_shape(0., 0.1875, 0.1875, 0.25, 0.8125, 0.8125));
 static SHAPE743: LazyLock<VoxelShape> =
-    LazyLock::new(|| collision::box_shape(0.1875, 0.1875, 0., 0.8125, 0.8125, 0.25));
+    LazyLock::new(|| shape::box_shape(0.1875, 0.1875, 0., 0.8125, 0.8125, 0.25));
 static SHAPE744: LazyLock<VoxelShape> =
-    LazyLock::new(|| collision::box_shape(0.75, 0.1875, 0.1875, 1., 0.8125, 0.8125));
+    LazyLock::new(|| shape::box_shape(0.75, 0.1875, 0.1875, 1., 0.8125, 0.8125));
 static SHAPE745: LazyLock<VoxelShape> =
-    LazyLock::new(|| collision::box_shape(0.1875, 0., 0.1875, 0.8125, 0.25, 0.8125));
+    LazyLock::new(|| shape::box_shape(0.1875, 0., 0.1875, 0.8125, 0.25, 0.8125));
 static SHAPE746: LazyLock<VoxelShape> =
-    LazyLock::new(|| collision::box_shape(0.1875, 0.75, 0.1875, 0.8125, 1., 0.8125));
+    LazyLock::new(|| shape::box_shape(0.1875, 0.75, 0.1875, 0.8125, 1., 0.8125));
 static SHAPE747: LazyLock<VoxelShape> =
-    LazyLock::new(|| collision::box_shape(0.25, 0.25, 0.8125, 0.75, 0.75, 1.));
+    LazyLock::new(|| shape::box_shape(0.25, 0.25, 0.8125, 0.75, 0.75, 1.));
 static SHAPE748: LazyLock<VoxelShape> =
-    LazyLock::new(|| collision::box_shape(0., 0.25, 0.25, 0.1875, 0.75, 0.75));
+    LazyLock::new(|| shape::box_shape(0., 0.25, 0.25, 0.1875, 0.75, 0.75));
 static SHAPE749: LazyLock<VoxelShape> =
-    LazyLock::new(|| collision::box_shape(0.25, 0.25, 0., 0.75, 0.75, 0.1875));
+    LazyLock::new(|| shape::box_shape(0.25, 0.25, 0., 0.75, 0.75, 0.1875));
 static SHAPE750: LazyLock<VoxelShape> =
-    LazyLock::new(|| collision::box_shape(0.8125, 0.25, 0.25, 1., 0.75, 0.75));
+    LazyLock::new(|| shape::box_shape(0.8125, 0.25, 0.25, 1., 0.75, 0.75));
 static SHAPE751: LazyLock<VoxelShape> =
-    LazyLock::new(|| collision::box_shape(0.25, 0., 0.25, 0.75, 0.1875, 0.75));
+    LazyLock::new(|| shape::box_shape(0.25, 0., 0.25, 0.75, 0.1875, 0.75));
 static SHAPE752: LazyLock<VoxelShape> =
-    LazyLock::new(|| collision::box_shape(0.25, 0.8125, 0.25, 0.75, 1., 0.75));
+    LazyLock::new(|| shape::box_shape(0.25, 0.8125, 0.25, 0.75, 1., 0.75));
 static SHAPE753: LazyLock<VoxelShape> =
-    LazyLock::new(|| collision::box_shape(0.1875, 0., 0.1875, 0.8125, 0.875, 0.8125));
+    LazyLock::new(|| shape::box_shape(0.1875, 0., 0.1875, 0.8125, 0.875, 0.8125));
 static SHAPE754: LazyLock<VoxelShape> =
-    LazyLock::new(|| collision::box_shape(0.3125, 0., 0.3125, 0.6875, 0.6875, 0.6875));
+    LazyLock::new(|| shape::box_shape(0.3125, 0., 0.3125, 0.6875, 0.6875, 0.6875));
 static SHAPE755: LazyLock<VoxelShape> =
-    LazyLock::new(|| collision::box_shape(0.3125, 0.3125, 0.3125, 0.6875, 1., 0.6875));
+    LazyLock::new(|| shape::box_shape(0.3125, 0.3125, 0.3125, 0.6875, 1., 0.6875));
 static SHAPE756: LazyLock<VoxelShape> =
-    LazyLock::new(|| collision::box_shape(0.125, 0.8125, 0.125, 0.875, 1., 0.875));
+    LazyLock::new(|| shape::box_shape(0.125, 0.8125, 0.125, 0.875, 1., 0.875));
 static SHAPE757: LazyLock<VoxelShape> = LazyLock::new(|| {
-    let s = collision::box_shape(0.375, 0., 0.375, 0.625, 1., 0.625);
-    let s = Shapes::or(s, collision::box_shape(0., 0.5, 0., 0.375, 1., 1.));
-    let s = Shapes::or(s, collision::box_shape(0.375, 0.5, 0., 1., 1., 0.375));
-    let s = Shapes::or(s, collision::box_shape(0.375, 0.5, 0.625, 1., 1., 1.));
-    Shapes::or(s, collision::box_shape(0.625, 0.5, 0.375, 1., 1., 0.625))
+    let s = shape::box_shape(0.375, 0., 0.375, 0.625, 1., 0.625);
+    let s = Shapes::or(s, shape::box_shape(0., 0.5, 0., 0.375, 1., 1.));
+    let s = Shapes::or(s, shape::box_shape(0.375, 0.5, 0., 1., 1., 0.375));
+    let s = Shapes::or(s, shape::box_shape(0.375, 0.5, 0.625, 1., 1., 1.));
+    Shapes::or(s, shape::box_shape(0.625, 0.5, 0.375, 1., 1., 0.625))
 });
 static SHAPE758: LazyLock<VoxelShape> =
-    LazyLock::new(|| collision::box_shape(0., 0., 0., 0.5, 0.1875, 0.5));
+    LazyLock::new(|| shape::box_shape(0., 0., 0., 0.5, 0.1875, 0.5));
 static SHAPE759: LazyLock<VoxelShape> =
-    LazyLock::new(|| collision::box_shape(0., 0., 0., 0.5, 0.1875, 1.));
+    LazyLock::new(|| shape::box_shape(0., 0., 0., 0.5, 0.1875, 1.));
 static SHAPE760: LazyLock<VoxelShape> =
-    LazyLock::new(|| collision::box_shape(0.5, 0., 0.5, 1., 0.1875, 1.));
+    LazyLock::new(|| shape::box_shape(0.5, 0., 0.5, 1., 0.1875, 1.));
 static SHAPE761: LazyLock<VoxelShape> =
-    LazyLock::new(|| collision::box_shape(0.5, 0., 0., 1., 0.1875, 1.));
+    LazyLock::new(|| shape::box_shape(0.5, 0., 0., 1., 0.1875, 1.));
 static SHAPE762: LazyLock<VoxelShape> =
-    LazyLock::new(|| collision::box_shape(0., 0., 0.5, 0.5, 0.1875, 1.));
+    LazyLock::new(|| shape::box_shape(0., 0., 0.5, 0.5, 0.1875, 1.));
 static SHAPE763: LazyLock<VoxelShape> =
-    LazyLock::new(|| collision::box_shape(0., 0., 0.5, 1., 0.1875, 1.));
+    LazyLock::new(|| shape::box_shape(0., 0., 0.5, 1., 0.1875, 1.));
 static SHAPE764: LazyLock<VoxelShape> =
-    LazyLock::new(|| collision::box_shape(0.5, 0., 0., 1., 0.1875, 0.5));
+    LazyLock::new(|| shape::box_shape(0.5, 0., 0., 1., 0.1875, 0.5));
 static SHAPE765: LazyLock<VoxelShape> =
-    LazyLock::new(|| collision::box_shape(0., 0., 0., 1., 0.1875, 0.5));
+    LazyLock::new(|| shape::box_shape(0., 0., 0., 1., 0.1875, 0.5));
 static SHAPE766: LazyLock<VoxelShape> =
-    LazyLock::new(|| collision::box_shape(0., 0., 0., 0.5, 0.0625, 0.5));
+    LazyLock::new(|| shape::box_shape(0., 0., 0., 0.5, 0.0625, 0.5));
 static SHAPE767: LazyLock<VoxelShape> =
-    LazyLock::new(|| collision::box_shape(0., 0., 0., 0.5, 0.0625, 1.));
+    LazyLock::new(|| shape::box_shape(0., 0., 0., 0.5, 0.0625, 1.));
 static SHAPE768: LazyLock<VoxelShape> =
-    LazyLock::new(|| collision::box_shape(0.5, 0., 0.5, 1., 0.0625, 1.));
+    LazyLock::new(|| shape::box_shape(0.5, 0., 0.5, 1., 0.0625, 1.));
 static SHAPE769: LazyLock<VoxelShape> =
-    LazyLock::new(|| collision::box_shape(0.5, 0., 0., 1., 0.0625, 1.));
+    LazyLock::new(|| shape::box_shape(0.5, 0., 0., 1., 0.0625, 1.));
 static SHAPE770: LazyLock<VoxelShape> =
-    LazyLock::new(|| collision::box_shape(0., 0., 0.5, 0.5, 0.0625, 1.));
+    LazyLock::new(|| shape::box_shape(0., 0., 0.5, 0.5, 0.0625, 1.));
 static SHAPE771: LazyLock<VoxelShape> =
-    LazyLock::new(|| collision::box_shape(0., 0., 0.5, 1., 0.0625, 1.));
+    LazyLock::new(|| shape::box_shape(0., 0., 0.5, 1., 0.0625, 1.));
 static SHAPE772: LazyLock<VoxelShape> =
-    LazyLock::new(|| collision::box_shape(0.5, 0., 0., 1., 0.0625, 0.5));
+    LazyLock::new(|| shape::box_shape(0.5, 0., 0., 1., 0.0625, 0.5));
 static SHAPE773: LazyLock<VoxelShape> =
-    LazyLock::new(|| collision::box_shape(0., 0., 0., 1., 0.0625, 0.5));
+    LazyLock::new(|| shape::box_shape(0., 0., 0., 1., 0.0625, 0.5));
 static SHAPE774: LazyLock<VoxelShape> =
-    LazyLock::new(|| collision::box_shape(0., 0.6875, 0., 1., 0.9375, 1.));
+    LazyLock::new(|| shape::box_shape(0., 0.6875, 0., 1., 0.9375, 1.));
 static SHAPE775: LazyLock<VoxelShape> = LazyLock::new(|| {
-    let s = collision::box_shape(0.3125, 0., 0.5625, 0.6875, 0.9375, 0.9375);
-    let s = Shapes::or(s, collision::box_shape(0., 0.6875, 0., 0.3125, 0.9375, 1.));
-    let s = Shapes::or(
-        s,
-        collision::box_shape(0.3125, 0.6875, 0., 1., 0.9375, 0.5625),
-    );
-    let s = Shapes::or(
-        s,
-        collision::box_shape(0.3125, 0.6875, 0.9375, 1., 0.9375, 1.),
-    );
+    let s = shape::box_shape(0.3125, 0., 0.5625, 0.6875, 0.9375, 0.9375);
+    let s = Shapes::or(s, shape::box_shape(0., 0.6875, 0., 0.3125, 0.9375, 1.));
+    let s = Shapes::or(s, shape::box_shape(0.3125, 0.6875, 0., 1., 0.9375, 0.5625));
+    let s = Shapes::or(s, shape::box_shape(0.3125, 0.6875, 0.9375, 1., 0.9375, 1.));
     Shapes::or(
         s,
-        collision::box_shape(0.6875, 0.6875, 0.5625, 1., 0.9375, 0.9375),
+        shape::box_shape(0.6875, 0.6875, 0.5625, 1., 0.9375, 0.9375),
     )
 });
 static SHAPE776: LazyLock<VoxelShape> =
-    LazyLock::new(|| collision::box_shape(0., 0.6875, 0., 1., 0.8125, 1.));
+    LazyLock::new(|| shape::box_shape(0., 0.6875, 0., 1., 0.8125, 1.));
 static SHAPE777: LazyLock<VoxelShape> = LazyLock::new(|| {
-    let s = collision::box_shape(0.3125, 0., 0.5625, 0.6875, 0.8125, 0.9375);
-    let s = Shapes::or(s, collision::box_shape(0., 0.6875, 0., 0.3125, 0.8125, 1.));
-    let s = Shapes::or(
-        s,
-        collision::box_shape(0.3125, 0.6875, 0., 1., 0.8125, 0.5625),
-    );
-    let s = Shapes::or(
-        s,
-        collision::box_shape(0.3125, 0.6875, 0.9375, 1., 0.8125, 1.),
-    );
+    let s = shape::box_shape(0.3125, 0., 0.5625, 0.6875, 0.8125, 0.9375);
+    let s = Shapes::or(s, shape::box_shape(0., 0.6875, 0., 0.3125, 0.8125, 1.));
+    let s = Shapes::or(s, shape::box_shape(0.3125, 0.6875, 0., 1., 0.8125, 0.5625));
+    let s = Shapes::or(s, shape::box_shape(0.3125, 0.6875, 0.9375, 1., 0.8125, 1.));
     Shapes::or(
         s,
-        collision::box_shape(0.6875, 0.6875, 0.5625, 1., 0.8125, 0.9375),
+        shape::box_shape(0.6875, 0.6875, 0.5625, 1., 0.8125, 0.9375),
     )
 });
 static SHAPE778: LazyLock<VoxelShape> =
-    LazyLock::new(|| collision::box_shape(0.3125, 0., 0.5625, 0.6875, 0.8125, 0.9375));
+    LazyLock::new(|| shape::box_shape(0.3125, 0., 0.5625, 0.6875, 0.8125, 0.9375));
 static SHAPE779: LazyLock<VoxelShape> = LazyLock::new(|| {
-    let s = collision::box_shape(0.3125, 0., 0.0625, 0.6875, 0.9375, 0.4375);
-    let s = Shapes::or(s, collision::box_shape(0., 0.6875, 0., 0.3125, 0.9375, 1.));
-    let s = Shapes::or(
-        s,
-        collision::box_shape(0.3125, 0.6875, 0., 1., 0.9375, 0.0625),
-    );
-    let s = Shapes::or(
-        s,
-        collision::box_shape(0.3125, 0.6875, 0.4375, 1., 0.9375, 1.),
-    );
+    let s = shape::box_shape(0.3125, 0., 0.0625, 0.6875, 0.9375, 0.4375);
+    let s = Shapes::or(s, shape::box_shape(0., 0.6875, 0., 0.3125, 0.9375, 1.));
+    let s = Shapes::or(s, shape::box_shape(0.3125, 0.6875, 0., 1., 0.9375, 0.0625));
+    let s = Shapes::or(s, shape::box_shape(0.3125, 0.6875, 0.4375, 1., 0.9375, 1.));
     Shapes::or(
         s,
-        collision::box_shape(0.6875, 0.6875, 0.0625, 1., 0.9375, 0.4375),
+        shape::box_shape(0.6875, 0.6875, 0.0625, 1., 0.9375, 0.4375),
     )
 });
 static SHAPE780: LazyLock<VoxelShape> = LazyLock::new(|| {
-    let s = collision::box_shape(0.3125, 0., 0.0625, 0.6875, 0.8125, 0.4375);
-    let s = Shapes::or(s, collision::box_shape(0., 0.6875, 0., 0.3125, 0.8125, 1.));
-    let s = Shapes::or(
-        s,
-        collision::box_shape(0.3125, 0.6875, 0., 1., 0.8125, 0.0625),
-    );
-    let s = Shapes::or(
-        s,
-        collision::box_shape(0.3125, 0.6875, 0.4375, 1., 0.8125, 1.),
-    );
+    let s = shape::box_shape(0.3125, 0., 0.0625, 0.6875, 0.8125, 0.4375);
+    let s = Shapes::or(s, shape::box_shape(0., 0.6875, 0., 0.3125, 0.8125, 1.));
+    let s = Shapes::or(s, shape::box_shape(0.3125, 0.6875, 0., 1., 0.8125, 0.0625));
+    let s = Shapes::or(s, shape::box_shape(0.3125, 0.6875, 0.4375, 1., 0.8125, 1.));
     Shapes::or(
         s,
-        collision::box_shape(0.6875, 0.6875, 0.0625, 1., 0.8125, 0.4375),
+        shape::box_shape(0.6875, 0.6875, 0.0625, 1., 0.8125, 0.4375),
     )
 });
 static SHAPE781: LazyLock<VoxelShape> =
-    LazyLock::new(|| collision::box_shape(0.3125, 0., 0.0625, 0.6875, 0.8125, 0.4375));
+    LazyLock::new(|| shape::box_shape(0.3125, 0., 0.0625, 0.6875, 0.8125, 0.4375));
 static SHAPE782: LazyLock<VoxelShape> = LazyLock::new(|| {
-    let s = collision::box_shape(0.5625, 0., 0.3125, 0.9375, 0.9375, 0.6875);
-    let s = Shapes::or(s, collision::box_shape(0., 0.6875, 0., 0.5625, 0.9375, 1.));
-    let s = Shapes::or(
-        s,
-        collision::box_shape(0.5625, 0.6875, 0., 1., 0.9375, 0.3125),
-    );
-    let s = Shapes::or(
-        s,
-        collision::box_shape(0.5625, 0.6875, 0.6875, 1., 0.9375, 1.),
-    );
+    let s = shape::box_shape(0.5625, 0., 0.3125, 0.9375, 0.9375, 0.6875);
+    let s = Shapes::or(s, shape::box_shape(0., 0.6875, 0., 0.5625, 0.9375, 1.));
+    let s = Shapes::or(s, shape::box_shape(0.5625, 0.6875, 0., 1., 0.9375, 0.3125));
+    let s = Shapes::or(s, shape::box_shape(0.5625, 0.6875, 0.6875, 1., 0.9375, 1.));
     Shapes::or(
         s,
-        collision::box_shape(0.9375, 0.6875, 0.3125, 1., 0.9375, 0.6875),
+        shape::box_shape(0.9375, 0.6875, 0.3125, 1., 0.9375, 0.6875),
     )
 });
 static SHAPE783: LazyLock<VoxelShape> = LazyLock::new(|| {
-    let s = collision::box_shape(0.5625, 0., 0.3125, 0.9375, 0.8125, 0.6875);
-    let s = Shapes::or(s, collision::box_shape(0., 0.6875, 0., 0.5625, 0.8125, 1.));
-    let s = Shapes::or(
-        s,
-        collision::box_shape(0.5625, 0.6875, 0., 1., 0.8125, 0.3125),
-    );
-    let s = Shapes::or(
-        s,
-        collision::box_shape(0.5625, 0.6875, 0.6875, 1., 0.8125, 1.),
-    );
+    let s = shape::box_shape(0.5625, 0., 0.3125, 0.9375, 0.8125, 0.6875);
+    let s = Shapes::or(s, shape::box_shape(0., 0.6875, 0., 0.5625, 0.8125, 1.));
+    let s = Shapes::or(s, shape::box_shape(0.5625, 0.6875, 0., 1., 0.8125, 0.3125));
+    let s = Shapes::or(s, shape::box_shape(0.5625, 0.6875, 0.6875, 1., 0.8125, 1.));
     Shapes::or(
         s,
-        collision::box_shape(0.9375, 0.6875, 0.3125, 1., 0.8125, 0.6875),
+        shape::box_shape(0.9375, 0.6875, 0.3125, 1., 0.8125, 0.6875),
     )
 });
 static SHAPE784: LazyLock<VoxelShape> =
-    LazyLock::new(|| collision::box_shape(0.5625, 0., 0.3125, 0.9375, 0.8125, 0.6875));
+    LazyLock::new(|| shape::box_shape(0.5625, 0., 0.3125, 0.9375, 0.8125, 0.6875));
 static SHAPE785: LazyLock<VoxelShape> = LazyLock::new(|| {
-    let s = collision::box_shape(0.0625, 0., 0.3125, 0.4375, 0.9375, 0.6875);
-    let s = Shapes::or(s, collision::box_shape(0., 0.6875, 0., 0.0625, 0.9375, 1.));
-    let s = Shapes::or(
-        s,
-        collision::box_shape(0.0625, 0.6875, 0., 1., 0.9375, 0.3125),
-    );
-    let s = Shapes::or(
-        s,
-        collision::box_shape(0.0625, 0.6875, 0.6875, 1., 0.9375, 1.),
-    );
+    let s = shape::box_shape(0.0625, 0., 0.3125, 0.4375, 0.9375, 0.6875);
+    let s = Shapes::or(s, shape::box_shape(0., 0.6875, 0., 0.0625, 0.9375, 1.));
+    let s = Shapes::or(s, shape::box_shape(0.0625, 0.6875, 0., 1., 0.9375, 0.3125));
+    let s = Shapes::or(s, shape::box_shape(0.0625, 0.6875, 0.6875, 1., 0.9375, 1.));
     Shapes::or(
         s,
-        collision::box_shape(0.4375, 0.6875, 0.3125, 1., 0.9375, 0.6875),
+        shape::box_shape(0.4375, 0.6875, 0.3125, 1., 0.9375, 0.6875),
     )
 });
 static SHAPE786: LazyLock<VoxelShape> = LazyLock::new(|| {
-    let s = collision::box_shape(0.0625, 0., 0.3125, 0.4375, 0.8125, 0.6875);
-    let s = Shapes::or(s, collision::box_shape(0., 0.6875, 0., 0.0625, 0.8125, 1.));
-    let s = Shapes::or(
-        s,
-        collision::box_shape(0.0625, 0.6875, 0., 1., 0.8125, 0.3125),
-    );
-    let s = Shapes::or(
-        s,
-        collision::box_shape(0.0625, 0.6875, 0.6875, 1., 0.8125, 1.),
-    );
+    let s = shape::box_shape(0.0625, 0., 0.3125, 0.4375, 0.8125, 0.6875);
+    let s = Shapes::or(s, shape::box_shape(0., 0.6875, 0., 0.0625, 0.8125, 1.));
+    let s = Shapes::or(s, shape::box_shape(0.0625, 0.6875, 0., 1., 0.8125, 0.3125));
+    let s = Shapes::or(s, shape::box_shape(0.0625, 0.6875, 0.6875, 1., 0.8125, 1.));
     Shapes::or(
         s,
-        collision::box_shape(0.4375, 0.6875, 0.3125, 1., 0.8125, 0.6875),
+        shape::box_shape(0.4375, 0.6875, 0.3125, 1., 0.8125, 0.6875),
     )
 });
 static SHAPE787: LazyLock<VoxelShape> =
-    LazyLock::new(|| collision::box_shape(0.0625, 0., 0.3125, 0.4375, 0.8125, 0.6875));
+    LazyLock::new(|| shape::box_shape(0.0625, 0., 0.3125, 0.4375, 0.8125, 0.6875));
 static SHAPE788: LazyLock<VoxelShape> =
-    LazyLock::new(|| collision::box_shape(0.3125, 0., 0.5625, 0.6875, 1., 0.9375));
+    LazyLock::new(|| shape::box_shape(0.3125, 0., 0.5625, 0.6875, 1., 0.9375));
 static SHAPE789: LazyLock<VoxelShape> =
-    LazyLock::new(|| collision::box_shape(0.3125, 0., 0.0625, 0.6875, 1., 0.4375));
+    LazyLock::new(|| shape::box_shape(0.3125, 0., 0.0625, 0.6875, 1., 0.4375));
 static SHAPE790: LazyLock<VoxelShape> =
-    LazyLock::new(|| collision::box_shape(0.5625, 0., 0.3125, 0.9375, 1., 0.6875));
+    LazyLock::new(|| shape::box_shape(0.5625, 0., 0.3125, 0.9375, 1., 0.6875));
 static SHAPE791: LazyLock<VoxelShape> =
-    LazyLock::new(|| collision::box_shape(0.0625, 0., 0.3125, 0.4375, 1., 0.6875));
+    LazyLock::new(|| shape::box_shape(0.0625, 0., 0.3125, 0.4375, 1., 0.6875));
 static SHAPE792: LazyLock<VoxelShape> = LazyLock::new(|| {
-    collision::box_shape(
+    shape::box_shape(
         0.375,
         0.10000000149011612,
         0.375,
@@ -5137,1018 +3983,808 @@ static SHAPE792: LazyLock<VoxelShape> = LazyLock::new(|| {
     )
 });
 static SHAPE793: LazyLock<VoxelShape> =
-    LazyLock::new(|| collision::box_shape(0.375, 0.625, 0.375, 1.125, 1., 1.125));
+    LazyLock::new(|| shape::box_shape(0.375, 0.625, 0.375, 1.125, 1., 1.125));
 static SHAPE794: LazyLock<VoxelShape> =
-    LazyLock::new(|| collision::box_shape(0., 0., 0., 1., 0.09375, 1.));
+    LazyLock::new(|| shape::box_shape(0., 0., 0., 1., 0.09375, 1.));
 static SHAPE795: LazyLock<VoxelShape> = LazyLock::new(|| {
-    let s = collision::box_shape(0., 0., 0., 1., 0.0625, 1.);
-    Shapes::or(s, collision::box_shape(0., 0.0625, 0., 0.0625, 0.625, 1.))
+    let s = shape::box_shape(0., 0., 0., 1., 0.0625, 1.);
+    Shapes::or(s, shape::box_shape(0., 0.0625, 0., 0.0625, 0.625, 1.))
 });
 static SHAPE796: LazyLock<VoxelShape> = LazyLock::new(|| {
-    let s = collision::box_shape(0., 0., 0., 1., 0.0625, 1.);
-    Shapes::or(s, collision::box_shape(0., 0.0625, 0.9375, 1., 0.625, 1.))
+    let s = shape::box_shape(0., 0., 0., 1., 0.0625, 1.);
+    Shapes::or(s, shape::box_shape(0., 0.0625, 0.9375, 1., 0.625, 1.))
 });
 static SHAPE797: LazyLock<VoxelShape> = LazyLock::new(|| {
-    let s = collision::box_shape(0., 0., 0., 1., 0.0625, 1.);
-    let s = Shapes::or(s, collision::box_shape(0., 0.0625, 0., 0.0625, 0.625, 1.));
-    Shapes::or(
-        s,
-        collision::box_shape(0.0625, 0.0625, 0.9375, 1., 0.625, 1.),
-    )
+    let s = shape::box_shape(0., 0., 0., 1., 0.0625, 1.);
+    let s = Shapes::or(s, shape::box_shape(0., 0.0625, 0., 0.0625, 0.625, 1.));
+    Shapes::or(s, shape::box_shape(0.0625, 0.0625, 0.9375, 1., 0.625, 1.))
 });
 static SHAPE798: LazyLock<VoxelShape> = LazyLock::new(|| {
-    let s = collision::box_shape(0., 0., 0., 1., 0.0625, 1.);
-    let s = Shapes::or(s, collision::box_shape(0., 0.0625, 0., 0.0625, 1., 1.));
-    Shapes::or(
-        s,
-        collision::box_shape(0.0625, 0.0625, 0.9375, 1., 0.625, 1.),
-    )
+    let s = shape::box_shape(0., 0., 0., 1., 0.0625, 1.);
+    let s = Shapes::or(s, shape::box_shape(0., 0.0625, 0., 0.0625, 1., 1.));
+    Shapes::or(s, shape::box_shape(0.0625, 0.0625, 0.9375, 1., 0.625, 1.))
 });
 static SHAPE799: LazyLock<VoxelShape> = LazyLock::new(|| {
-    let s = collision::box_shape(0., 0., 0., 1., 0.0625, 1.);
-    let s = Shapes::or(s, collision::box_shape(0., 0.0625, 0., 0.0625, 0.625, 1.));
-    let s = Shapes::or(s, collision::box_shape(0.0625, 0.0625, 0.9375, 1., 1., 1.));
-    Shapes::or(s, collision::box_shape(0., 0.625, 0.9375, 0.0625, 1., 1.))
+    let s = shape::box_shape(0., 0., 0., 1., 0.0625, 1.);
+    let s = Shapes::or(s, shape::box_shape(0., 0.0625, 0., 0.0625, 0.625, 1.));
+    let s = Shapes::or(s, shape::box_shape(0.0625, 0.0625, 0.9375, 1., 1., 1.));
+    Shapes::or(s, shape::box_shape(0., 0.625, 0.9375, 0.0625, 1., 1.))
 });
 static SHAPE800: LazyLock<VoxelShape> = LazyLock::new(|| {
-    let s = collision::box_shape(0., 0., 0., 1., 0.0625, 1.);
-    Shapes::or(s, collision::box_shape(0., 0.0625, 0., 1., 0.625, 0.0625))
+    let s = shape::box_shape(0., 0., 0., 1., 0.0625, 1.);
+    Shapes::or(s, shape::box_shape(0., 0.0625, 0., 1., 0.625, 0.0625))
 });
 static SHAPE801: LazyLock<VoxelShape> = LazyLock::new(|| {
-    let s = collision::box_shape(0., 0., 0., 1., 0.0625, 1.);
-    let s = Shapes::or(s, collision::box_shape(0., 0.0625, 0., 0.0625, 0.625, 1.));
-    Shapes::or(
-        s,
-        collision::box_shape(0.0625, 0.0625, 0., 1., 0.625, 0.0625),
-    )
+    let s = shape::box_shape(0., 0., 0., 1., 0.0625, 1.);
+    let s = Shapes::or(s, shape::box_shape(0., 0.0625, 0., 0.0625, 0.625, 1.));
+    Shapes::or(s, shape::box_shape(0.0625, 0.0625, 0., 1., 0.625, 0.0625))
 });
 static SHAPE802: LazyLock<VoxelShape> = LazyLock::new(|| {
-    let s = collision::box_shape(0., 0., 0., 1., 0.0625, 1.);
-    let s = Shapes::or(s, collision::box_shape(0., 0.0625, 0., 0.0625, 1., 1.));
-    Shapes::or(
-        s,
-        collision::box_shape(0.0625, 0.0625, 0., 1., 0.625, 0.0625),
-    )
+    let s = shape::box_shape(0., 0., 0., 1., 0.0625, 1.);
+    let s = Shapes::or(s, shape::box_shape(0., 0.0625, 0., 0.0625, 1., 1.));
+    Shapes::or(s, shape::box_shape(0.0625, 0.0625, 0., 1., 0.625, 0.0625))
 });
 static SHAPE803: LazyLock<VoxelShape> = LazyLock::new(|| {
-    let s = collision::box_shape(0., 0., 0., 1., 0.0625, 1.);
-    let s = Shapes::or(s, collision::box_shape(0., 0.0625, 0., 1., 0.625, 0.0625));
-    Shapes::or(s, collision::box_shape(0., 0.0625, 0.9375, 1., 0.625, 1.))
+    let s = shape::box_shape(0., 0., 0., 1., 0.0625, 1.);
+    let s = Shapes::or(s, shape::box_shape(0., 0.0625, 0., 1., 0.625, 0.0625));
+    Shapes::or(s, shape::box_shape(0., 0.0625, 0.9375, 1., 0.625, 1.))
 });
 static SHAPE804: LazyLock<VoxelShape> = LazyLock::new(|| {
-    let s = collision::box_shape(0., 0., 0., 1., 0.0625, 1.);
-    let s = Shapes::or(s, collision::box_shape(0., 0.0625, 0., 0.0625, 0.625, 1.));
-    let s = Shapes::or(
-        s,
-        collision::box_shape(0.0625, 0.0625, 0., 1., 0.625, 0.0625),
-    );
-    Shapes::or(
-        s,
-        collision::box_shape(0.0625, 0.0625, 0.9375, 1., 0.625, 1.),
-    )
+    let s = shape::box_shape(0., 0., 0., 1., 0.0625, 1.);
+    let s = Shapes::or(s, shape::box_shape(0., 0.0625, 0., 0.0625, 0.625, 1.));
+    let s = Shapes::or(s, shape::box_shape(0.0625, 0.0625, 0., 1., 0.625, 0.0625));
+    Shapes::or(s, shape::box_shape(0.0625, 0.0625, 0.9375, 1., 0.625, 1.))
 });
 static SHAPE805: LazyLock<VoxelShape> = LazyLock::new(|| {
-    let s = collision::box_shape(0., 0., 0., 1., 0.0625, 1.);
-    let s = Shapes::or(s, collision::box_shape(0., 0.0625, 0., 0.0625, 1., 1.));
-    let s = Shapes::or(
-        s,
-        collision::box_shape(0.0625, 0.0625, 0., 1., 0.625, 0.0625),
-    );
-    Shapes::or(
-        s,
-        collision::box_shape(0.0625, 0.0625, 0.9375, 1., 0.625, 1.),
-    )
+    let s = shape::box_shape(0., 0., 0., 1., 0.0625, 1.);
+    let s = Shapes::or(s, shape::box_shape(0., 0.0625, 0., 0.0625, 1., 1.));
+    let s = Shapes::or(s, shape::box_shape(0.0625, 0.0625, 0., 1., 0.625, 0.0625));
+    Shapes::or(s, shape::box_shape(0.0625, 0.0625, 0.9375, 1., 0.625, 1.))
 });
 static SHAPE806: LazyLock<VoxelShape> = LazyLock::new(|| {
-    let s = collision::box_shape(0., 0., 0., 1., 0.0625, 1.);
-    let s = Shapes::or(s, collision::box_shape(0., 0.0625, 0., 1., 0.625, 0.0625));
-    Shapes::or(s, collision::box_shape(0., 0.0625, 0.9375, 1., 1., 1.))
+    let s = shape::box_shape(0., 0., 0., 1., 0.0625, 1.);
+    let s = Shapes::or(s, shape::box_shape(0., 0.0625, 0., 1., 0.625, 0.0625));
+    Shapes::or(s, shape::box_shape(0., 0.0625, 0.9375, 1., 1., 1.))
 });
 static SHAPE807: LazyLock<VoxelShape> = LazyLock::new(|| {
-    let s = collision::box_shape(0., 0., 0., 1., 0.0625, 1.);
-    let s = Shapes::or(s, collision::box_shape(0., 0.0625, 0., 0.0625, 0.625, 1.));
-    let s = Shapes::or(
-        s,
-        collision::box_shape(0.0625, 0.0625, 0., 1., 0.625, 0.0625),
-    );
-    let s = Shapes::or(s, collision::box_shape(0.0625, 0.0625, 0.9375, 1., 1., 1.));
-    Shapes::or(s, collision::box_shape(0., 0.625, 0.9375, 0.0625, 1., 1.))
+    let s = shape::box_shape(0., 0., 0., 1., 0.0625, 1.);
+    let s = Shapes::or(s, shape::box_shape(0., 0.0625, 0., 0.0625, 0.625, 1.));
+    let s = Shapes::or(s, shape::box_shape(0.0625, 0.0625, 0., 1., 0.625, 0.0625));
+    let s = Shapes::or(s, shape::box_shape(0.0625, 0.0625, 0.9375, 1., 1., 1.));
+    Shapes::or(s, shape::box_shape(0., 0.625, 0.9375, 0.0625, 1., 1.))
 });
 static SHAPE808: LazyLock<VoxelShape> = LazyLock::new(|| {
-    let s = collision::box_shape(0., 0., 0., 1., 0.0625, 1.);
-    let s = Shapes::or(s, collision::box_shape(0., 0.0625, 0., 0.0625, 1., 1.));
-    let s = Shapes::or(
-        s,
-        collision::box_shape(0.0625, 0.0625, 0., 1., 0.625, 0.0625),
-    );
-    Shapes::or(s, collision::box_shape(0.0625, 0.0625, 0.9375, 1., 1., 1.))
+    let s = shape::box_shape(0., 0., 0., 1., 0.0625, 1.);
+    let s = Shapes::or(s, shape::box_shape(0., 0.0625, 0., 0.0625, 1., 1.));
+    let s = Shapes::or(s, shape::box_shape(0.0625, 0.0625, 0., 1., 0.625, 0.0625));
+    Shapes::or(s, shape::box_shape(0.0625, 0.0625, 0.9375, 1., 1., 1.))
 });
 static SHAPE809: LazyLock<VoxelShape> = LazyLock::new(|| {
-    let s = collision::box_shape(0., 0., 0., 1., 0.0625, 1.);
-    let s = Shapes::or(s, collision::box_shape(0., 0.0625, 0., 0.0625, 0.625, 1.));
-    let s = Shapes::or(s, collision::box_shape(0.0625, 0.0625, 0., 1., 1., 0.0625));
-    Shapes::or(s, collision::box_shape(0., 0.625, 0., 0.0625, 1., 0.0625))
+    let s = shape::box_shape(0., 0., 0., 1., 0.0625, 1.);
+    let s = Shapes::or(s, shape::box_shape(0., 0.0625, 0., 0.0625, 0.625, 1.));
+    let s = Shapes::or(s, shape::box_shape(0.0625, 0.0625, 0., 1., 1., 0.0625));
+    Shapes::or(s, shape::box_shape(0., 0.625, 0., 0.0625, 1., 0.0625))
 });
 static SHAPE810: LazyLock<VoxelShape> = LazyLock::new(|| {
-    let s = collision::box_shape(0., 0., 0., 1., 0.0625, 1.);
-    let s = Shapes::or(s, collision::box_shape(0., 0.0625, 0., 1., 1., 0.0625));
-    Shapes::or(s, collision::box_shape(0., 0.0625, 0.9375, 1., 0.625, 1.))
+    let s = shape::box_shape(0., 0., 0., 1., 0.0625, 1.);
+    let s = Shapes::or(s, shape::box_shape(0., 0.0625, 0., 1., 1., 0.0625));
+    Shapes::or(s, shape::box_shape(0., 0.0625, 0.9375, 1., 0.625, 1.))
 });
 static SHAPE811: LazyLock<VoxelShape> = LazyLock::new(|| {
-    let s = collision::box_shape(0., 0., 0., 1., 0.0625, 1.);
-    let s = Shapes::or(s, collision::box_shape(0., 0.0625, 0., 0.0625, 0.625, 1.));
-    let s = Shapes::or(s, collision::box_shape(0.0625, 0.0625, 0., 1., 1., 0.0625));
-    let s = Shapes::or(
-        s,
-        collision::box_shape(0.0625, 0.0625, 0.9375, 1., 0.625, 1.),
-    );
-    Shapes::or(s, collision::box_shape(0., 0.625, 0., 0.0625, 1., 0.0625))
+    let s = shape::box_shape(0., 0., 0., 1., 0.0625, 1.);
+    let s = Shapes::or(s, shape::box_shape(0., 0.0625, 0., 0.0625, 0.625, 1.));
+    let s = Shapes::or(s, shape::box_shape(0.0625, 0.0625, 0., 1., 1., 0.0625));
+    let s = Shapes::or(s, shape::box_shape(0.0625, 0.0625, 0.9375, 1., 0.625, 1.));
+    Shapes::or(s, shape::box_shape(0., 0.625, 0., 0.0625, 1., 0.0625))
 });
 static SHAPE812: LazyLock<VoxelShape> = LazyLock::new(|| {
-    let s = collision::box_shape(0., 0., 0., 1., 0.0625, 1.);
-    let s = Shapes::or(s, collision::box_shape(0., 0.0625, 0., 0.0625, 1., 1.));
-    let s = Shapes::or(s, collision::box_shape(0.0625, 0.0625, 0., 1., 1., 0.0625));
-    Shapes::or(
-        s,
-        collision::box_shape(0.0625, 0.0625, 0.9375, 1., 0.625, 1.),
-    )
+    let s = shape::box_shape(0., 0., 0., 1., 0.0625, 1.);
+    let s = Shapes::or(s, shape::box_shape(0., 0.0625, 0., 0.0625, 1., 1.));
+    let s = Shapes::or(s, shape::box_shape(0.0625, 0.0625, 0., 1., 1., 0.0625));
+    Shapes::or(s, shape::box_shape(0.0625, 0.0625, 0.9375, 1., 0.625, 1.))
 });
 static SHAPE813: LazyLock<VoxelShape> = LazyLock::new(|| {
-    let s = collision::box_shape(0., 0., 0., 1., 0.0625, 1.);
-    let s = Shapes::or(s, collision::box_shape(0., 0.0625, 0., 0.0625, 0.625, 1.));
-    let s = Shapes::or(s, collision::box_shape(0.0625, 0.0625, 0., 1., 1., 0.0625));
-    let s = Shapes::or(s, collision::box_shape(0.0625, 0.0625, 0.9375, 1., 1., 1.));
-    let s = Shapes::or(s, collision::box_shape(0., 0.625, 0., 0.0625, 1., 0.0625));
-    Shapes::or(s, collision::box_shape(0., 0.625, 0.9375, 0.0625, 1., 1.))
+    let s = shape::box_shape(0., 0., 0., 1., 0.0625, 1.);
+    let s = Shapes::or(s, shape::box_shape(0., 0.0625, 0., 0.0625, 0.625, 1.));
+    let s = Shapes::or(s, shape::box_shape(0.0625, 0.0625, 0., 1., 1., 0.0625));
+    let s = Shapes::or(s, shape::box_shape(0.0625, 0.0625, 0.9375, 1., 1., 1.));
+    let s = Shapes::or(s, shape::box_shape(0., 0.625, 0., 0.0625, 1., 0.0625));
+    Shapes::or(s, shape::box_shape(0., 0.625, 0.9375, 0.0625, 1., 1.))
 });
 static SHAPE814: LazyLock<VoxelShape> = LazyLock::new(|| {
-    let s = collision::box_shape(0., 0., 0., 1., 0.0625, 1.);
-    Shapes::or(s, collision::box_shape(0.9375, 0.0625, 0., 1., 0.625, 1.))
+    let s = shape::box_shape(0., 0., 0., 1., 0.0625, 1.);
+    Shapes::or(s, shape::box_shape(0.9375, 0.0625, 0., 1., 0.625, 1.))
 });
 static SHAPE815: LazyLock<VoxelShape> = LazyLock::new(|| {
-    let s = collision::box_shape(0., 0., 0., 1., 0.0625, 1.);
-    let s = Shapes::or(s, collision::box_shape(0., 0.0625, 0., 0.0625, 0.625, 1.));
-    Shapes::or(s, collision::box_shape(0.9375, 0.0625, 0., 1., 0.625, 1.))
+    let s = shape::box_shape(0., 0., 0., 1., 0.0625, 1.);
+    let s = Shapes::or(s, shape::box_shape(0., 0.0625, 0., 0.0625, 0.625, 1.));
+    Shapes::or(s, shape::box_shape(0.9375, 0.0625, 0., 1., 0.625, 1.))
 });
 static SHAPE816: LazyLock<VoxelShape> = LazyLock::new(|| {
-    let s = collision::box_shape(0., 0., 0., 1., 0.0625, 1.);
-    let s = Shapes::or(s, collision::box_shape(0., 0.0625, 0., 0.0625, 1., 1.));
-    Shapes::or(s, collision::box_shape(0.9375, 0.0625, 0., 1., 0.625, 1.))
+    let s = shape::box_shape(0., 0., 0., 1., 0.0625, 1.);
+    let s = Shapes::or(s, shape::box_shape(0., 0.0625, 0., 0.0625, 1., 1.));
+    Shapes::or(s, shape::box_shape(0.9375, 0.0625, 0., 1., 0.625, 1.))
 });
 static SHAPE817: LazyLock<VoxelShape> = LazyLock::new(|| {
-    let s = collision::box_shape(0., 0., 0., 1., 0.0625, 1.);
-    let s = Shapes::or(s, collision::box_shape(0., 0.0625, 0.9375, 1., 0.625, 1.));
-    Shapes::or(
-        s,
-        collision::box_shape(0.9375, 0.0625, 0., 1., 0.625, 0.9375),
-    )
+    let s = shape::box_shape(0., 0., 0., 1., 0.0625, 1.);
+    let s = Shapes::or(s, shape::box_shape(0., 0.0625, 0.9375, 1., 0.625, 1.));
+    Shapes::or(s, shape::box_shape(0.9375, 0.0625, 0., 1., 0.625, 0.9375))
 });
 static SHAPE818: LazyLock<VoxelShape> = LazyLock::new(|| {
-    let s = collision::box_shape(0., 0., 0., 1., 0.0625, 1.);
-    let s = Shapes::or(s, collision::box_shape(0., 0.0625, 0., 0.0625, 0.625, 1.));
-    let s = Shapes::or(
-        s,
-        collision::box_shape(0.0625, 0.0625, 0.9375, 1., 0.625, 1.),
-    );
-    Shapes::or(
-        s,
-        collision::box_shape(0.9375, 0.0625, 0., 1., 0.625, 0.9375),
-    )
+    let s = shape::box_shape(0., 0., 0., 1., 0.0625, 1.);
+    let s = Shapes::or(s, shape::box_shape(0., 0.0625, 0., 0.0625, 0.625, 1.));
+    let s = Shapes::or(s, shape::box_shape(0.0625, 0.0625, 0.9375, 1., 0.625, 1.));
+    Shapes::or(s, shape::box_shape(0.9375, 0.0625, 0., 1., 0.625, 0.9375))
 });
 static SHAPE819: LazyLock<VoxelShape> = LazyLock::new(|| {
-    let s = collision::box_shape(0., 0., 0., 1., 0.0625, 1.);
-    let s = Shapes::or(s, collision::box_shape(0., 0.0625, 0., 0.0625, 1., 1.));
-    let s = Shapes::or(
-        s,
-        collision::box_shape(0.0625, 0.0625, 0.9375, 1., 0.625, 1.),
-    );
-    Shapes::or(
-        s,
-        collision::box_shape(0.9375, 0.0625, 0., 1., 0.625, 0.9375),
-    )
+    let s = shape::box_shape(0., 0., 0., 1., 0.0625, 1.);
+    let s = Shapes::or(s, shape::box_shape(0., 0.0625, 0., 0.0625, 1., 1.));
+    let s = Shapes::or(s, shape::box_shape(0.0625, 0.0625, 0.9375, 1., 0.625, 1.));
+    Shapes::or(s, shape::box_shape(0.9375, 0.0625, 0., 1., 0.625, 0.9375))
 });
 static SHAPE820: LazyLock<VoxelShape> = LazyLock::new(|| {
-    let s = collision::box_shape(0., 0., 0., 1., 0.0625, 1.);
-    let s = Shapes::or(s, collision::box_shape(0., 0.0625, 0.9375, 1., 1., 1.));
-    Shapes::or(
-        s,
-        collision::box_shape(0.9375, 0.0625, 0., 1., 0.625, 0.9375),
-    )
+    let s = shape::box_shape(0., 0., 0., 1., 0.0625, 1.);
+    let s = Shapes::or(s, shape::box_shape(0., 0.0625, 0.9375, 1., 1., 1.));
+    Shapes::or(s, shape::box_shape(0.9375, 0.0625, 0., 1., 0.625, 0.9375))
 });
 static SHAPE821: LazyLock<VoxelShape> = LazyLock::new(|| {
-    let s = collision::box_shape(0., 0., 0., 1., 0.0625, 1.);
-    let s = Shapes::or(s, collision::box_shape(0., 0.0625, 0., 0.0625, 0.625, 1.));
-    let s = Shapes::or(s, collision::box_shape(0.0625, 0.0625, 0.9375, 1., 1., 1.));
-    let s = Shapes::or(
-        s,
-        collision::box_shape(0.9375, 0.0625, 0., 1., 0.625, 0.9375),
-    );
-    Shapes::or(s, collision::box_shape(0., 0.625, 0.9375, 0.0625, 1., 1.))
+    let s = shape::box_shape(0., 0., 0., 1., 0.0625, 1.);
+    let s = Shapes::or(s, shape::box_shape(0., 0.0625, 0., 0.0625, 0.625, 1.));
+    let s = Shapes::or(s, shape::box_shape(0.0625, 0.0625, 0.9375, 1., 1., 1.));
+    let s = Shapes::or(s, shape::box_shape(0.9375, 0.0625, 0., 1., 0.625, 0.9375));
+    Shapes::or(s, shape::box_shape(0., 0.625, 0.9375, 0.0625, 1., 1.))
 });
 static SHAPE822: LazyLock<VoxelShape> = LazyLock::new(|| {
-    let s = collision::box_shape(0., 0., 0., 1., 0.0625, 1.);
-    let s = Shapes::or(s, collision::box_shape(0., 0.0625, 0., 0.0625, 1., 1.));
-    let s = Shapes::or(s, collision::box_shape(0.0625, 0.0625, 0.9375, 1., 1., 1.));
-    Shapes::or(
-        s,
-        collision::box_shape(0.9375, 0.0625, 0., 1., 0.625, 0.9375),
-    )
+    let s = shape::box_shape(0., 0., 0., 1., 0.0625, 1.);
+    let s = Shapes::or(s, shape::box_shape(0., 0.0625, 0., 0.0625, 1., 1.));
+    let s = Shapes::or(s, shape::box_shape(0.0625, 0.0625, 0.9375, 1., 1., 1.));
+    Shapes::or(s, shape::box_shape(0.9375, 0.0625, 0., 1., 0.625, 0.9375))
 });
 static SHAPE823: LazyLock<VoxelShape> = LazyLock::new(|| {
-    let s = collision::box_shape(0., 0., 0., 1., 0.0625, 1.);
-    let s = Shapes::or(s, collision::box_shape(0., 0.0625, 0., 1., 0.625, 0.0625));
-    Shapes::or(
-        s,
-        collision::box_shape(0.9375, 0.0625, 0.0625, 1., 0.625, 1.),
-    )
+    let s = shape::box_shape(0., 0., 0., 1., 0.0625, 1.);
+    let s = Shapes::or(s, shape::box_shape(0., 0.0625, 0., 1., 0.625, 0.0625));
+    Shapes::or(s, shape::box_shape(0.9375, 0.0625, 0.0625, 1., 0.625, 1.))
 });
 static SHAPE824: LazyLock<VoxelShape> = LazyLock::new(|| {
-    let s = collision::box_shape(0., 0., 0., 1., 0.0625, 1.);
-    let s = Shapes::or(s, collision::box_shape(0., 0.0625, 0., 0.0625, 0.625, 1.));
-    let s = Shapes::or(
-        s,
-        collision::box_shape(0.0625, 0.0625, 0., 1., 0.625, 0.0625),
-    );
-    Shapes::or(
-        s,
-        collision::box_shape(0.9375, 0.0625, 0.0625, 1., 0.625, 1.),
-    )
+    let s = shape::box_shape(0., 0., 0., 1., 0.0625, 1.);
+    let s = Shapes::or(s, shape::box_shape(0., 0.0625, 0., 0.0625, 0.625, 1.));
+    let s = Shapes::or(s, shape::box_shape(0.0625, 0.0625, 0., 1., 0.625, 0.0625));
+    Shapes::or(s, shape::box_shape(0.9375, 0.0625, 0.0625, 1., 0.625, 1.))
 });
 static SHAPE825: LazyLock<VoxelShape> = LazyLock::new(|| {
-    let s = collision::box_shape(0., 0., 0., 1., 0.0625, 1.);
-    let s = Shapes::or(s, collision::box_shape(0., 0.0625, 0., 0.0625, 1., 1.));
-    let s = Shapes::or(
-        s,
-        collision::box_shape(0.0625, 0.0625, 0., 1., 0.625, 0.0625),
-    );
-    Shapes::or(
-        s,
-        collision::box_shape(0.9375, 0.0625, 0.0625, 1., 0.625, 1.),
-    )
+    let s = shape::box_shape(0., 0., 0., 1., 0.0625, 1.);
+    let s = Shapes::or(s, shape::box_shape(0., 0.0625, 0., 0.0625, 1., 1.));
+    let s = Shapes::or(s, shape::box_shape(0.0625, 0.0625, 0., 1., 0.625, 0.0625));
+    Shapes::or(s, shape::box_shape(0.9375, 0.0625, 0.0625, 1., 0.625, 1.))
 });
 static SHAPE826: LazyLock<VoxelShape> = LazyLock::new(|| {
-    let s = collision::box_shape(0., 0., 0., 1., 0.0625, 1.);
-    let s = Shapes::or(s, collision::box_shape(0., 0.0625, 0., 1., 0.625, 0.0625));
-    let s = Shapes::or(s, collision::box_shape(0., 0.0625, 0.9375, 1., 0.625, 1.));
+    let s = shape::box_shape(0., 0., 0., 1., 0.0625, 1.);
+    let s = Shapes::or(s, shape::box_shape(0., 0.0625, 0., 1., 0.625, 0.0625));
+    let s = Shapes::or(s, shape::box_shape(0., 0.0625, 0.9375, 1., 0.625, 1.));
     Shapes::or(
         s,
-        collision::box_shape(0.9375, 0.0625, 0.0625, 1., 0.625, 0.9375),
+        shape::box_shape(0.9375, 0.0625, 0.0625, 1., 0.625, 0.9375),
     )
 });
 static SHAPE827: LazyLock<VoxelShape> = LazyLock::new(|| {
-    let s = collision::box_shape(0., 0., 0., 1., 0.0625, 1.);
-    let s = Shapes::or(s, collision::box_shape(0., 0.0625, 0., 0.0625, 0.625, 1.));
-    let s = Shapes::or(
-        s,
-        collision::box_shape(0.0625, 0.0625, 0., 1., 0.625, 0.0625),
-    );
-    let s = Shapes::or(
-        s,
-        collision::box_shape(0.0625, 0.0625, 0.9375, 1., 0.625, 1.),
-    );
+    let s = shape::box_shape(0., 0., 0., 1., 0.0625, 1.);
+    let s = Shapes::or(s, shape::box_shape(0., 0.0625, 0., 0.0625, 0.625, 1.));
+    let s = Shapes::or(s, shape::box_shape(0.0625, 0.0625, 0., 1., 0.625, 0.0625));
+    let s = Shapes::or(s, shape::box_shape(0.0625, 0.0625, 0.9375, 1., 0.625, 1.));
     Shapes::or(
         s,
-        collision::box_shape(0.9375, 0.0625, 0.0625, 1., 0.625, 0.9375),
+        shape::box_shape(0.9375, 0.0625, 0.0625, 1., 0.625, 0.9375),
     )
 });
 static SHAPE828: LazyLock<VoxelShape> = LazyLock::new(|| {
-    let s = collision::box_shape(0., 0., 0., 1., 0.0625, 1.);
-    let s = Shapes::or(s, collision::box_shape(0., 0.0625, 0., 0.0625, 1., 1.));
-    let s = Shapes::or(
-        s,
-        collision::box_shape(0.0625, 0.0625, 0., 1., 0.625, 0.0625),
-    );
-    let s = Shapes::or(
-        s,
-        collision::box_shape(0.0625, 0.0625, 0.9375, 1., 0.625, 1.),
-    );
+    let s = shape::box_shape(0., 0., 0., 1., 0.0625, 1.);
+    let s = Shapes::or(s, shape::box_shape(0., 0.0625, 0., 0.0625, 1., 1.));
+    let s = Shapes::or(s, shape::box_shape(0.0625, 0.0625, 0., 1., 0.625, 0.0625));
+    let s = Shapes::or(s, shape::box_shape(0.0625, 0.0625, 0.9375, 1., 0.625, 1.));
     Shapes::or(
         s,
-        collision::box_shape(0.9375, 0.0625, 0.0625, 1., 0.625, 0.9375),
+        shape::box_shape(0.9375, 0.0625, 0.0625, 1., 0.625, 0.9375),
     )
 });
 static SHAPE829: LazyLock<VoxelShape> = LazyLock::new(|| {
-    let s = collision::box_shape(0., 0., 0., 1., 0.0625, 1.);
-    let s = Shapes::or(s, collision::box_shape(0., 0.0625, 0., 1., 0.625, 0.0625));
-    let s = Shapes::or(s, collision::box_shape(0., 0.0625, 0.9375, 1., 1., 1.));
+    let s = shape::box_shape(0., 0., 0., 1., 0.0625, 1.);
+    let s = Shapes::or(s, shape::box_shape(0., 0.0625, 0., 1., 0.625, 0.0625));
+    let s = Shapes::or(s, shape::box_shape(0., 0.0625, 0.9375, 1., 1., 1.));
     Shapes::or(
         s,
-        collision::box_shape(0.9375, 0.0625, 0.0625, 1., 0.625, 0.9375),
+        shape::box_shape(0.9375, 0.0625, 0.0625, 1., 0.625, 0.9375),
     )
 });
 static SHAPE830: LazyLock<VoxelShape> = LazyLock::new(|| {
-    let s = collision::box_shape(0., 0., 0., 1., 0.0625, 1.);
-    let s = Shapes::or(s, collision::box_shape(0., 0.0625, 0., 0.0625, 0.625, 1.));
+    let s = shape::box_shape(0., 0., 0., 1., 0.0625, 1.);
+    let s = Shapes::or(s, shape::box_shape(0., 0.0625, 0., 0.0625, 0.625, 1.));
+    let s = Shapes::or(s, shape::box_shape(0.0625, 0.0625, 0., 1., 0.625, 0.0625));
+    let s = Shapes::or(s, shape::box_shape(0.0625, 0.0625, 0.9375, 1., 1., 1.));
     let s = Shapes::or(
         s,
-        collision::box_shape(0.0625, 0.0625, 0., 1., 0.625, 0.0625),
+        shape::box_shape(0.9375, 0.0625, 0.0625, 1., 0.625, 0.9375),
     );
-    let s = Shapes::or(s, collision::box_shape(0.0625, 0.0625, 0.9375, 1., 1., 1.));
-    let s = Shapes::or(
-        s,
-        collision::box_shape(0.9375, 0.0625, 0.0625, 1., 0.625, 0.9375),
-    );
-    Shapes::or(s, collision::box_shape(0., 0.625, 0.9375, 0.0625, 1., 1.))
+    Shapes::or(s, shape::box_shape(0., 0.625, 0.9375, 0.0625, 1., 1.))
 });
 static SHAPE831: LazyLock<VoxelShape> = LazyLock::new(|| {
-    let s = collision::box_shape(0., 0., 0., 1., 0.0625, 1.);
-    let s = Shapes::or(s, collision::box_shape(0., 0.0625, 0., 0.0625, 1., 1.));
-    let s = Shapes::or(
-        s,
-        collision::box_shape(0.0625, 0.0625, 0., 1., 0.625, 0.0625),
-    );
-    let s = Shapes::or(s, collision::box_shape(0.0625, 0.0625, 0.9375, 1., 1., 1.));
+    let s = shape::box_shape(0., 0., 0., 1., 0.0625, 1.);
+    let s = Shapes::or(s, shape::box_shape(0., 0.0625, 0., 0.0625, 1., 1.));
+    let s = Shapes::or(s, shape::box_shape(0.0625, 0.0625, 0., 1., 0.625, 0.0625));
+    let s = Shapes::or(s, shape::box_shape(0.0625, 0.0625, 0.9375, 1., 1., 1.));
     Shapes::or(
         s,
-        collision::box_shape(0.9375, 0.0625, 0.0625, 1., 0.625, 0.9375),
+        shape::box_shape(0.9375, 0.0625, 0.0625, 1., 0.625, 0.9375),
     )
 });
 static SHAPE832: LazyLock<VoxelShape> = LazyLock::new(|| {
-    let s = collision::box_shape(0., 0., 0., 1., 0.0625, 1.);
-    let s = Shapes::or(s, collision::box_shape(0., 0.0625, 0., 1., 1., 0.0625));
-    Shapes::or(
-        s,
-        collision::box_shape(0.9375, 0.0625, 0.0625, 1., 0.625, 1.),
-    )
+    let s = shape::box_shape(0., 0., 0., 1., 0.0625, 1.);
+    let s = Shapes::or(s, shape::box_shape(0., 0.0625, 0., 1., 1., 0.0625));
+    Shapes::or(s, shape::box_shape(0.9375, 0.0625, 0.0625, 1., 0.625, 1.))
 });
 static SHAPE833: LazyLock<VoxelShape> = LazyLock::new(|| {
-    let s = collision::box_shape(0., 0., 0., 1., 0.0625, 1.);
-    let s = Shapes::or(s, collision::box_shape(0., 0.0625, 0., 0.0625, 0.625, 1.));
-    let s = Shapes::or(s, collision::box_shape(0.0625, 0.0625, 0., 1., 1., 0.0625));
-    let s = Shapes::or(
-        s,
-        collision::box_shape(0.9375, 0.0625, 0.0625, 1., 0.625, 1.),
-    );
-    Shapes::or(s, collision::box_shape(0., 0.625, 0., 0.0625, 1., 0.0625))
+    let s = shape::box_shape(0., 0., 0., 1., 0.0625, 1.);
+    let s = Shapes::or(s, shape::box_shape(0., 0.0625, 0., 0.0625, 0.625, 1.));
+    let s = Shapes::or(s, shape::box_shape(0.0625, 0.0625, 0., 1., 1., 0.0625));
+    let s = Shapes::or(s, shape::box_shape(0.9375, 0.0625, 0.0625, 1., 0.625, 1.));
+    Shapes::or(s, shape::box_shape(0., 0.625, 0., 0.0625, 1., 0.0625))
 });
 static SHAPE834: LazyLock<VoxelShape> = LazyLock::new(|| {
-    let s = collision::box_shape(0., 0., 0., 1., 0.0625, 1.);
-    let s = Shapes::or(s, collision::box_shape(0., 0.0625, 0., 0.0625, 1., 1.));
-    let s = Shapes::or(s, collision::box_shape(0.0625, 0.0625, 0., 1., 1., 0.0625));
-    Shapes::or(
-        s,
-        collision::box_shape(0.9375, 0.0625, 0.0625, 1., 0.625, 1.),
-    )
+    let s = shape::box_shape(0., 0., 0., 1., 0.0625, 1.);
+    let s = Shapes::or(s, shape::box_shape(0., 0.0625, 0., 0.0625, 1., 1.));
+    let s = Shapes::or(s, shape::box_shape(0.0625, 0.0625, 0., 1., 1., 0.0625));
+    Shapes::or(s, shape::box_shape(0.9375, 0.0625, 0.0625, 1., 0.625, 1.))
 });
 static SHAPE835: LazyLock<VoxelShape> = LazyLock::new(|| {
-    let s = collision::box_shape(0., 0., 0., 1., 0.0625, 1.);
-    let s = Shapes::or(s, collision::box_shape(0., 0.0625, 0., 1., 1., 0.0625));
-    let s = Shapes::or(s, collision::box_shape(0., 0.0625, 0.9375, 1., 0.625, 1.));
+    let s = shape::box_shape(0., 0., 0., 1., 0.0625, 1.);
+    let s = Shapes::or(s, shape::box_shape(0., 0.0625, 0., 1., 1., 0.0625));
+    let s = Shapes::or(s, shape::box_shape(0., 0.0625, 0.9375, 1., 0.625, 1.));
     Shapes::or(
         s,
-        collision::box_shape(0.9375, 0.0625, 0.0625, 1., 0.625, 0.9375),
+        shape::box_shape(0.9375, 0.0625, 0.0625, 1., 0.625, 0.9375),
     )
 });
 static SHAPE836: LazyLock<VoxelShape> = LazyLock::new(|| {
-    let s = collision::box_shape(0., 0., 0., 1., 0.0625, 1.);
-    let s = Shapes::or(s, collision::box_shape(0., 0.0625, 0., 0.0625, 0.625, 1.));
-    let s = Shapes::or(s, collision::box_shape(0.0625, 0.0625, 0., 1., 1., 0.0625));
+    let s = shape::box_shape(0., 0., 0., 1., 0.0625, 1.);
+    let s = Shapes::or(s, shape::box_shape(0., 0.0625, 0., 0.0625, 0.625, 1.));
+    let s = Shapes::or(s, shape::box_shape(0.0625, 0.0625, 0., 1., 1., 0.0625));
+    let s = Shapes::or(s, shape::box_shape(0.0625, 0.0625, 0.9375, 1., 0.625, 1.));
     let s = Shapes::or(
         s,
-        collision::box_shape(0.0625, 0.0625, 0.9375, 1., 0.625, 1.),
+        shape::box_shape(0.9375, 0.0625, 0.0625, 1., 0.625, 0.9375),
     );
-    let s = Shapes::or(
-        s,
-        collision::box_shape(0.9375, 0.0625, 0.0625, 1., 0.625, 0.9375),
-    );
-    Shapes::or(s, collision::box_shape(0., 0.625, 0., 0.0625, 1., 0.0625))
+    Shapes::or(s, shape::box_shape(0., 0.625, 0., 0.0625, 1., 0.0625))
 });
 static SHAPE837: LazyLock<VoxelShape> = LazyLock::new(|| {
-    let s = collision::box_shape(0., 0., 0., 1., 0.0625, 1.);
-    let s = Shapes::or(s, collision::box_shape(0., 0.0625, 0., 0.0625, 1., 1.));
-    let s = Shapes::or(s, collision::box_shape(0.0625, 0.0625, 0., 1., 1., 0.0625));
-    let s = Shapes::or(
-        s,
-        collision::box_shape(0.0625, 0.0625, 0.9375, 1., 0.625, 1.),
-    );
+    let s = shape::box_shape(0., 0., 0., 1., 0.0625, 1.);
+    let s = Shapes::or(s, shape::box_shape(0., 0.0625, 0., 0.0625, 1., 1.));
+    let s = Shapes::or(s, shape::box_shape(0.0625, 0.0625, 0., 1., 1., 0.0625));
+    let s = Shapes::or(s, shape::box_shape(0.0625, 0.0625, 0.9375, 1., 0.625, 1.));
     Shapes::or(
         s,
-        collision::box_shape(0.9375, 0.0625, 0.0625, 1., 0.625, 0.9375),
+        shape::box_shape(0.9375, 0.0625, 0.0625, 1., 0.625, 0.9375),
     )
 });
 static SHAPE838: LazyLock<VoxelShape> = LazyLock::new(|| {
-    let s = collision::box_shape(0., 0., 0., 1., 0.0625, 1.);
-    let s = Shapes::or(s, collision::box_shape(0., 0.0625, 0., 1., 1., 0.0625));
-    let s = Shapes::or(s, collision::box_shape(0., 0.0625, 0.9375, 1., 1., 1.));
+    let s = shape::box_shape(0., 0., 0., 1., 0.0625, 1.);
+    let s = Shapes::or(s, shape::box_shape(0., 0.0625, 0., 1., 1., 0.0625));
+    let s = Shapes::or(s, shape::box_shape(0., 0.0625, 0.9375, 1., 1., 1.));
     Shapes::or(
         s,
-        collision::box_shape(0.9375, 0.0625, 0.0625, 1., 0.625, 0.9375),
+        shape::box_shape(0.9375, 0.0625, 0.0625, 1., 0.625, 0.9375),
     )
 });
 static SHAPE839: LazyLock<VoxelShape> = LazyLock::new(|| {
-    let s = collision::box_shape(0., 0., 0., 1., 0.0625, 1.);
-    let s = Shapes::or(s, collision::box_shape(0., 0.0625, 0., 0.0625, 0.625, 1.));
-    let s = Shapes::or(s, collision::box_shape(0.0625, 0.0625, 0., 1., 1., 0.0625));
-    let s = Shapes::or(s, collision::box_shape(0.0625, 0.0625, 0.9375, 1., 1., 1.));
+    let s = shape::box_shape(0., 0., 0., 1., 0.0625, 1.);
+    let s = Shapes::or(s, shape::box_shape(0., 0.0625, 0., 0.0625, 0.625, 1.));
+    let s = Shapes::or(s, shape::box_shape(0.0625, 0.0625, 0., 1., 1., 0.0625));
+    let s = Shapes::or(s, shape::box_shape(0.0625, 0.0625, 0.9375, 1., 1., 1.));
     let s = Shapes::or(
         s,
-        collision::box_shape(0.9375, 0.0625, 0.0625, 1., 0.625, 0.9375),
+        shape::box_shape(0.9375, 0.0625, 0.0625, 1., 0.625, 0.9375),
     );
-    let s = Shapes::or(s, collision::box_shape(0., 0.625, 0., 0.0625, 1., 0.0625));
-    Shapes::or(s, collision::box_shape(0., 0.625, 0.9375, 0.0625, 1., 1.))
+    let s = Shapes::or(s, shape::box_shape(0., 0.625, 0., 0.0625, 1., 0.0625));
+    Shapes::or(s, shape::box_shape(0., 0.625, 0.9375, 0.0625, 1., 1.))
 });
 static SHAPE840: LazyLock<VoxelShape> = LazyLock::new(|| {
-    let s = collision::box_shape(0., 0., 0., 1., 0.0625, 1.);
-    let s = Shapes::or(s, collision::box_shape(0., 0.0625, 0., 0.0625, 1., 1.));
-    let s = Shapes::or(s, collision::box_shape(0.0625, 0.0625, 0., 1., 1., 0.0625));
-    let s = Shapes::or(s, collision::box_shape(0.0625, 0.0625, 0.9375, 1., 1., 1.));
+    let s = shape::box_shape(0., 0., 0., 1., 0.0625, 1.);
+    let s = Shapes::or(s, shape::box_shape(0., 0.0625, 0., 0.0625, 1., 1.));
+    let s = Shapes::or(s, shape::box_shape(0.0625, 0.0625, 0., 1., 1., 0.0625));
+    let s = Shapes::or(s, shape::box_shape(0.0625, 0.0625, 0.9375, 1., 1., 1.));
     Shapes::or(
         s,
-        collision::box_shape(0.9375, 0.0625, 0.0625, 1., 0.625, 0.9375),
+        shape::box_shape(0.9375, 0.0625, 0.0625, 1., 0.625, 0.9375),
     )
 });
 static SHAPE841: LazyLock<VoxelShape> = LazyLock::new(|| {
-    let s = collision::box_shape(0., 0., 0., 1., 0.0625, 1.);
-    let s = Shapes::or(s, collision::box_shape(0., 0.0625, 0., 0.0625, 0.625, 1.));
-    Shapes::or(s, collision::box_shape(0.9375, 0.0625, 0., 1., 1., 1.))
+    let s = shape::box_shape(0., 0., 0., 1., 0.0625, 1.);
+    let s = Shapes::or(s, shape::box_shape(0., 0.0625, 0., 0.0625, 0.625, 1.));
+    Shapes::or(s, shape::box_shape(0.9375, 0.0625, 0., 1., 1., 1.))
 });
 static SHAPE842: LazyLock<VoxelShape> = LazyLock::new(|| {
-    let s = collision::box_shape(0., 0., 0., 1., 0.0625, 1.);
-    let s = Shapes::or(s, collision::box_shape(0., 0.0625, 0.9375, 1., 0.625, 1.));
-    let s = Shapes::or(s, collision::box_shape(0.9375, 0.0625, 0., 1., 1., 0.9375));
-    Shapes::or(s, collision::box_shape(0.9375, 0.625, 0.9375, 1., 1., 1.))
+    let s = shape::box_shape(0., 0., 0., 1., 0.0625, 1.);
+    let s = Shapes::or(s, shape::box_shape(0., 0.0625, 0.9375, 1., 0.625, 1.));
+    let s = Shapes::or(s, shape::box_shape(0.9375, 0.0625, 0., 1., 1., 0.9375));
+    Shapes::or(s, shape::box_shape(0.9375, 0.625, 0.9375, 1., 1., 1.))
 });
 static SHAPE843: LazyLock<VoxelShape> = LazyLock::new(|| {
-    let s = collision::box_shape(0., 0., 0., 1., 0.0625, 1.);
-    let s = Shapes::or(s, collision::box_shape(0., 0.0625, 0., 0.0625, 0.625, 1.));
-    let s = Shapes::or(
-        s,
-        collision::box_shape(0.0625, 0.0625, 0.9375, 1., 0.625, 1.),
-    );
-    let s = Shapes::or(s, collision::box_shape(0.9375, 0.0625, 0., 1., 1., 0.9375));
-    Shapes::or(s, collision::box_shape(0.9375, 0.625, 0.9375, 1., 1., 1.))
+    let s = shape::box_shape(0., 0., 0., 1., 0.0625, 1.);
+    let s = Shapes::or(s, shape::box_shape(0., 0.0625, 0., 0.0625, 0.625, 1.));
+    let s = Shapes::or(s, shape::box_shape(0.0625, 0.0625, 0.9375, 1., 0.625, 1.));
+    let s = Shapes::or(s, shape::box_shape(0.9375, 0.0625, 0., 1., 1., 0.9375));
+    Shapes::or(s, shape::box_shape(0.9375, 0.625, 0.9375, 1., 1., 1.))
 });
 static SHAPE844: LazyLock<VoxelShape> = LazyLock::new(|| {
-    let s = collision::box_shape(0., 0., 0., 1., 0.0625, 1.);
-    let s = Shapes::or(s, collision::box_shape(0., 0.0625, 0., 0.0625, 1., 1.));
-    let s = Shapes::or(
-        s,
-        collision::box_shape(0.0625, 0.0625, 0.9375, 1., 0.625, 1.),
-    );
-    let s = Shapes::or(s, collision::box_shape(0.9375, 0.0625, 0., 1., 1., 0.9375));
-    Shapes::or(s, collision::box_shape(0.9375, 0.625, 0.9375, 1., 1., 1.))
+    let s = shape::box_shape(0., 0., 0., 1., 0.0625, 1.);
+    let s = Shapes::or(s, shape::box_shape(0., 0.0625, 0., 0.0625, 1., 1.));
+    let s = Shapes::or(s, shape::box_shape(0.0625, 0.0625, 0.9375, 1., 0.625, 1.));
+    let s = Shapes::or(s, shape::box_shape(0.9375, 0.0625, 0., 1., 1., 0.9375));
+    Shapes::or(s, shape::box_shape(0.9375, 0.625, 0.9375, 1., 1., 1.))
 });
 static SHAPE845: LazyLock<VoxelShape> = LazyLock::new(|| {
-    let s = collision::box_shape(0., 0., 0., 1., 0.0625, 1.);
-    let s = Shapes::or(s, collision::box_shape(0., 0.0625, 0., 0.0625, 0.625, 1.));
-    let s = Shapes::or(s, collision::box_shape(0.0625, 0.0625, 0.9375, 1., 1., 1.));
-    let s = Shapes::or(s, collision::box_shape(0.9375, 0.0625, 0., 1., 1., 0.9375));
-    Shapes::or(s, collision::box_shape(0., 0.625, 0.9375, 0.0625, 1., 1.))
+    let s = shape::box_shape(0., 0., 0., 1., 0.0625, 1.);
+    let s = Shapes::or(s, shape::box_shape(0., 0.0625, 0., 0.0625, 0.625, 1.));
+    let s = Shapes::or(s, shape::box_shape(0.0625, 0.0625, 0.9375, 1., 1., 1.));
+    let s = Shapes::or(s, shape::box_shape(0.9375, 0.0625, 0., 1., 1., 0.9375));
+    Shapes::or(s, shape::box_shape(0., 0.625, 0.9375, 0.0625, 1., 1.))
 });
 static SHAPE846: LazyLock<VoxelShape> = LazyLock::new(|| {
-    let s = collision::box_shape(0., 0., 0., 1., 0.0625, 1.);
-    let s = Shapes::or(s, collision::box_shape(0., 0.0625, 0., 1., 0.625, 0.0625));
-    let s = Shapes::or(s, collision::box_shape(0.9375, 0.0625, 0.0625, 1., 1., 1.));
-    Shapes::or(s, collision::box_shape(0.9375, 0.625, 0., 1., 1., 0.0625))
+    let s = shape::box_shape(0., 0., 0., 1., 0.0625, 1.);
+    let s = Shapes::or(s, shape::box_shape(0., 0.0625, 0., 1., 0.625, 0.0625));
+    let s = Shapes::or(s, shape::box_shape(0.9375, 0.0625, 0.0625, 1., 1., 1.));
+    Shapes::or(s, shape::box_shape(0.9375, 0.625, 0., 1., 1., 0.0625))
 });
 static SHAPE847: LazyLock<VoxelShape> = LazyLock::new(|| {
-    let s = collision::box_shape(0., 0., 0., 1., 0.0625, 1.);
-    let s = Shapes::or(s, collision::box_shape(0., 0.0625, 0., 0.0625, 0.625, 1.));
-    let s = Shapes::or(
-        s,
-        collision::box_shape(0.0625, 0.0625, 0., 1., 0.625, 0.0625),
-    );
-    let s = Shapes::or(s, collision::box_shape(0.9375, 0.0625, 0.0625, 1., 1., 1.));
-    Shapes::or(s, collision::box_shape(0.9375, 0.625, 0., 1., 1., 0.0625))
+    let s = shape::box_shape(0., 0., 0., 1., 0.0625, 1.);
+    let s = Shapes::or(s, shape::box_shape(0., 0.0625, 0., 0.0625, 0.625, 1.));
+    let s = Shapes::or(s, shape::box_shape(0.0625, 0.0625, 0., 1., 0.625, 0.0625));
+    let s = Shapes::or(s, shape::box_shape(0.9375, 0.0625, 0.0625, 1., 1., 1.));
+    Shapes::or(s, shape::box_shape(0.9375, 0.625, 0., 1., 1., 0.0625))
 });
 static SHAPE848: LazyLock<VoxelShape> = LazyLock::new(|| {
-    let s = collision::box_shape(0., 0., 0., 1., 0.0625, 1.);
-    let s = Shapes::or(s, collision::box_shape(0., 0.0625, 0., 0.0625, 1., 1.));
-    let s = Shapes::or(
-        s,
-        collision::box_shape(0.0625, 0.0625, 0., 1., 0.625, 0.0625),
-    );
-    let s = Shapes::or(s, collision::box_shape(0.9375, 0.0625, 0.0625, 1., 1., 1.));
-    Shapes::or(s, collision::box_shape(0.9375, 0.625, 0., 1., 1., 0.0625))
+    let s = shape::box_shape(0., 0., 0., 1., 0.0625, 1.);
+    let s = Shapes::or(s, shape::box_shape(0., 0.0625, 0., 0.0625, 1., 1.));
+    let s = Shapes::or(s, shape::box_shape(0.0625, 0.0625, 0., 1., 0.625, 0.0625));
+    let s = Shapes::or(s, shape::box_shape(0.9375, 0.0625, 0.0625, 1., 1., 1.));
+    Shapes::or(s, shape::box_shape(0.9375, 0.625, 0., 1., 1., 0.0625))
 });
 static SHAPE849: LazyLock<VoxelShape> = LazyLock::new(|| {
-    let s = collision::box_shape(0., 0., 0., 1., 0.0625, 1.);
-    let s = Shapes::or(s, collision::box_shape(0., 0.0625, 0., 1., 0.625, 0.0625));
-    let s = Shapes::or(s, collision::box_shape(0., 0.0625, 0.9375, 1., 0.625, 1.));
-    let s = Shapes::or(
-        s,
-        collision::box_shape(0.9375, 0.0625, 0.0625, 1., 1., 0.9375),
-    );
-    let s = Shapes::or(s, collision::box_shape(0.9375, 0.625, 0., 1., 1., 0.0625));
-    Shapes::or(s, collision::box_shape(0.9375, 0.625, 0.9375, 1., 1., 1.))
+    let s = shape::box_shape(0., 0., 0., 1., 0.0625, 1.);
+    let s = Shapes::or(s, shape::box_shape(0., 0.0625, 0., 1., 0.625, 0.0625));
+    let s = Shapes::or(s, shape::box_shape(0., 0.0625, 0.9375, 1., 0.625, 1.));
+    let s = Shapes::or(s, shape::box_shape(0.9375, 0.0625, 0.0625, 1., 1., 0.9375));
+    let s = Shapes::or(s, shape::box_shape(0.9375, 0.625, 0., 1., 1., 0.0625));
+    Shapes::or(s, shape::box_shape(0.9375, 0.625, 0.9375, 1., 1., 1.))
 });
 static SHAPE850: LazyLock<VoxelShape> = LazyLock::new(|| {
-    let s = collision::box_shape(0., 0., 0., 1., 0.0625, 1.);
-    let s = Shapes::or(s, collision::box_shape(0., 0.0625, 0., 0.0625, 0.625, 1.));
-    let s = Shapes::or(
-        s,
-        collision::box_shape(0.0625, 0.0625, 0., 1., 0.625, 0.0625),
-    );
-    let s = Shapes::or(
-        s,
-        collision::box_shape(0.0625, 0.0625, 0.9375, 1., 0.625, 1.),
-    );
-    let s = Shapes::or(
-        s,
-        collision::box_shape(0.9375, 0.0625, 0.0625, 1., 1., 0.9375),
-    );
-    let s = Shapes::or(s, collision::box_shape(0.9375, 0.625, 0., 1., 1., 0.0625));
-    Shapes::or(s, collision::box_shape(0.9375, 0.625, 0.9375, 1., 1., 1.))
+    let s = shape::box_shape(0., 0., 0., 1., 0.0625, 1.);
+    let s = Shapes::or(s, shape::box_shape(0., 0.0625, 0., 0.0625, 0.625, 1.));
+    let s = Shapes::or(s, shape::box_shape(0.0625, 0.0625, 0., 1., 0.625, 0.0625));
+    let s = Shapes::or(s, shape::box_shape(0.0625, 0.0625, 0.9375, 1., 0.625, 1.));
+    let s = Shapes::or(s, shape::box_shape(0.9375, 0.0625, 0.0625, 1., 1., 0.9375));
+    let s = Shapes::or(s, shape::box_shape(0.9375, 0.625, 0., 1., 1., 0.0625));
+    Shapes::or(s, shape::box_shape(0.9375, 0.625, 0.9375, 1., 1., 1.))
 });
 static SHAPE851: LazyLock<VoxelShape> = LazyLock::new(|| {
-    let s = collision::box_shape(0., 0., 0., 1., 0.0625, 1.);
-    let s = Shapes::or(s, collision::box_shape(0., 0.0625, 0., 0.0625, 1., 1.));
-    let s = Shapes::or(
-        s,
-        collision::box_shape(0.0625, 0.0625, 0., 1., 0.625, 0.0625),
-    );
-    let s = Shapes::or(
-        s,
-        collision::box_shape(0.0625, 0.0625, 0.9375, 1., 0.625, 1.),
-    );
-    let s = Shapes::or(
-        s,
-        collision::box_shape(0.9375, 0.0625, 0.0625, 1., 1., 0.9375),
-    );
-    let s = Shapes::or(s, collision::box_shape(0.9375, 0.625, 0., 1., 1., 0.0625));
-    Shapes::or(s, collision::box_shape(0.9375, 0.625, 0.9375, 1., 1., 1.))
+    let s = shape::box_shape(0., 0., 0., 1., 0.0625, 1.);
+    let s = Shapes::or(s, shape::box_shape(0., 0.0625, 0., 0.0625, 1., 1.));
+    let s = Shapes::or(s, shape::box_shape(0.0625, 0.0625, 0., 1., 0.625, 0.0625));
+    let s = Shapes::or(s, shape::box_shape(0.0625, 0.0625, 0.9375, 1., 0.625, 1.));
+    let s = Shapes::or(s, shape::box_shape(0.9375, 0.0625, 0.0625, 1., 1., 0.9375));
+    let s = Shapes::or(s, shape::box_shape(0.9375, 0.625, 0., 1., 1., 0.0625));
+    Shapes::or(s, shape::box_shape(0.9375, 0.625, 0.9375, 1., 1., 1.))
 });
 static SHAPE852: LazyLock<VoxelShape> = LazyLock::new(|| {
-    let s = collision::box_shape(0., 0., 0., 1., 0.0625, 1.);
-    let s = Shapes::or(s, collision::box_shape(0., 0.0625, 0., 1., 0.625, 0.0625));
-    let s = Shapes::or(s, collision::box_shape(0., 0.0625, 0.9375, 1., 1., 1.));
-    let s = Shapes::or(
-        s,
-        collision::box_shape(0.9375, 0.0625, 0.0625, 1., 1., 0.9375),
-    );
-    Shapes::or(s, collision::box_shape(0.9375, 0.625, 0., 1., 1., 0.0625))
+    let s = shape::box_shape(0., 0., 0., 1., 0.0625, 1.);
+    let s = Shapes::or(s, shape::box_shape(0., 0.0625, 0., 1., 0.625, 0.0625));
+    let s = Shapes::or(s, shape::box_shape(0., 0.0625, 0.9375, 1., 1., 1.));
+    let s = Shapes::or(s, shape::box_shape(0.9375, 0.0625, 0.0625, 1., 1., 0.9375));
+    Shapes::or(s, shape::box_shape(0.9375, 0.625, 0., 1., 1., 0.0625))
 });
 static SHAPE853: LazyLock<VoxelShape> = LazyLock::new(|| {
-    let s = collision::box_shape(0., 0., 0., 1., 0.0625, 1.);
-    let s = Shapes::or(s, collision::box_shape(0., 0.0625, 0., 0.0625, 0.625, 1.));
-    let s = Shapes::or(
-        s,
-        collision::box_shape(0.0625, 0.0625, 0., 1., 0.625, 0.0625),
-    );
-    let s = Shapes::or(s, collision::box_shape(0.0625, 0.0625, 0.9375, 1., 1., 1.));
-    let s = Shapes::or(
-        s,
-        collision::box_shape(0.9375, 0.0625, 0.0625, 1., 1., 0.9375),
-    );
-    let s = Shapes::or(s, collision::box_shape(0., 0.625, 0.9375, 0.0625, 1., 1.));
-    Shapes::or(s, collision::box_shape(0.9375, 0.625, 0., 1., 1., 0.0625))
+    let s = shape::box_shape(0., 0., 0., 1., 0.0625, 1.);
+    let s = Shapes::or(s, shape::box_shape(0., 0.0625, 0., 0.0625, 0.625, 1.));
+    let s = Shapes::or(s, shape::box_shape(0.0625, 0.0625, 0., 1., 0.625, 0.0625));
+    let s = Shapes::or(s, shape::box_shape(0.0625, 0.0625, 0.9375, 1., 1., 1.));
+    let s = Shapes::or(s, shape::box_shape(0.9375, 0.0625, 0.0625, 1., 1., 0.9375));
+    let s = Shapes::or(s, shape::box_shape(0., 0.625, 0.9375, 0.0625, 1., 1.));
+    Shapes::or(s, shape::box_shape(0.9375, 0.625, 0., 1., 1., 0.0625))
 });
 static SHAPE854: LazyLock<VoxelShape> = LazyLock::new(|| {
-    let s = collision::box_shape(0., 0., 0., 1., 0.0625, 1.);
-    let s = Shapes::or(s, collision::box_shape(0., 0.0625, 0., 0.0625, 1., 1.));
-    let s = Shapes::or(
-        s,
-        collision::box_shape(0.0625, 0.0625, 0., 1., 0.625, 0.0625),
-    );
-    let s = Shapes::or(s, collision::box_shape(0.0625, 0.0625, 0.9375, 1., 1., 1.));
-    let s = Shapes::or(
-        s,
-        collision::box_shape(0.9375, 0.0625, 0.0625, 1., 1., 0.9375),
-    );
-    Shapes::or(s, collision::box_shape(0.9375, 0.625, 0., 1., 1., 0.0625))
+    let s = shape::box_shape(0., 0., 0., 1., 0.0625, 1.);
+    let s = Shapes::or(s, shape::box_shape(0., 0.0625, 0., 0.0625, 1., 1.));
+    let s = Shapes::or(s, shape::box_shape(0.0625, 0.0625, 0., 1., 0.625, 0.0625));
+    let s = Shapes::or(s, shape::box_shape(0.0625, 0.0625, 0.9375, 1., 1., 1.));
+    let s = Shapes::or(s, shape::box_shape(0.9375, 0.0625, 0.0625, 1., 1., 0.9375));
+    Shapes::or(s, shape::box_shape(0.9375, 0.625, 0., 1., 1., 0.0625))
 });
 static SHAPE855: LazyLock<VoxelShape> = LazyLock::new(|| {
-    let s = collision::box_shape(0., 0., 0., 1., 0.0625, 1.);
-    let s = Shapes::or(s, collision::box_shape(0., 0.0625, 0., 0.0625, 0.625, 1.));
-    let s = Shapes::or(s, collision::box_shape(0.0625, 0.0625, 0., 1., 1., 0.0625));
-    let s = Shapes::or(s, collision::box_shape(0.9375, 0.0625, 0.0625, 1., 1., 1.));
-    Shapes::or(s, collision::box_shape(0., 0.625, 0., 0.0625, 1., 0.0625))
+    let s = shape::box_shape(0., 0., 0., 1., 0.0625, 1.);
+    let s = Shapes::or(s, shape::box_shape(0., 0.0625, 0., 0.0625, 0.625, 1.));
+    let s = Shapes::or(s, shape::box_shape(0.0625, 0.0625, 0., 1., 1., 0.0625));
+    let s = Shapes::or(s, shape::box_shape(0.9375, 0.0625, 0.0625, 1., 1., 1.));
+    Shapes::or(s, shape::box_shape(0., 0.625, 0., 0.0625, 1., 0.0625))
 });
 static SHAPE856: LazyLock<VoxelShape> = LazyLock::new(|| {
-    let s = collision::box_shape(0., 0., 0., 1., 0.0625, 1.);
-    let s = Shapes::or(s, collision::box_shape(0., 0.0625, 0., 1., 1., 0.0625));
-    let s = Shapes::or(s, collision::box_shape(0., 0.0625, 0.9375, 1., 0.625, 1.));
-    let s = Shapes::or(
-        s,
-        collision::box_shape(0.9375, 0.0625, 0.0625, 1., 1., 0.9375),
-    );
-    Shapes::or(s, collision::box_shape(0.9375, 0.625, 0.9375, 1., 1., 1.))
+    let s = shape::box_shape(0., 0., 0., 1., 0.0625, 1.);
+    let s = Shapes::or(s, shape::box_shape(0., 0.0625, 0., 1., 1., 0.0625));
+    let s = Shapes::or(s, shape::box_shape(0., 0.0625, 0.9375, 1., 0.625, 1.));
+    let s = Shapes::or(s, shape::box_shape(0.9375, 0.0625, 0.0625, 1., 1., 0.9375));
+    Shapes::or(s, shape::box_shape(0.9375, 0.625, 0.9375, 1., 1., 1.))
 });
 static SHAPE857: LazyLock<VoxelShape> = LazyLock::new(|| {
-    let s = collision::box_shape(0., 0., 0., 1., 0.0625, 1.);
-    let s = Shapes::or(s, collision::box_shape(0., 0.0625, 0., 0.0625, 0.625, 1.));
-    let s = Shapes::or(s, collision::box_shape(0.0625, 0.0625, 0., 1., 1., 0.0625));
-    let s = Shapes::or(
-        s,
-        collision::box_shape(0.0625, 0.0625, 0.9375, 1., 0.625, 1.),
-    );
-    let s = Shapes::or(
-        s,
-        collision::box_shape(0.9375, 0.0625, 0.0625, 1., 1., 0.9375),
-    );
-    let s = Shapes::or(s, collision::box_shape(0., 0.625, 0., 0.0625, 1., 0.0625));
-    Shapes::or(s, collision::box_shape(0.9375, 0.625, 0.9375, 1., 1., 1.))
+    let s = shape::box_shape(0., 0., 0., 1., 0.0625, 1.);
+    let s = Shapes::or(s, shape::box_shape(0., 0.0625, 0., 0.0625, 0.625, 1.));
+    let s = Shapes::or(s, shape::box_shape(0.0625, 0.0625, 0., 1., 1., 0.0625));
+    let s = Shapes::or(s, shape::box_shape(0.0625, 0.0625, 0.9375, 1., 0.625, 1.));
+    let s = Shapes::or(s, shape::box_shape(0.9375, 0.0625, 0.0625, 1., 1., 0.9375));
+    let s = Shapes::or(s, shape::box_shape(0., 0.625, 0., 0.0625, 1., 0.0625));
+    Shapes::or(s, shape::box_shape(0.9375, 0.625, 0.9375, 1., 1., 1.))
 });
 static SHAPE858: LazyLock<VoxelShape> = LazyLock::new(|| {
-    let s = collision::box_shape(0., 0., 0., 1., 0.0625, 1.);
-    let s = Shapes::or(s, collision::box_shape(0., 0.0625, 0., 0.0625, 1., 1.));
-    let s = Shapes::or(s, collision::box_shape(0.0625, 0.0625, 0., 1., 1., 0.0625));
-    let s = Shapes::or(
-        s,
-        collision::box_shape(0.0625, 0.0625, 0.9375, 1., 0.625, 1.),
-    );
-    let s = Shapes::or(
-        s,
-        collision::box_shape(0.9375, 0.0625, 0.0625, 1., 1., 0.9375),
-    );
-    Shapes::or(s, collision::box_shape(0.9375, 0.625, 0.9375, 1., 1., 1.))
+    let s = shape::box_shape(0., 0., 0., 1., 0.0625, 1.);
+    let s = Shapes::or(s, shape::box_shape(0., 0.0625, 0., 0.0625, 1., 1.));
+    let s = Shapes::or(s, shape::box_shape(0.0625, 0.0625, 0., 1., 1., 0.0625));
+    let s = Shapes::or(s, shape::box_shape(0.0625, 0.0625, 0.9375, 1., 0.625, 1.));
+    let s = Shapes::or(s, shape::box_shape(0.9375, 0.0625, 0.0625, 1., 1., 0.9375));
+    Shapes::or(s, shape::box_shape(0.9375, 0.625, 0.9375, 1., 1., 1.))
 });
 static SHAPE859: LazyLock<VoxelShape> = LazyLock::new(|| {
-    let s = collision::box_shape(0., 0., 0., 1., 0.0625, 1.);
-    let s = Shapes::or(s, collision::box_shape(0., 0.0625, 0., 0.0625, 0.625, 1.));
-    let s = Shapes::or(s, collision::box_shape(0.0625, 0.0625, 0., 1., 1., 0.0625));
-    let s = Shapes::or(s, collision::box_shape(0.0625, 0.0625, 0.9375, 1., 1., 1.));
-    let s = Shapes::or(
-        s,
-        collision::box_shape(0.9375, 0.0625, 0.0625, 1., 1., 0.9375),
-    );
-    let s = Shapes::or(s, collision::box_shape(0., 0.625, 0., 0.0625, 1., 0.0625));
-    Shapes::or(s, collision::box_shape(0., 0.625, 0.9375, 0.0625, 1., 1.))
+    let s = shape::box_shape(0., 0., 0., 1., 0.0625, 1.);
+    let s = Shapes::or(s, shape::box_shape(0., 0.0625, 0., 0.0625, 0.625, 1.));
+    let s = Shapes::or(s, shape::box_shape(0.0625, 0.0625, 0., 1., 1., 0.0625));
+    let s = Shapes::or(s, shape::box_shape(0.0625, 0.0625, 0.9375, 1., 1., 1.));
+    let s = Shapes::or(s, shape::box_shape(0.9375, 0.0625, 0.0625, 1., 1., 0.9375));
+    let s = Shapes::or(s, shape::box_shape(0., 0.625, 0., 0.0625, 1., 0.0625));
+    Shapes::or(s, shape::box_shape(0., 0.625, 0.9375, 0.0625, 1., 1.))
 });
 static SHAPE860: LazyLock<VoxelShape> =
-    LazyLock::new(|| collision::box_shape(0., 0., 0., 0.0625, 0.625, 1.));
+    LazyLock::new(|| shape::box_shape(0., 0., 0., 0.0625, 0.625, 1.));
 static SHAPE861: LazyLock<VoxelShape> =
-    LazyLock::new(|| collision::box_shape(0., 0., 0.9375, 1., 0.625, 1.));
+    LazyLock::new(|| shape::box_shape(0., 0., 0.9375, 1., 0.625, 1.));
 static SHAPE862: LazyLock<VoxelShape> = LazyLock::new(|| {
-    let s = collision::box_shape(0., 0., 0., 0.0625, 0.625, 1.);
-    Shapes::or(s, collision::box_shape(0.0625, 0., 0.9375, 1., 0.625, 1.))
+    let s = shape::box_shape(0., 0., 0., 0.0625, 0.625, 1.);
+    Shapes::or(s, shape::box_shape(0.0625, 0., 0.9375, 1., 0.625, 1.))
 });
 static SHAPE863: LazyLock<VoxelShape> = LazyLock::new(|| {
-    let s = collision::box_shape(0., 0., 0., 0.0625, 1., 1.);
-    Shapes::or(s, collision::box_shape(0.0625, 0., 0.9375, 1., 0.625, 1.))
+    let s = shape::box_shape(0., 0., 0., 0.0625, 1., 1.);
+    Shapes::or(s, shape::box_shape(0.0625, 0., 0.9375, 1., 0.625, 1.))
 });
 static SHAPE864: LazyLock<VoxelShape> = LazyLock::new(|| {
-    let s = collision::box_shape(0., 0., 0., 0.0625, 0.625, 1.);
-    let s = Shapes::or(s, collision::box_shape(0.0625, 0., 0.9375, 1., 1., 1.));
-    Shapes::or(s, collision::box_shape(0., 0.625, 0.9375, 0.0625, 1., 1.))
+    let s = shape::box_shape(0., 0., 0., 0.0625, 0.625, 1.);
+    let s = Shapes::or(s, shape::box_shape(0.0625, 0., 0.9375, 1., 1., 1.));
+    Shapes::or(s, shape::box_shape(0., 0.625, 0.9375, 0.0625, 1., 1.))
 });
 static SHAPE865: LazyLock<VoxelShape> =
-    LazyLock::new(|| collision::box_shape(0., 0., 0., 1., 0.625, 0.0625));
+    LazyLock::new(|| shape::box_shape(0., 0., 0., 1., 0.625, 0.0625));
 static SHAPE866: LazyLock<VoxelShape> = LazyLock::new(|| {
-    let s = collision::box_shape(0., 0., 0., 0.0625, 0.625, 1.);
-    Shapes::or(s, collision::box_shape(0.0625, 0., 0., 1., 0.625, 0.0625))
+    let s = shape::box_shape(0., 0., 0., 0.0625, 0.625, 1.);
+    Shapes::or(s, shape::box_shape(0.0625, 0., 0., 1., 0.625, 0.0625))
 });
 static SHAPE867: LazyLock<VoxelShape> = LazyLock::new(|| {
-    let s = collision::box_shape(0., 0., 0., 0.0625, 1., 1.);
-    Shapes::or(s, collision::box_shape(0.0625, 0., 0., 1., 0.625, 0.0625))
+    let s = shape::box_shape(0., 0., 0., 0.0625, 1., 1.);
+    Shapes::or(s, shape::box_shape(0.0625, 0., 0., 1., 0.625, 0.0625))
 });
 static SHAPE868: LazyLock<VoxelShape> = LazyLock::new(|| {
-    let s = collision::box_shape(0., 0., 0., 1., 0.625, 0.0625);
-    Shapes::or(s, collision::box_shape(0., 0., 0.9375, 1., 0.625, 1.))
+    let s = shape::box_shape(0., 0., 0., 1., 0.625, 0.0625);
+    Shapes::or(s, shape::box_shape(0., 0., 0.9375, 1., 0.625, 1.))
 });
 static SHAPE869: LazyLock<VoxelShape> = LazyLock::new(|| {
-    let s = collision::box_shape(0., 0., 0., 0.0625, 0.625, 1.);
-    let s = Shapes::or(s, collision::box_shape(0.0625, 0., 0., 1., 0.625, 0.0625));
-    Shapes::or(s, collision::box_shape(0.0625, 0., 0.9375, 1., 0.625, 1.))
+    let s = shape::box_shape(0., 0., 0., 0.0625, 0.625, 1.);
+    let s = Shapes::or(s, shape::box_shape(0.0625, 0., 0., 1., 0.625, 0.0625));
+    Shapes::or(s, shape::box_shape(0.0625, 0., 0.9375, 1., 0.625, 1.))
 });
 static SHAPE870: LazyLock<VoxelShape> = LazyLock::new(|| {
-    let s = collision::box_shape(0., 0., 0., 0.0625, 1., 1.);
-    let s = Shapes::or(s, collision::box_shape(0.0625, 0., 0., 1., 0.625, 0.0625));
-    Shapes::or(s, collision::box_shape(0.0625, 0., 0.9375, 1., 0.625, 1.))
+    let s = shape::box_shape(0., 0., 0., 0.0625, 1., 1.);
+    let s = Shapes::or(s, shape::box_shape(0.0625, 0., 0., 1., 0.625, 0.0625));
+    Shapes::or(s, shape::box_shape(0.0625, 0., 0.9375, 1., 0.625, 1.))
 });
 static SHAPE871: LazyLock<VoxelShape> = LazyLock::new(|| {
-    let s = collision::box_shape(0., 0., 0., 1., 0.625, 0.0625);
-    Shapes::or(s, collision::box_shape(0., 0., 0.9375, 1., 1., 1.))
+    let s = shape::box_shape(0., 0., 0., 1., 0.625, 0.0625);
+    Shapes::or(s, shape::box_shape(0., 0., 0.9375, 1., 1., 1.))
 });
 static SHAPE872: LazyLock<VoxelShape> = LazyLock::new(|| {
-    let s = collision::box_shape(0., 0., 0., 0.0625, 0.625, 1.);
-    let s = Shapes::or(s, collision::box_shape(0.0625, 0., 0., 1., 0.625, 0.0625));
-    let s = Shapes::or(s, collision::box_shape(0.0625, 0., 0.9375, 1., 1., 1.));
-    Shapes::or(s, collision::box_shape(0., 0.625, 0.9375, 0.0625, 1., 1.))
+    let s = shape::box_shape(0., 0., 0., 0.0625, 0.625, 1.);
+    let s = Shapes::or(s, shape::box_shape(0.0625, 0., 0., 1., 0.625, 0.0625));
+    let s = Shapes::or(s, shape::box_shape(0.0625, 0., 0.9375, 1., 1., 1.));
+    Shapes::or(s, shape::box_shape(0., 0.625, 0.9375, 0.0625, 1., 1.))
 });
 static SHAPE873: LazyLock<VoxelShape> = LazyLock::new(|| {
-    let s = collision::box_shape(0., 0., 0., 0.0625, 1., 1.);
-    let s = Shapes::or(s, collision::box_shape(0.0625, 0., 0., 1., 0.625, 0.0625));
-    Shapes::or(s, collision::box_shape(0.0625, 0., 0.9375, 1., 1., 1.))
+    let s = shape::box_shape(0., 0., 0., 0.0625, 1., 1.);
+    let s = Shapes::or(s, shape::box_shape(0.0625, 0., 0., 1., 0.625, 0.0625));
+    Shapes::or(s, shape::box_shape(0.0625, 0., 0.9375, 1., 1., 1.))
 });
 static SHAPE874: LazyLock<VoxelShape> = LazyLock::new(|| {
-    let s = collision::box_shape(0., 0., 0., 0.0625, 0.625, 1.);
-    let s = Shapes::or(s, collision::box_shape(0.0625, 0., 0., 1., 1., 0.0625));
-    Shapes::or(s, collision::box_shape(0., 0.625, 0., 0.0625, 1., 0.0625))
+    let s = shape::box_shape(0., 0., 0., 0.0625, 0.625, 1.);
+    let s = Shapes::or(s, shape::box_shape(0.0625, 0., 0., 1., 1., 0.0625));
+    Shapes::or(s, shape::box_shape(0., 0.625, 0., 0.0625, 1., 0.0625))
 });
 static SHAPE875: LazyLock<VoxelShape> = LazyLock::new(|| {
-    let s = collision::box_shape(0., 0., 0., 1., 1., 0.0625);
-    Shapes::or(s, collision::box_shape(0., 0., 0.9375, 1., 0.625, 1.))
+    let s = shape::box_shape(0., 0., 0., 1., 1., 0.0625);
+    Shapes::or(s, shape::box_shape(0., 0., 0.9375, 1., 0.625, 1.))
 });
 static SHAPE876: LazyLock<VoxelShape> = LazyLock::new(|| {
-    let s = collision::box_shape(0., 0., 0., 0.0625, 0.625, 1.);
-    let s = Shapes::or(s, collision::box_shape(0.0625, 0., 0., 1., 1., 0.0625));
-    let s = Shapes::or(s, collision::box_shape(0.0625, 0., 0.9375, 1., 0.625, 1.));
-    Shapes::or(s, collision::box_shape(0., 0.625, 0., 0.0625, 1., 0.0625))
+    let s = shape::box_shape(0., 0., 0., 0.0625, 0.625, 1.);
+    let s = Shapes::or(s, shape::box_shape(0.0625, 0., 0., 1., 1., 0.0625));
+    let s = Shapes::or(s, shape::box_shape(0.0625, 0., 0.9375, 1., 0.625, 1.));
+    Shapes::or(s, shape::box_shape(0., 0.625, 0., 0.0625, 1., 0.0625))
 });
 static SHAPE877: LazyLock<VoxelShape> = LazyLock::new(|| {
-    let s = collision::box_shape(0., 0., 0., 0.0625, 1., 1.);
-    let s = Shapes::or(s, collision::box_shape(0.0625, 0., 0., 1., 1., 0.0625));
-    Shapes::or(s, collision::box_shape(0.0625, 0., 0.9375, 1., 0.625, 1.))
+    let s = shape::box_shape(0., 0., 0., 0.0625, 1., 1.);
+    let s = Shapes::or(s, shape::box_shape(0.0625, 0., 0., 1., 1., 0.0625));
+    Shapes::or(s, shape::box_shape(0.0625, 0., 0.9375, 1., 0.625, 1.))
 });
 static SHAPE878: LazyLock<VoxelShape> = LazyLock::new(|| {
-    let s = collision::box_shape(0., 0., 0., 0.0625, 0.625, 1.);
-    let s = Shapes::or(s, collision::box_shape(0.0625, 0., 0., 1., 1., 0.0625));
-    let s = Shapes::or(s, collision::box_shape(0.0625, 0., 0.9375, 1., 1., 1.));
-    let s = Shapes::or(s, collision::box_shape(0., 0.625, 0., 0.0625, 1., 0.0625));
-    Shapes::or(s, collision::box_shape(0., 0.625, 0.9375, 0.0625, 1., 1.))
+    let s = shape::box_shape(0., 0., 0., 0.0625, 0.625, 1.);
+    let s = Shapes::or(s, shape::box_shape(0.0625, 0., 0., 1., 1., 0.0625));
+    let s = Shapes::or(s, shape::box_shape(0.0625, 0., 0.9375, 1., 1., 1.));
+    let s = Shapes::or(s, shape::box_shape(0., 0.625, 0., 0.0625, 1., 0.0625));
+    Shapes::or(s, shape::box_shape(0., 0.625, 0.9375, 0.0625, 1., 1.))
 });
 static SHAPE879: LazyLock<VoxelShape> =
-    LazyLock::new(|| collision::box_shape(0.9375, 0., 0., 1., 0.625, 1.));
+    LazyLock::new(|| shape::box_shape(0.9375, 0., 0., 1., 0.625, 1.));
 static SHAPE880: LazyLock<VoxelShape> = LazyLock::new(|| {
-    let s = collision::box_shape(0., 0., 0., 0.0625, 0.625, 1.);
-    Shapes::or(s, collision::box_shape(0.9375, 0., 0., 1., 0.625, 1.))
+    let s = shape::box_shape(0., 0., 0., 0.0625, 0.625, 1.);
+    Shapes::or(s, shape::box_shape(0.9375, 0., 0., 1., 0.625, 1.))
 });
 static SHAPE881: LazyLock<VoxelShape> = LazyLock::new(|| {
-    let s = collision::box_shape(0., 0., 0., 0.0625, 1., 1.);
-    Shapes::or(s, collision::box_shape(0.9375, 0., 0., 1., 0.625, 1.))
+    let s = shape::box_shape(0., 0., 0., 0.0625, 1., 1.);
+    Shapes::or(s, shape::box_shape(0.9375, 0., 0., 1., 0.625, 1.))
 });
 static SHAPE882: LazyLock<VoxelShape> = LazyLock::new(|| {
-    let s = collision::box_shape(0., 0., 0.9375, 1., 0.625, 1.);
-    Shapes::or(s, collision::box_shape(0.9375, 0., 0., 1., 0.625, 0.9375))
+    let s = shape::box_shape(0., 0., 0.9375, 1., 0.625, 1.);
+    Shapes::or(s, shape::box_shape(0.9375, 0., 0., 1., 0.625, 0.9375))
 });
 static SHAPE883: LazyLock<VoxelShape> = LazyLock::new(|| {
-    let s = collision::box_shape(0., 0., 0., 0.0625, 0.625, 1.);
-    let s = Shapes::or(s, collision::box_shape(0.0625, 0., 0.9375, 1., 0.625, 1.));
-    Shapes::or(s, collision::box_shape(0.9375, 0., 0., 1., 0.625, 0.9375))
+    let s = shape::box_shape(0., 0., 0., 0.0625, 0.625, 1.);
+    let s = Shapes::or(s, shape::box_shape(0.0625, 0., 0.9375, 1., 0.625, 1.));
+    Shapes::or(s, shape::box_shape(0.9375, 0., 0., 1., 0.625, 0.9375))
 });
 static SHAPE884: LazyLock<VoxelShape> = LazyLock::new(|| {
-    let s = collision::box_shape(0., 0., 0., 0.0625, 1., 1.);
-    let s = Shapes::or(s, collision::box_shape(0.0625, 0., 0.9375, 1., 0.625, 1.));
-    Shapes::or(s, collision::box_shape(0.9375, 0., 0., 1., 0.625, 0.9375))
+    let s = shape::box_shape(0., 0., 0., 0.0625, 1., 1.);
+    let s = Shapes::or(s, shape::box_shape(0.0625, 0., 0.9375, 1., 0.625, 1.));
+    Shapes::or(s, shape::box_shape(0.9375, 0., 0., 1., 0.625, 0.9375))
 });
 static SHAPE885: LazyLock<VoxelShape> = LazyLock::new(|| {
-    let s = collision::box_shape(0., 0., 0.9375, 1., 1., 1.);
-    Shapes::or(s, collision::box_shape(0.9375, 0., 0., 1., 0.625, 0.9375))
+    let s = shape::box_shape(0., 0., 0.9375, 1., 1., 1.);
+    Shapes::or(s, shape::box_shape(0.9375, 0., 0., 1., 0.625, 0.9375))
 });
 static SHAPE886: LazyLock<VoxelShape> = LazyLock::new(|| {
-    let s = collision::box_shape(0., 0., 0., 0.0625, 0.625, 1.);
-    let s = Shapes::or(s, collision::box_shape(0.0625, 0., 0.9375, 1., 1., 1.));
-    let s = Shapes::or(s, collision::box_shape(0.9375, 0., 0., 1., 0.625, 0.9375));
-    Shapes::or(s, collision::box_shape(0., 0.625, 0.9375, 0.0625, 1., 1.))
+    let s = shape::box_shape(0., 0., 0., 0.0625, 0.625, 1.);
+    let s = Shapes::or(s, shape::box_shape(0.0625, 0., 0.9375, 1., 1., 1.));
+    let s = Shapes::or(s, shape::box_shape(0.9375, 0., 0., 1., 0.625, 0.9375));
+    Shapes::or(s, shape::box_shape(0., 0.625, 0.9375, 0.0625, 1., 1.))
 });
 static SHAPE887: LazyLock<VoxelShape> = LazyLock::new(|| {
-    let s = collision::box_shape(0., 0., 0., 0.0625, 1., 1.);
-    let s = Shapes::or(s, collision::box_shape(0.0625, 0., 0.9375, 1., 1., 1.));
-    Shapes::or(s, collision::box_shape(0.9375, 0., 0., 1., 0.625, 0.9375))
+    let s = shape::box_shape(0., 0., 0., 0.0625, 1., 1.);
+    let s = Shapes::or(s, shape::box_shape(0.0625, 0., 0.9375, 1., 1., 1.));
+    Shapes::or(s, shape::box_shape(0.9375, 0., 0., 1., 0.625, 0.9375))
 });
 static SHAPE888: LazyLock<VoxelShape> = LazyLock::new(|| {
-    let s = collision::box_shape(0., 0., 0., 1., 0.625, 0.0625);
-    Shapes::or(s, collision::box_shape(0.9375, 0., 0.0625, 1., 0.625, 1.))
+    let s = shape::box_shape(0., 0., 0., 1., 0.625, 0.0625);
+    Shapes::or(s, shape::box_shape(0.9375, 0., 0.0625, 1., 0.625, 1.))
 });
 static SHAPE889: LazyLock<VoxelShape> = LazyLock::new(|| {
-    let s = collision::box_shape(0., 0., 0., 0.0625, 0.625, 1.);
-    let s = Shapes::or(s, collision::box_shape(0.0625, 0., 0., 1., 0.625, 0.0625));
-    Shapes::or(s, collision::box_shape(0.9375, 0., 0.0625, 1., 0.625, 1.))
+    let s = shape::box_shape(0., 0., 0., 0.0625, 0.625, 1.);
+    let s = Shapes::or(s, shape::box_shape(0.0625, 0., 0., 1., 0.625, 0.0625));
+    Shapes::or(s, shape::box_shape(0.9375, 0., 0.0625, 1., 0.625, 1.))
 });
 static SHAPE890: LazyLock<VoxelShape> = LazyLock::new(|| {
-    let s = collision::box_shape(0., 0., 0., 0.0625, 1., 1.);
-    let s = Shapes::or(s, collision::box_shape(0.0625, 0., 0., 1., 0.625, 0.0625));
-    Shapes::or(s, collision::box_shape(0.9375, 0., 0.0625, 1., 0.625, 1.))
+    let s = shape::box_shape(0., 0., 0., 0.0625, 1., 1.);
+    let s = Shapes::or(s, shape::box_shape(0.0625, 0., 0., 1., 0.625, 0.0625));
+    Shapes::or(s, shape::box_shape(0.9375, 0., 0.0625, 1., 0.625, 1.))
 });
 static SHAPE891: LazyLock<VoxelShape> = LazyLock::new(|| {
-    let s = collision::box_shape(0., 0., 0., 1., 0.625, 0.0625);
-    let s = Shapes::or(s, collision::box_shape(0., 0., 0.9375, 1., 0.625, 1.));
-    Shapes::or(
-        s,
-        collision::box_shape(0.9375, 0., 0.0625, 1., 0.625, 0.9375),
-    )
+    let s = shape::box_shape(0., 0., 0., 1., 0.625, 0.0625);
+    let s = Shapes::or(s, shape::box_shape(0., 0., 0.9375, 1., 0.625, 1.));
+    Shapes::or(s, shape::box_shape(0.9375, 0., 0.0625, 1., 0.625, 0.9375))
 });
 static SHAPE892: LazyLock<VoxelShape> = LazyLock::new(|| {
-    let s = collision::box_shape(0., 0., 0., 0.0625, 0.625, 1.);
-    let s = Shapes::or(s, collision::box_shape(0.0625, 0., 0., 1., 0.625, 0.0625));
-    let s = Shapes::or(s, collision::box_shape(0.0625, 0., 0.9375, 1., 0.625, 1.));
-    Shapes::or(
-        s,
-        collision::box_shape(0.9375, 0., 0.0625, 1., 0.625, 0.9375),
-    )
+    let s = shape::box_shape(0., 0., 0., 0.0625, 0.625, 1.);
+    let s = Shapes::or(s, shape::box_shape(0.0625, 0., 0., 1., 0.625, 0.0625));
+    let s = Shapes::or(s, shape::box_shape(0.0625, 0., 0.9375, 1., 0.625, 1.));
+    Shapes::or(s, shape::box_shape(0.9375, 0., 0.0625, 1., 0.625, 0.9375))
 });
 static SHAPE893: LazyLock<VoxelShape> = LazyLock::new(|| {
-    let s = collision::box_shape(0., 0., 0., 0.0625, 1., 1.);
-    let s = Shapes::or(s, collision::box_shape(0.0625, 0., 0., 1., 0.625, 0.0625));
-    let s = Shapes::or(s, collision::box_shape(0.0625, 0., 0.9375, 1., 0.625, 1.));
-    Shapes::or(
-        s,
-        collision::box_shape(0.9375, 0., 0.0625, 1., 0.625, 0.9375),
-    )
+    let s = shape::box_shape(0., 0., 0., 0.0625, 1., 1.);
+    let s = Shapes::or(s, shape::box_shape(0.0625, 0., 0., 1., 0.625, 0.0625));
+    let s = Shapes::or(s, shape::box_shape(0.0625, 0., 0.9375, 1., 0.625, 1.));
+    Shapes::or(s, shape::box_shape(0.9375, 0., 0.0625, 1., 0.625, 0.9375))
 });
 static SHAPE894: LazyLock<VoxelShape> = LazyLock::new(|| {
-    let s = collision::box_shape(0., 0., 0., 1., 0.625, 0.0625);
-    let s = Shapes::or(s, collision::box_shape(0., 0., 0.9375, 1., 1., 1.));
-    Shapes::or(
-        s,
-        collision::box_shape(0.9375, 0., 0.0625, 1., 0.625, 0.9375),
-    )
+    let s = shape::box_shape(0., 0., 0., 1., 0.625, 0.0625);
+    let s = Shapes::or(s, shape::box_shape(0., 0., 0.9375, 1., 1., 1.));
+    Shapes::or(s, shape::box_shape(0.9375, 0., 0.0625, 1., 0.625, 0.9375))
 });
 static SHAPE895: LazyLock<VoxelShape> = LazyLock::new(|| {
-    let s = collision::box_shape(0., 0., 0., 0.0625, 0.625, 1.);
-    let s = Shapes::or(s, collision::box_shape(0.0625, 0., 0., 1., 0.625, 0.0625));
-    let s = Shapes::or(s, collision::box_shape(0.0625, 0., 0.9375, 1., 1., 1.));
-    let s = Shapes::or(
-        s,
-        collision::box_shape(0.9375, 0., 0.0625, 1., 0.625, 0.9375),
-    );
-    Shapes::or(s, collision::box_shape(0., 0.625, 0.9375, 0.0625, 1., 1.))
+    let s = shape::box_shape(0., 0., 0., 0.0625, 0.625, 1.);
+    let s = Shapes::or(s, shape::box_shape(0.0625, 0., 0., 1., 0.625, 0.0625));
+    let s = Shapes::or(s, shape::box_shape(0.0625, 0., 0.9375, 1., 1., 1.));
+    let s = Shapes::or(s, shape::box_shape(0.9375, 0., 0.0625, 1., 0.625, 0.9375));
+    Shapes::or(s, shape::box_shape(0., 0.625, 0.9375, 0.0625, 1., 1.))
 });
 static SHAPE896: LazyLock<VoxelShape> = LazyLock::new(|| {
-    let s = collision::box_shape(0., 0., 0., 0.0625, 1., 1.);
-    let s = Shapes::or(s, collision::box_shape(0.0625, 0., 0., 1., 0.625, 0.0625));
-    let s = Shapes::or(s, collision::box_shape(0.0625, 0., 0.9375, 1., 1., 1.));
-    Shapes::or(
-        s,
-        collision::box_shape(0.9375, 0., 0.0625, 1., 0.625, 0.9375),
-    )
+    let s = shape::box_shape(0., 0., 0., 0.0625, 1., 1.);
+    let s = Shapes::or(s, shape::box_shape(0.0625, 0., 0., 1., 0.625, 0.0625));
+    let s = Shapes::or(s, shape::box_shape(0.0625, 0., 0.9375, 1., 1., 1.));
+    Shapes::or(s, shape::box_shape(0.9375, 0., 0.0625, 1., 0.625, 0.9375))
 });
 static SHAPE897: LazyLock<VoxelShape> = LazyLock::new(|| {
-    let s = collision::box_shape(0., 0., 0., 1., 1., 0.0625);
-    Shapes::or(s, collision::box_shape(0.9375, 0., 0.0625, 1., 0.625, 1.))
+    let s = shape::box_shape(0., 0., 0., 1., 1., 0.0625);
+    Shapes::or(s, shape::box_shape(0.9375, 0., 0.0625, 1., 0.625, 1.))
 });
 static SHAPE898: LazyLock<VoxelShape> = LazyLock::new(|| {
-    let s = collision::box_shape(0., 0., 0., 0.0625, 0.625, 1.);
-    let s = Shapes::or(s, collision::box_shape(0.0625, 0., 0., 1., 1., 0.0625));
-    let s = Shapes::or(s, collision::box_shape(0.9375, 0., 0.0625, 1., 0.625, 1.));
-    Shapes::or(s, collision::box_shape(0., 0.625, 0., 0.0625, 1., 0.0625))
+    let s = shape::box_shape(0., 0., 0., 0.0625, 0.625, 1.);
+    let s = Shapes::or(s, shape::box_shape(0.0625, 0., 0., 1., 1., 0.0625));
+    let s = Shapes::or(s, shape::box_shape(0.9375, 0., 0.0625, 1., 0.625, 1.));
+    Shapes::or(s, shape::box_shape(0., 0.625, 0., 0.0625, 1., 0.0625))
 });
 static SHAPE899: LazyLock<VoxelShape> = LazyLock::new(|| {
-    let s = collision::box_shape(0., 0., 0., 0.0625, 1., 1.);
-    let s = Shapes::or(s, collision::box_shape(0.0625, 0., 0., 1., 1., 0.0625));
-    Shapes::or(s, collision::box_shape(0.9375, 0., 0.0625, 1., 0.625, 1.))
+    let s = shape::box_shape(0., 0., 0., 0.0625, 1., 1.);
+    let s = Shapes::or(s, shape::box_shape(0.0625, 0., 0., 1., 1., 0.0625));
+    Shapes::or(s, shape::box_shape(0.9375, 0., 0.0625, 1., 0.625, 1.))
 });
 static SHAPE900: LazyLock<VoxelShape> = LazyLock::new(|| {
-    let s = collision::box_shape(0., 0., 0., 1., 1., 0.0625);
-    let s = Shapes::or(s, collision::box_shape(0., 0., 0.9375, 1., 0.625, 1.));
-    Shapes::or(
-        s,
-        collision::box_shape(0.9375, 0., 0.0625, 1., 0.625, 0.9375),
-    )
+    let s = shape::box_shape(0., 0., 0., 1., 1., 0.0625);
+    let s = Shapes::or(s, shape::box_shape(0., 0., 0.9375, 1., 0.625, 1.));
+    Shapes::or(s, shape::box_shape(0.9375, 0., 0.0625, 1., 0.625, 0.9375))
 });
 static SHAPE901: LazyLock<VoxelShape> = LazyLock::new(|| {
-    let s = collision::box_shape(0., 0., 0., 0.0625, 0.625, 1.);
-    let s = Shapes::or(s, collision::box_shape(0.0625, 0., 0., 1., 1., 0.0625));
-    let s = Shapes::or(s, collision::box_shape(0.0625, 0., 0.9375, 1., 0.625, 1.));
-    let s = Shapes::or(
-        s,
-        collision::box_shape(0.9375, 0., 0.0625, 1., 0.625, 0.9375),
-    );
-    Shapes::or(s, collision::box_shape(0., 0.625, 0., 0.0625, 1., 0.0625))
+    let s = shape::box_shape(0., 0., 0., 0.0625, 0.625, 1.);
+    let s = Shapes::or(s, shape::box_shape(0.0625, 0., 0., 1., 1., 0.0625));
+    let s = Shapes::or(s, shape::box_shape(0.0625, 0., 0.9375, 1., 0.625, 1.));
+    let s = Shapes::or(s, shape::box_shape(0.9375, 0., 0.0625, 1., 0.625, 0.9375));
+    Shapes::or(s, shape::box_shape(0., 0.625, 0., 0.0625, 1., 0.0625))
 });
 static SHAPE902: LazyLock<VoxelShape> = LazyLock::new(|| {
-    let s = collision::box_shape(0., 0., 0., 0.0625, 1., 1.);
-    let s = Shapes::or(s, collision::box_shape(0.0625, 0., 0., 1., 1., 0.0625));
-    let s = Shapes::or(s, collision::box_shape(0.0625, 0., 0.9375, 1., 0.625, 1.));
-    Shapes::or(
-        s,
-        collision::box_shape(0.9375, 0., 0.0625, 1., 0.625, 0.9375),
-    )
+    let s = shape::box_shape(0., 0., 0., 0.0625, 1., 1.);
+    let s = Shapes::or(s, shape::box_shape(0.0625, 0., 0., 1., 1., 0.0625));
+    let s = Shapes::or(s, shape::box_shape(0.0625, 0., 0.9375, 1., 0.625, 1.));
+    Shapes::or(s, shape::box_shape(0.9375, 0., 0.0625, 1., 0.625, 0.9375))
 });
 static SHAPE903: LazyLock<VoxelShape> = LazyLock::new(|| {
-    let s = collision::box_shape(0., 0., 0., 1., 1., 0.0625);
-    let s = Shapes::or(s, collision::box_shape(0., 0., 0.9375, 1., 1., 1.));
-    Shapes::or(
-        s,
-        collision::box_shape(0.9375, 0., 0.0625, 1., 0.625, 0.9375),
-    )
+    let s = shape::box_shape(0., 0., 0., 1., 1., 0.0625);
+    let s = Shapes::or(s, shape::box_shape(0., 0., 0.9375, 1., 1., 1.));
+    Shapes::or(s, shape::box_shape(0.9375, 0., 0.0625, 1., 0.625, 0.9375))
 });
 static SHAPE904: LazyLock<VoxelShape> = LazyLock::new(|| {
-    let s = collision::box_shape(0., 0., 0., 0.0625, 0.625, 1.);
-    let s = Shapes::or(s, collision::box_shape(0.0625, 0., 0., 1., 1., 0.0625));
-    let s = Shapes::or(s, collision::box_shape(0.0625, 0., 0.9375, 1., 1., 1.));
-    let s = Shapes::or(
-        s,
-        collision::box_shape(0.9375, 0., 0.0625, 1., 0.625, 0.9375),
-    );
-    let s = Shapes::or(s, collision::box_shape(0., 0.625, 0., 0.0625, 1., 0.0625));
-    Shapes::or(s, collision::box_shape(0., 0.625, 0.9375, 0.0625, 1., 1.))
+    let s = shape::box_shape(0., 0., 0., 0.0625, 0.625, 1.);
+    let s = Shapes::or(s, shape::box_shape(0.0625, 0., 0., 1., 1., 0.0625));
+    let s = Shapes::or(s, shape::box_shape(0.0625, 0., 0.9375, 1., 1., 1.));
+    let s = Shapes::or(s, shape::box_shape(0.9375, 0., 0.0625, 1., 0.625, 0.9375));
+    let s = Shapes::or(s, shape::box_shape(0., 0.625, 0., 0.0625, 1., 0.0625));
+    Shapes::or(s, shape::box_shape(0., 0.625, 0.9375, 0.0625, 1., 1.))
 });
 static SHAPE905: LazyLock<VoxelShape> = LazyLock::new(|| {
-    let s = collision::box_shape(0., 0., 0., 0.0625, 1., 1.);
-    let s = Shapes::or(s, collision::box_shape(0.0625, 0., 0., 1., 1., 0.0625));
-    let s = Shapes::or(s, collision::box_shape(0.0625, 0., 0.9375, 1., 1., 1.));
-    Shapes::or(
-        s,
-        collision::box_shape(0.9375, 0., 0.0625, 1., 0.625, 0.9375),
-    )
+    let s = shape::box_shape(0., 0., 0., 0.0625, 1., 1.);
+    let s = Shapes::or(s, shape::box_shape(0.0625, 0., 0., 1., 1., 0.0625));
+    let s = Shapes::or(s, shape::box_shape(0.0625, 0., 0.9375, 1., 1., 1.));
+    Shapes::or(s, shape::box_shape(0.9375, 0., 0.0625, 1., 0.625, 0.9375))
 });
 static SHAPE906: LazyLock<VoxelShape> = LazyLock::new(|| {
-    let s = collision::box_shape(0., 0., 0., 0.0625, 0.625, 1.);
-    Shapes::or(s, collision::box_shape(0.9375, 0., 0., 1., 1., 1.))
+    let s = shape::box_shape(0., 0., 0., 0.0625, 0.625, 1.);
+    Shapes::or(s, shape::box_shape(0.9375, 0., 0., 1., 1., 1.))
 });
 static SHAPE907: LazyLock<VoxelShape> = LazyLock::new(|| {
-    let s = collision::box_shape(0., 0., 0.9375, 1., 0.625, 1.);
-    let s = Shapes::or(s, collision::box_shape(0.9375, 0., 0., 1., 1., 0.9375));
-    Shapes::or(s, collision::box_shape(0.9375, 0.625, 0.9375, 1., 1., 1.))
+    let s = shape::box_shape(0., 0., 0.9375, 1., 0.625, 1.);
+    let s = Shapes::or(s, shape::box_shape(0.9375, 0., 0., 1., 1., 0.9375));
+    Shapes::or(s, shape::box_shape(0.9375, 0.625, 0.9375, 1., 1., 1.))
 });
 static SHAPE908: LazyLock<VoxelShape> = LazyLock::new(|| {
-    let s = collision::box_shape(0., 0., 0., 0.0625, 0.625, 1.);
-    let s = Shapes::or(s, collision::box_shape(0.0625, 0., 0.9375, 1., 0.625, 1.));
-    let s = Shapes::or(s, collision::box_shape(0.9375, 0., 0., 1., 1., 0.9375));
-    Shapes::or(s, collision::box_shape(0.9375, 0.625, 0.9375, 1., 1., 1.))
+    let s = shape::box_shape(0., 0., 0., 0.0625, 0.625, 1.);
+    let s = Shapes::or(s, shape::box_shape(0.0625, 0., 0.9375, 1., 0.625, 1.));
+    let s = Shapes::or(s, shape::box_shape(0.9375, 0., 0., 1., 1., 0.9375));
+    Shapes::or(s, shape::box_shape(0.9375, 0.625, 0.9375, 1., 1., 1.))
 });
 static SHAPE909: LazyLock<VoxelShape> = LazyLock::new(|| {
-    let s = collision::box_shape(0., 0., 0., 0.0625, 1., 1.);
-    let s = Shapes::or(s, collision::box_shape(0.0625, 0., 0.9375, 1., 0.625, 1.));
-    let s = Shapes::or(s, collision::box_shape(0.9375, 0., 0., 1., 1., 0.9375));
-    Shapes::or(s, collision::box_shape(0.9375, 0.625, 0.9375, 1., 1., 1.))
+    let s = shape::box_shape(0., 0., 0., 0.0625, 1., 1.);
+    let s = Shapes::or(s, shape::box_shape(0.0625, 0., 0.9375, 1., 0.625, 1.));
+    let s = Shapes::or(s, shape::box_shape(0.9375, 0., 0., 1., 1., 0.9375));
+    Shapes::or(s, shape::box_shape(0.9375, 0.625, 0.9375, 1., 1., 1.))
 });
 static SHAPE910: LazyLock<VoxelShape> = LazyLock::new(|| {
-    let s = collision::box_shape(0., 0., 0., 0.0625, 0.625, 1.);
-    let s = Shapes::or(s, collision::box_shape(0.0625, 0., 0.9375, 1., 1., 1.));
-    let s = Shapes::or(s, collision::box_shape(0.9375, 0., 0., 1., 1., 0.9375));
-    Shapes::or(s, collision::box_shape(0., 0.625, 0.9375, 0.0625, 1., 1.))
+    let s = shape::box_shape(0., 0., 0., 0.0625, 0.625, 1.);
+    let s = Shapes::or(s, shape::box_shape(0.0625, 0., 0.9375, 1., 1., 1.));
+    let s = Shapes::or(s, shape::box_shape(0.9375, 0., 0., 1., 1., 0.9375));
+    Shapes::or(s, shape::box_shape(0., 0.625, 0.9375, 0.0625, 1., 1.))
 });
 static SHAPE911: LazyLock<VoxelShape> = LazyLock::new(|| {
-    let s = collision::box_shape(0., 0., 0., 1., 0.625, 0.0625);
-    let s = Shapes::or(s, collision::box_shape(0.9375, 0., 0.0625, 1., 1., 1.));
-    Shapes::or(s, collision::box_shape(0.9375, 0.625, 0., 1., 1., 0.0625))
+    let s = shape::box_shape(0., 0., 0., 1., 0.625, 0.0625);
+    let s = Shapes::or(s, shape::box_shape(0.9375, 0., 0.0625, 1., 1., 1.));
+    Shapes::or(s, shape::box_shape(0.9375, 0.625, 0., 1., 1., 0.0625))
 });
 static SHAPE912: LazyLock<VoxelShape> = LazyLock::new(|| {
-    let s = collision::box_shape(0., 0., 0., 0.0625, 0.625, 1.);
-    let s = Shapes::or(s, collision::box_shape(0.0625, 0., 0., 1., 0.625, 0.0625));
-    let s = Shapes::or(s, collision::box_shape(0.9375, 0., 0.0625, 1., 1., 1.));
-    Shapes::or(s, collision::box_shape(0.9375, 0.625, 0., 1., 1., 0.0625))
+    let s = shape::box_shape(0., 0., 0., 0.0625, 0.625, 1.);
+    let s = Shapes::or(s, shape::box_shape(0.0625, 0., 0., 1., 0.625, 0.0625));
+    let s = Shapes::or(s, shape::box_shape(0.9375, 0., 0.0625, 1., 1., 1.));
+    Shapes::or(s, shape::box_shape(0.9375, 0.625, 0., 1., 1., 0.0625))
 });
 static SHAPE913: LazyLock<VoxelShape> = LazyLock::new(|| {
-    let s = collision::box_shape(0., 0., 0., 0.0625, 1., 1.);
-    let s = Shapes::or(s, collision::box_shape(0.0625, 0., 0., 1., 0.625, 0.0625));
-    let s = Shapes::or(s, collision::box_shape(0.9375, 0., 0.0625, 1., 1., 1.));
-    Shapes::or(s, collision::box_shape(0.9375, 0.625, 0., 1., 1., 0.0625))
+    let s = shape::box_shape(0., 0., 0., 0.0625, 1., 1.);
+    let s = Shapes::or(s, shape::box_shape(0.0625, 0., 0., 1., 0.625, 0.0625));
+    let s = Shapes::or(s, shape::box_shape(0.9375, 0., 0.0625, 1., 1., 1.));
+    Shapes::or(s, shape::box_shape(0.9375, 0.625, 0., 1., 1., 0.0625))
 });
 static SHAPE914: LazyLock<VoxelShape> = LazyLock::new(|| {
-    let s = collision::box_shape(0., 0., 0., 1., 0.625, 0.0625);
-    let s = Shapes::or(s, collision::box_shape(0., 0., 0.9375, 1., 0.625, 1.));
-    let s = Shapes::or(s, collision::box_shape(0.9375, 0., 0.0625, 1., 1., 0.9375));
-    let s = Shapes::or(s, collision::box_shape(0.9375, 0.625, 0., 1., 1., 0.0625));
-    Shapes::or(s, collision::box_shape(0.9375, 0.625, 0.9375, 1., 1., 1.))
+    let s = shape::box_shape(0., 0., 0., 1., 0.625, 0.0625);
+    let s = Shapes::or(s, shape::box_shape(0., 0., 0.9375, 1., 0.625, 1.));
+    let s = Shapes::or(s, shape::box_shape(0.9375, 0., 0.0625, 1., 1., 0.9375));
+    let s = Shapes::or(s, shape::box_shape(0.9375, 0.625, 0., 1., 1., 0.0625));
+    Shapes::or(s, shape::box_shape(0.9375, 0.625, 0.9375, 1., 1., 1.))
 });
 static SHAPE915: LazyLock<VoxelShape> = LazyLock::new(|| {
-    let s = collision::box_shape(0., 0., 0., 0.0625, 0.625, 1.);
-    let s = Shapes::or(s, collision::box_shape(0.0625, 0., 0., 1., 0.625, 0.0625));
-    let s = Shapes::or(s, collision::box_shape(0.0625, 0., 0.9375, 1., 0.625, 1.));
-    let s = Shapes::or(s, collision::box_shape(0.9375, 0., 0.0625, 1., 1., 0.9375));
-    let s = Shapes::or(s, collision::box_shape(0.9375, 0.625, 0., 1., 1., 0.0625));
-    Shapes::or(s, collision::box_shape(0.9375, 0.625, 0.9375, 1., 1., 1.))
+    let s = shape::box_shape(0., 0., 0., 0.0625, 0.625, 1.);
+    let s = Shapes::or(s, shape::box_shape(0.0625, 0., 0., 1., 0.625, 0.0625));
+    let s = Shapes::or(s, shape::box_shape(0.0625, 0., 0.9375, 1., 0.625, 1.));
+    let s = Shapes::or(s, shape::box_shape(0.9375, 0., 0.0625, 1., 1., 0.9375));
+    let s = Shapes::or(s, shape::box_shape(0.9375, 0.625, 0., 1., 1., 0.0625));
+    Shapes::or(s, shape::box_shape(0.9375, 0.625, 0.9375, 1., 1., 1.))
 });
 static SHAPE916: LazyLock<VoxelShape> = LazyLock::new(|| {
-    let s = collision::box_shape(0., 0., 0., 0.0625, 1., 1.);
-    let s = Shapes::or(s, collision::box_shape(0.0625, 0., 0., 1., 0.625, 0.0625));
-    let s = Shapes::or(s, collision::box_shape(0.0625, 0., 0.9375, 1., 0.625, 1.));
-    let s = Shapes::or(s, collision::box_shape(0.9375, 0., 0.0625, 1., 1., 0.9375));
-    let s = Shapes::or(s, collision::box_shape(0.9375, 0.625, 0., 1., 1., 0.0625));
-    Shapes::or(s, collision::box_shape(0.9375, 0.625, 0.9375, 1., 1., 1.))
+    let s = shape::box_shape(0., 0., 0., 0.0625, 1., 1.);
+    let s = Shapes::or(s, shape::box_shape(0.0625, 0., 0., 1., 0.625, 0.0625));
+    let s = Shapes::or(s, shape::box_shape(0.0625, 0., 0.9375, 1., 0.625, 1.));
+    let s = Shapes::or(s, shape::box_shape(0.9375, 0., 0.0625, 1., 1., 0.9375));
+    let s = Shapes::or(s, shape::box_shape(0.9375, 0.625, 0., 1., 1., 0.0625));
+    Shapes::or(s, shape::box_shape(0.9375, 0.625, 0.9375, 1., 1., 1.))
 });
 static SHAPE917: LazyLock<VoxelShape> = LazyLock::new(|| {
-    let s = collision::box_shape(0., 0., 0., 1., 0.625, 0.0625);
-    let s = Shapes::or(s, collision::box_shape(0., 0., 0.9375, 1., 1., 1.));
-    let s = Shapes::or(s, collision::box_shape(0.9375, 0., 0.0625, 1., 1., 0.9375));
-    Shapes::or(s, collision::box_shape(0.9375, 0.625, 0., 1., 1., 0.0625))
+    let s = shape::box_shape(0., 0., 0., 1., 0.625, 0.0625);
+    let s = Shapes::or(s, shape::box_shape(0., 0., 0.9375, 1., 1., 1.));
+    let s = Shapes::or(s, shape::box_shape(0.9375, 0., 0.0625, 1., 1., 0.9375));
+    Shapes::or(s, shape::box_shape(0.9375, 0.625, 0., 1., 1., 0.0625))
 });
 static SHAPE918: LazyLock<VoxelShape> = LazyLock::new(|| {
-    let s = collision::box_shape(0., 0., 0., 0.0625, 0.625, 1.);
-    let s = Shapes::or(s, collision::box_shape(0.0625, 0., 0., 1., 0.625, 0.0625));
-    let s = Shapes::or(s, collision::box_shape(0.0625, 0., 0.9375, 1., 1., 1.));
-    let s = Shapes::or(s, collision::box_shape(0.9375, 0., 0.0625, 1., 1., 0.9375));
-    let s = Shapes::or(s, collision::box_shape(0., 0.625, 0.9375, 0.0625, 1., 1.));
-    Shapes::or(s, collision::box_shape(0.9375, 0.625, 0., 1., 1., 0.0625))
+    let s = shape::box_shape(0., 0., 0., 0.0625, 0.625, 1.);
+    let s = Shapes::or(s, shape::box_shape(0.0625, 0., 0., 1., 0.625, 0.0625));
+    let s = Shapes::or(s, shape::box_shape(0.0625, 0., 0.9375, 1., 1., 1.));
+    let s = Shapes::or(s, shape::box_shape(0.9375, 0., 0.0625, 1., 1., 0.9375));
+    let s = Shapes::or(s, shape::box_shape(0., 0.625, 0.9375, 0.0625, 1., 1.));
+    Shapes::or(s, shape::box_shape(0.9375, 0.625, 0., 1., 1., 0.0625))
 });
 static SHAPE919: LazyLock<VoxelShape> = LazyLock::new(|| {
-    let s = collision::box_shape(0., 0., 0., 0.0625, 1., 1.);
-    let s = Shapes::or(s, collision::box_shape(0.0625, 0., 0., 1., 0.625, 0.0625));
-    let s = Shapes::or(s, collision::box_shape(0.0625, 0., 0.9375, 1., 1., 1.));
-    let s = Shapes::or(s, collision::box_shape(0.9375, 0., 0.0625, 1., 1., 0.9375));
-    Shapes::or(s, collision::box_shape(0.9375, 0.625, 0., 1., 1., 0.0625))
+    let s = shape::box_shape(0., 0., 0., 0.0625, 1., 1.);
+    let s = Shapes::or(s, shape::box_shape(0.0625, 0., 0., 1., 0.625, 0.0625));
+    let s = Shapes::or(s, shape::box_shape(0.0625, 0., 0.9375, 1., 1., 1.));
+    let s = Shapes::or(s, shape::box_shape(0.9375, 0., 0.0625, 1., 1., 0.9375));
+    Shapes::or(s, shape::box_shape(0.9375, 0.625, 0., 1., 1., 0.0625))
 });
 static SHAPE920: LazyLock<VoxelShape> = LazyLock::new(|| {
-    let s = collision::box_shape(0., 0., 0., 0.0625, 0.625, 1.);
-    let s = Shapes::or(s, collision::box_shape(0.0625, 0., 0., 1., 1., 0.0625));
-    let s = Shapes::or(s, collision::box_shape(0.9375, 0., 0.0625, 1., 1., 1.));
-    Shapes::or(s, collision::box_shape(0., 0.625, 0., 0.0625, 1., 0.0625))
+    let s = shape::box_shape(0., 0., 0., 0.0625, 0.625, 1.);
+    let s = Shapes::or(s, shape::box_shape(0.0625, 0., 0., 1., 1., 0.0625));
+    let s = Shapes::or(s, shape::box_shape(0.9375, 0., 0.0625, 1., 1., 1.));
+    Shapes::or(s, shape::box_shape(0., 0.625, 0., 0.0625, 1., 0.0625))
 });
 static SHAPE921: LazyLock<VoxelShape> = LazyLock::new(|| {
-    let s = collision::box_shape(0., 0., 0., 1., 1., 0.0625);
-    let s = Shapes::or(s, collision::box_shape(0., 0., 0.9375, 1., 0.625, 1.));
-    let s = Shapes::or(s, collision::box_shape(0.9375, 0., 0.0625, 1., 1., 0.9375));
-    Shapes::or(s, collision::box_shape(0.9375, 0.625, 0.9375, 1., 1., 1.))
+    let s = shape::box_shape(0., 0., 0., 1., 1., 0.0625);
+    let s = Shapes::or(s, shape::box_shape(0., 0., 0.9375, 1., 0.625, 1.));
+    let s = Shapes::or(s, shape::box_shape(0.9375, 0., 0.0625, 1., 1., 0.9375));
+    Shapes::or(s, shape::box_shape(0.9375, 0.625, 0.9375, 1., 1., 1.))
 });
 static SHAPE922: LazyLock<VoxelShape> = LazyLock::new(|| {
-    let s = collision::box_shape(0., 0., 0., 0.0625, 0.625, 1.);
-    let s = Shapes::or(s, collision::box_shape(0.0625, 0., 0., 1., 1., 0.0625));
-    let s = Shapes::or(s, collision::box_shape(0.0625, 0., 0.9375, 1., 0.625, 1.));
-    let s = Shapes::or(s, collision::box_shape(0.9375, 0., 0.0625, 1., 1., 0.9375));
-    let s = Shapes::or(s, collision::box_shape(0., 0.625, 0., 0.0625, 1., 0.0625));
-    Shapes::or(s, collision::box_shape(0.9375, 0.625, 0.9375, 1., 1., 1.))
+    let s = shape::box_shape(0., 0., 0., 0.0625, 0.625, 1.);
+    let s = Shapes::or(s, shape::box_shape(0.0625, 0., 0., 1., 1., 0.0625));
+    let s = Shapes::or(s, shape::box_shape(0.0625, 0., 0.9375, 1., 0.625, 1.));
+    let s = Shapes::or(s, shape::box_shape(0.9375, 0., 0.0625, 1., 1., 0.9375));
+    let s = Shapes::or(s, shape::box_shape(0., 0.625, 0., 0.0625, 1., 0.0625));
+    Shapes::or(s, shape::box_shape(0.9375, 0.625, 0.9375, 1., 1., 1.))
 });
 static SHAPE923: LazyLock<VoxelShape> = LazyLock::new(|| {
-    let s = collision::box_shape(0., 0., 0., 0.0625, 1., 1.);
-    let s = Shapes::or(s, collision::box_shape(0.0625, 0., 0., 1., 1., 0.0625));
-    let s = Shapes::or(s, collision::box_shape(0.0625, 0., 0.9375, 1., 0.625, 1.));
-    let s = Shapes::or(s, collision::box_shape(0.9375, 0., 0.0625, 1., 1., 0.9375));
-    Shapes::or(s, collision::box_shape(0.9375, 0.625, 0.9375, 1., 1., 1.))
+    let s = shape::box_shape(0., 0., 0., 0.0625, 1., 1.);
+    let s = Shapes::or(s, shape::box_shape(0.0625, 0., 0., 1., 1., 0.0625));
+    let s = Shapes::or(s, shape::box_shape(0.0625, 0., 0.9375, 1., 0.625, 1.));
+    let s = Shapes::or(s, shape::box_shape(0.9375, 0., 0.0625, 1., 1., 0.9375));
+    Shapes::or(s, shape::box_shape(0.9375, 0.625, 0.9375, 1., 1., 1.))
 });
 static SHAPE924: LazyLock<VoxelShape> = LazyLock::new(|| {
-    let s = collision::box_shape(0., 0., 0., 0.0625, 0.625, 1.);
-    let s = Shapes::or(s, collision::box_shape(0.0625, 0., 0., 1., 1., 0.0625));
-    let s = Shapes::or(s, collision::box_shape(0.0625, 0., 0.9375, 1., 1., 1.));
-    let s = Shapes::or(s, collision::box_shape(0.9375, 0., 0.0625, 1., 1., 0.9375));
-    let s = Shapes::or(s, collision::box_shape(0., 0.625, 0., 0.0625, 1., 0.0625));
-    Shapes::or(s, collision::box_shape(0., 0.625, 0.9375, 0.0625, 1., 1.))
+    let s = shape::box_shape(0., 0., 0., 0.0625, 0.625, 1.);
+    let s = Shapes::or(s, shape::box_shape(0.0625, 0., 0., 1., 1., 0.0625));
+    let s = Shapes::or(s, shape::box_shape(0.0625, 0., 0.9375, 1., 1., 1.));
+    let s = Shapes::or(s, shape::box_shape(0.9375, 0., 0.0625, 1., 1., 0.9375));
+    let s = Shapes::or(s, shape::box_shape(0., 0.625, 0., 0.0625, 1., 0.0625));
+    Shapes::or(s, shape::box_shape(0., 0.625, 0.9375, 0.0625, 1., 1.))
 });
 static SHAPE925: LazyLock<VoxelShape> =
-    LazyLock::new(|| collision::box_shape(0.0625, 0.125, 0.0625, 0.9375, 1., 0.9375));
+    LazyLock::new(|| shape::box_shape(0.0625, 0.125, 0.0625, 0.9375, 1., 0.9375));
 
 impl BlockWithShape for BlockState {
     fn collision_shape(&self, pos: BlockPos) -> Cow<'static, VoxelShape> {

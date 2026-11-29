@@ -106,6 +106,7 @@ azalea-inventory-macros = { path = "azalea-inventory/azalea-inventory-macros", v
 azalea-inventory = { path = "azalea-inventory", version = "0.16.0", default-features = false }
 azalea-language = { path = "azalea-language", version = "0.16.0", default-features = false }
 azalea-physics = { path = "azalea-physics", version = "0.16.0", default-features = false }
+azalea-physics-collision = { path = "azalea-physics/azalea-physics-collision", version = "0.16.0", default-features = false }
 azalea-protocol-macros = { path = "azalea-protocol/azalea-protocol-macros", version = "0.16.0", default-features = false }
 azalea-protocol = { path = "azalea-protocol", version = "0.16.0", default-features = false }
 azalea-registry-macros = { path = "azalea-registry/azalea-registry-macros", version = "0.16.0", default-features = false }

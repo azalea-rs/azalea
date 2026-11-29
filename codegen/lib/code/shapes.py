@@ -1,6 +1,8 @@
 from lib.utils import get_dir_location
 
-COLLISION_BLOCKS_RS_DIR = get_dir_location("../azalea-physics/src/collision/blocks.rs")
+COLLISION_BLOCKS_RS_DIR = get_dir_location(
+    "../azalea-physics/azalea-physics-collision/src/blocks.rs"
+)
 
 
 def generate_block_shapes(pumpkin_blocks_data: dict, block_states_report, burger_data):
@@ -182,41 +184,11 @@ use std::{{borrow::Cow, sync::LazyLock}};
 use azalea_block::*;
 use azalea_core::position::BlockPos;
 
-use super::VoxelShape;
-use crate::collision::{{self, Shapes}};
+use crate::{{
+    BlockWithShape,
+    shape::{{self, Shapes, VoxelShape}},
+}};
 
-pub trait BlockWithShape {{
-    /// The hitbox for blocks that's used when simulating physics.
-    fn collision_shape(&self, pos: BlockPos) -> Cow<'static, VoxelShape>;
-    /// The hitbox for blocks that's used for determining whether we're looking
-    /// at it.
-    ///
-    /// This is often but not always the same as the collision shape. For
-    /// example, tall grass has a normal outline shape but an empty collision
-    /// shape.
-    fn outline_shape(&self, pos: BlockPos) -> Cow<'static, VoxelShape>;
-
-    /// The collision shape of the block, before applying random coordinate
-    /// offsets.
-    ///
-    /// This is almost always the same as [`Self::collision_shape`], except for
-    /// a few blocks like bamboo.
-    fn base_collision_shape(&self) -> &'static VoxelShape;
-    /// The outline shape of the block, before applying random coordinate
-    /// offsets.
-    ///
-    /// This is almost always the same as [`Self::outline_shape`], except for
-    /// a few blocks like bamboo.
-    fn base_outline_shape(&self) -> &'static VoxelShape;
-
-    /// Tells you whether the block has an empty shape.
-    ///
-    /// This is slightly more efficient than calling [`Self::collision_shape`]
-    /// and comparing against `EMPTY_SHAPE`.
-    fn is_collision_shape_empty(&self) -> bool;
-    /// Returns true if the block's shape is exactly 1×1×1.
-    fn is_collision_shape_full(&self) -> bool;
-}}
 
 {generated_shape_code}
 
@@ -262,17 +234,15 @@ def generate_code_for_shape(shape_id: str, parts: list[list[float]]):
 
     code = ""
     if parts == ():
-        code += (
-            f"static SHAPE{shape_id}: &LazyLock<VoxelShape> = &collision::EMPTY_SHAPE;"
-        )
+        code += f"static SHAPE{shape_id}: &LazyLock<VoxelShape> = &shape::EMPTY_SHAPE;"
     else:
         code += f"static SHAPE{shape_id}: LazyLock<VoxelShape> = LazyLock::new(|| {{"
 
         steps = []
 
-        steps.append(f"collision::box_shape({make_arguments(parts[0])})")
+        steps.append(f"shape::box_shape({make_arguments(parts[0])})")
         for part in parts[1:]:
-            steps.append(f"Shapes::or(s, collision::box_shape({make_arguments(part)}))")
+            steps.append(f"Shapes::or(s, shape::box_shape({make_arguments(part)}))")
 
         if len(steps) == 1:
             code += steps[0]

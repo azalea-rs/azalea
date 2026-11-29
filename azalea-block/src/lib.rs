@@ -3,7 +3,7 @@
 mod behavior;
 pub mod block_state;
 pub mod fluid_state;
-mod generated;
+pub(crate) mod generated;
 mod range;
 
 use core::fmt::Debug;
@@ -96,6 +96,13 @@ pub trait Property: FromStr {
 
     /// Convert the value of the property to a string, like "x" or "true".
     fn to_static_str(&self) -> &'static str;
+}
+
+impl From<BlockState> for &'static dyn BlockTrait {
+    #[inline]
+    fn from(block_state: BlockState) -> Self {
+        block_state.to_trait()
+    }
 }
 
 #[cfg(test)]

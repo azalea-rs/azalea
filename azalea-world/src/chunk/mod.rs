@@ -157,6 +157,12 @@ impl Chunk {
         let chunk_section_pos = ChunkSectionBiomePos::from(pos);
         Some(section.get_biome_id(chunk_section_pos))
     }
+
+    #[doc(hidden)]
+    #[deprecated = "renamed to `get_biome_id`."]
+    pub fn get_biome(&self, pos: ChunkBiomePos, min_y: i32) -> Option<BiomeId> {
+        self.get_biome_id(pos, min_y)
+    }
 }
 
 /// Get the block state at the given position from a list of sections. Returns

@@ -1,9 +1,8 @@
 #![doc = include_str!("../README.md")]
-#![feature(trait_alias)]
 
 pub mod client_movement;
 pub mod clip;
-pub mod collision;
+pub mod collision_impl;
 pub mod fluids;
 pub mod travel;
 
@@ -20,17 +19,45 @@ use azalea_entity::{
     LookDirection, OnClimbable, Physics, Pose, Position, dimensions::EntityDimensions,
     metadata::Sprinting, move_relative,
 };
+use azalea_physics_collision::{
+    BlockWithShape,
+    shape::{BLOCK_SHAPE, VoxelShape},
+};
 use azalea_registry::builtin::{BlockKind, EntityKind, MobEffect};
 use azalea_world::{World, WorldName, Worlds};
 use bevy_app::{App, Plugin, Update};
 use bevy_ecs::prelude::*;
 use clip::box_traverse_blocks;
-use collision::{BLOCK_SHAPE, BlockWithShape, VoxelShape, move_colliding};
 
 use crate::{
     client_movement::ClientMovementState,
-    collision::{MoveCtx, entity_collisions::update_last_bounding_box},
+    collision_impl::{MoveCtx, entity_collisions::update_last_bounding_box, move_colliding},
 };
+
+// pub use azalea_physics_collision as collision;
+pub mod collision {
+    pub use azalea_physics_collision::*;
+
+    #[doc(hidden)]
+    #[deprecated = "moved to `collision_impl::world_collisions`."]
+    pub mod world_collisions {
+        use std::collections::HashSet;
+
+        use azalea_core::{aabb::Aabb, position::ChunkPos};
+        use azalea_world::World;
+        use bevy_ecs::entity::Entity;
+
+        pub fn for_entities_in_chunks_colliding_with(
+            world: &World,
+            aabb: &Aabb,
+            consumer: impl FnMut(ChunkPos, &HashSet<Entity>),
+        ) {
+            crate::collision_impl::world_collisions::for_entities_in_chunks_colliding_with(
+                world, aabb, consumer,
+            );
+        }
+    }
+}
 
 /// A Bevy [`SystemSet`] for running physics that makes entities do things.
 #[derive(Clone, Debug, Eq, Hash, PartialEq, SystemSet)]

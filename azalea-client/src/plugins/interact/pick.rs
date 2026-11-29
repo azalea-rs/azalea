@@ -15,7 +15,7 @@ use azalea_entity::{
 };
 use azalea_physics::{
     clip::{BlockShapeType, ClipContext, FluidPickType},
-    collision::entity_collisions::{AabbQuery, get_entities},
+    collision_impl::entity_collisions::{AabbQuery, get_entities},
 };
 use azalea_world::{World, WorldName, Worlds};
 use bevy_ecs::prelude::*;

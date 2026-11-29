@@ -11,10 +11,12 @@ use azalea_core::{
     math::{self, EPSILON, lerp},
     position::{BlockPos, Vec3},
 };
+use azalea_physics_collision::{
+    BlockWithShape,
+    shape::{EMPTY_SHAPE, VoxelShape},
+};
 use azalea_registry::{builtin::BlockKind, tags};
 use azalea_world::ChunkStorage;
-
-use crate::collision::{BlockWithShape, EMPTY_SHAPE, VoxelShape};
 
 #[derive(Clone, Debug)]
 pub struct ClipContext {
@@ -51,7 +53,7 @@ impl ClipContext {
         pos: BlockPos,
     ) -> &VoxelShape {
         if self.fluid_pick_type.can_pick(&fluid_state) {
-            crate::collision::fluid_shape(&fluid_state, world, pos)
+            crate::collision_impl::fluid_shape(&fluid_state, world, pos)
         } else {
             &EMPTY_SHAPE
         }

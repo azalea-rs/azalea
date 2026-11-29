@@ -5697,8 +5697,8 @@ enum SlotSourceKind => "minecraft:slot_source_type" {
 registry! {
 /// Every type of item in the game.
 ///
-/// You might find it useful in some cases to check for categories of items
-/// with [`azalea_registry::tags::items`](crate::tags::items), like this
+/// You might find it useful in some cases to check for categories of items with
+/// [`azalea_registry::tags::items`], like this:
 ///
 /// ```ignore
 /// let item = azalea_registry::builtin::Item::OakLog;

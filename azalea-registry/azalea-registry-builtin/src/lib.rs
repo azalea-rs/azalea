@@ -13,7 +13,15 @@ use azalea_core::identifier::Identifier;
 pub mod builtin;
 
 pub trait BuiltinRegistry:
-    AzBuf + PartialEq + PartialOrd + Ord + Clone + Hash + Into<Identifier> + TryFrom<Identifier> + Clone
+    AzBuf
+    + PartialEq
+    + PartialOrd
+    + Ord
+    + Clone
+    + Hash
+    + Into<Identifier>
+    + TryFrom<Identifier>
+    + 'static
 {
     const NAME: &'static str;
 
