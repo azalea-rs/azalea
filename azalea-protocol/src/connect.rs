@@ -26,7 +26,7 @@ use tracing::{error, info};
 use uuid::Uuid;
 
 #[cfg(feature = "online-mode")]
-use crate::packets::login::ClientboundHello;
+use crate::packets::login::ClientboundKey;
 use crate::{
     packets::{
         ProtocolPacket,
@@ -544,7 +544,7 @@ impl Connection<ClientboundLoginPacket, ServerboundLoginPacket> {
         access_token: &str,
         uuid: &Uuid,
         private_key: [u8; 16],
-        packet: &ClientboundHello,
+        packet: &ClientboundKey,
         sessionserver_proxy: Option<Proxy>,
     ) -> Result<(), ClientSessionServerError> {
         use azalea_auth::sessionserver::{self, SessionServerJoinOpts};

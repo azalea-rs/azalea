@@ -51,8 +51,8 @@ use crate::{
 pub fn process_packet(ecs: &mut World, player: Entity, packet: &ClientboundGamePacket) {
     let mut handler = GamePacketHandler { player, ecs };
 
-    // the order of these doesn't matter, packet ids are chosen by the protocol
-    // library
+    // the order of these doesn't matter, packet ids are chosen by
+    // azalea-protocol
     declare_packet_handlers!(
         ClientboundGamePacket,
         packet,
@@ -124,6 +124,7 @@ pub fn process_packet(ecs: &mut World, player: Entity, packet: &ClientboundGameP
             custom_chat_completions,
             delete_chat,
             explode,
+            add_entity_motion,
             forget_level_chunk,
             mount_screen_open,
             map_item_data,
@@ -1226,14 +1227,15 @@ impl GamePacketHandler<'_> {
 
     pub fn explode(&mut self, p: &ClientboundExplode) {
         debug!("Got explode packet {p:?}");
+    }
+    pub fn add_entity_motion(&mut self, p: &ClientboundAddEntityMotion) {
+        debug!("Got explode packet {p:?}");
 
         as_system::<Commands>(self.ecs, |mut knockback_events| {
-            if let Some(knockback) = p.player_knockback {
-                knockback_events.trigger(KnockbackEvent {
-                    entity: self.player,
-                    data: KnockbackData::Add(knockback),
-                });
-            }
+            knockback_events.trigger(KnockbackEvent {
+                entity: self.player,
+                data: KnockbackData::Add(p.impulse.into()),
+            });
         });
     }
 

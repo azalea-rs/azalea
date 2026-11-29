@@ -78,6 +78,7 @@ pub fn read_packets(ecs: &mut World) {
     for (entity, raw_packets) in entities_with_injected_packets {
         for raw_packet in raw_packets {
             let (conn, world) = conn_query.get(ecs, entity).unwrap();
+
             let state = conn.state;
 
             let shared_world = world.map(|w| w.shared.clone());
@@ -104,7 +105,11 @@ pub fn read_packets(ecs: &mut World) {
 
     for entity in entities_handling_packets {
         loop {
-            let (mut conn, world) = conn_query.get_mut(ecs, entity).unwrap();
+            let (conn, world) = conn_query.get_mut(ecs, entity).unwrap();
+
+            // this is here because rust-analyzer is stupid
+            let mut conn: Mut<'_, RawConnection> = conn;
+            let world: Option<&WorldHolder> = world;
 
             let shared_world = world.map(|w| w.shared.clone());
 
@@ -247,7 +252,17 @@ pub struct RawConnection {
     /// It's basically a way to make our client think it received a packet from
     /// the server without needing to interact with the network.
     pub injected_clientbound_packets: Vec<Box<[u8]>>,
+
+    /// Options that haven't been applied to the connection yet.
+    pub pending_opts: PendingConnectionOpts,
 }
+
+#[derive(Default, Clone)]
+pub struct PendingConnectionOpts {
+    pub compression_threshold: Option<u32>,
+    pub secret_key: Option<[u8; 16]>,
+}
+
 impl RawConnection {
     pub fn new(
         reader: RawReadConnection,
@@ -279,6 +294,7 @@ impl RawConnection {
             state,
             is_alive: true,
             injected_clientbound_packets: Vec::new(),
+            pending_opts: PendingConnectionOpts::default(),
         }
     }
 
@@ -327,7 +343,7 @@ pub fn handle_raw_packet(
 ) -> Result<(), Box<ReadPacketError>> {
     let stream = &mut Cursor::new(raw_packet);
     match state {
-        ConnectionProtocol::Handshake => {
+        ConnectionProtocol::Handshake | ConnectionProtocol::Status => {
             unreachable!()
         }
         ConnectionProtocol::Game => {
@@ -343,9 +359,6 @@ pub fn handle_raw_packet(
             queued_packet_events
                 .game
                 .push(ReceiveGamePacketEvent { entity, packet });
-        }
-        ConnectionProtocol::Status => {
-            unreachable!()
         }
         ConnectionProtocol::Login => {
             let mut c = Err(ReadPacketError::ConnectionClosed.into());

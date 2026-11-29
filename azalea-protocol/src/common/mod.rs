@@ -3,6 +3,7 @@
 pub mod bitset;
 pub mod client_information;
 pub mod debug_subscription;
+pub mod min_max_bounds;
 pub mod movements;
 pub mod number_formatting;
 pub mod optional_compound_tag;

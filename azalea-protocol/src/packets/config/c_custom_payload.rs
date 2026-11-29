@@ -1,9 +1,7 @@
-use azalea_buf::{AzBuf, UnsizedByteArray};
-use azalea_core::identifier::Identifier;
+use azalea_buf::AzBuf;
 use azalea_protocol_macros::ClientboundConfigPacket;
 
-#[derive(AzBuf, ClientboundConfigPacket, Clone, Debug, PartialEq)]
+#[derive(Clone, Debug, AzBuf, PartialEq, ClientboundConfigPacket)]
 pub struct ClientboundCustomPayload {
-    pub identifier: Identifier,
-    pub data: UnsizedByteArray,
+    TODO
 }

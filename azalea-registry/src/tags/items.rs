@@ -1461,6 +1461,8 @@ pub static FREEZE_IMMUNE_WEARABLES: LazyLock<RegistryTag<ItemKind>> = LazyLock::
 });
 pub static FROG_FOOD: LazyLock<RegistryTag<ItemKind>> =
     LazyLock::new(|| RegistryTag::new(vec![ItemKind::SlimeBall]));
+pub static FROSTBITE_PREFERRED_WEAPONS: LazyLock<RegistryTag<ItemKind>> =
+    LazyLock::new(|| RegistryTag::new(vec![ItemKind::IceBall]));
 pub static FURNACE_FUEL_BOTTOM_TAKEABLE: LazyLock<RegistryTag<ItemKind>> =
     LazyLock::new(|| RegistryTag::new(vec![ItemKind::Bucket, ItemKind::WaterBucket]));
 pub static FURNACE_MINECART_FUEL: LazyLock<RegistryTag<ItemKind>> =
@@ -1615,6 +1617,20 @@ pub static IRON_ORES: LazyLock<RegistryTag<ItemKind>> =
     LazyLock::new(|| RegistryTag::new(vec![ItemKind::IronOre, ItemKind::DeepslateIronOre]));
 pub static IRON_TOOL_MATERIALS: LazyLock<RegistryTag<ItemKind>> =
     LazyLock::new(|| RegistryTag::new(vec![ItemKind::IronIngot]));
+pub static JUKEBOX_CONTAINERS: LazyLock<RegistryTag<ItemKind>> = LazyLock::new(|| {
+    RegistryTag::new(vec![
+        ItemKind::Chest,
+        ItemKind::TrappedChest,
+        ItemKind::CopperChest,
+        ItemKind::ExposedCopperChest,
+        ItemKind::WeatheredCopperChest,
+        ItemKind::OxidizedCopperChest,
+        ItemKind::WaxedCopperChest,
+        ItemKind::WaxedExposedCopperChest,
+        ItemKind::WaxedWeatheredCopperChest,
+        ItemKind::WaxedOxidizedCopperChest,
+    ])
+});
 pub static JUNGLE_LOGS: LazyLock<RegistryTag<ItemKind>> = LazyLock::new(|| {
     RegistryTag::new(vec![
         ItemKind::JungleLog,
@@ -1623,6 +1639,8 @@ pub static JUNGLE_LOGS: LazyLock<RegistryTag<ItemKind>> = LazyLock::new(|| {
         ItemKind::JungleWood,
     ])
 });
+pub static KNOCKS_BACK_PLAYERS_EVEN_WITH_ZERO_DAMAGE: LazyLock<RegistryTag<ItemKind>> =
+    LazyLock::new(|| RegistryTag::new(vec![ItemKind::Snowball]));
 pub static LANTERNS: LazyLock<RegistryTag<ItemKind>> = LazyLock::new(|| {
     RegistryTag::new(vec![
         ItemKind::Lantern,
@@ -2142,6 +2160,26 @@ pub static SHEARABLE_FROM_COPPER_GOLEM: LazyLock<RegistryTag<ItemKind>> =
     LazyLock::new(|| RegistryTag::new(vec![ItemKind::Poppy]));
 pub static SHEEP_FOOD: LazyLock<RegistryTag<ItemKind>> =
     LazyLock::new(|| RegistryTag::new(vec![ItemKind::Wheat]));
+pub static SHEEP_WOOL_DYES: LazyLock<RegistryTag<ItemKind>> = LazyLock::new(|| {
+    RegistryTag::new(vec![
+        ItemKind::WhiteDye,
+        ItemKind::OrangeDye,
+        ItemKind::MagentaDye,
+        ItemKind::LightBlueDye,
+        ItemKind::YellowDye,
+        ItemKind::LimeDye,
+        ItemKind::PinkDye,
+        ItemKind::GrayDye,
+        ItemKind::LightGrayDye,
+        ItemKind::CyanDye,
+        ItemKind::PurpleDye,
+        ItemKind::BlueDye,
+        ItemKind::BrownDye,
+        ItemKind::GreenDye,
+        ItemKind::RedDye,
+        ItemKind::BlackDye,
+    ])
+});
 pub static SHOVELS: LazyLock<RegistryTag<ItemKind>> = LazyLock::new(|| {
     RegistryTag::new(vec![
         ItemKind::WoodenShovel,
@@ -2206,6 +2244,9 @@ pub static SKULLS: LazyLock<RegistryTag<ItemKind>> = LazyLock::new(|| {
 });
 pub static SLABS: LazyLock<RegistryTag<ItemKind>> = LazyLock::new(|| {
     RegistryTag::new(vec![
+        ItemKind::CalciteSlab,
+        ItemKind::PolishedCalciteSlab,
+        ItemKind::PolishedCalciteBrickSlab,
         ItemKind::TuffSlab,
         ItemKind::PolishedTuffSlab,
         ItemKind::TuffBrickSlab,
@@ -2270,7 +2311,9 @@ pub static SLABS: LazyLock<RegistryTag<ItemKind>> = LazyLock::new(|| {
         ItemKind::PrismarineSlab,
         ItemKind::PrismarineBrickSlab,
         ItemKind::DarkPrismarineSlab,
+        ItemKind::SnowBrickSlab,
         ItemKind::ResinBrickSlab,
+        ItemKind::PackedIceBrickSlab,
         ItemKind::WhiteConcreteSlab,
         ItemKind::OrangeConcreteSlab,
         ItemKind::MagentaConcreteSlab,
@@ -2357,6 +2400,9 @@ pub static SPRUCE_LOGS: LazyLock<RegistryTag<ItemKind>> = LazyLock::new(|| {
 });
 pub static STAIRS: LazyLock<RegistryTag<ItemKind>> = LazyLock::new(|| {
     RegistryTag::new(vec![
+        ItemKind::CalciteStairs,
+        ItemKind::PolishedCalciteStairs,
+        ItemKind::PolishedCalciteBrickStairs,
         ItemKind::TuffStairs,
         ItemKind::PolishedTuffStairs,
         ItemKind::TuffBrickStairs,
@@ -2392,6 +2438,7 @@ pub static STAIRS: LazyLock<RegistryTag<ItemKind>> = LazyLock::new(|| {
         ItemKind::BlackWoolStairs,
         ItemKind::PurpurStairs,
         ItemKind::CobblestoneStairs,
+        ItemKind::SnowBrickStairs,
         ItemKind::ResinBrickStairs,
         ItemKind::BrickStairs,
         ItemKind::StoneBrickStairs,
@@ -2413,6 +2460,7 @@ pub static STAIRS: LazyLock<RegistryTag<ItemKind>> = LazyLock::new(|| {
         ItemKind::CrimsonStairs,
         ItemKind::WarpedStairs,
         ItemKind::QuartzStairs,
+        ItemKind::PackedIceBrickStairs,
         ItemKind::PrismarineStairs,
         ItemKind::PrismarineBrickStairs,
         ItemKind::DarkPrismarineStairs,
@@ -2557,6 +2605,8 @@ pub static SULFUR_CUBE_ARCHETYPE_BOUNCY: LazyLock<RegistryTag<ItemKind>> = LazyL
         ItemKind::WarpedHyphae,
     ])
 });
+pub static SULFUR_CUBE_ARCHETYPE_COLD: LazyLock<RegistryTag<ItemKind>> =
+    LazyLock::new(|| RegistryTag::new(vec![ItemKind::BlueIce]));
 pub static SULFUR_CUBE_ARCHETYPE_EXPLOSIVE: LazyLock<RegistryTag<ItemKind>> =
     LazyLock::new(|| RegistryTag::new(vec![ItemKind::Tnt]));
 pub static SULFUR_CUBE_ARCHETYPE_FAST_FLAT: LazyLock<RegistryTag<ItemKind>> = LazyLock::new(|| {
@@ -2593,8 +2643,10 @@ pub static SULFUR_CUBE_ARCHETYPE_FAST_SLIDING: LazyLock<RegistryTag<ItemKind>> =
     LazyLock::new(|| {
         RegistryTag::new(vec![
             ItemKind::SnowBlock,
+            ItemKind::SnowBricks,
             ItemKind::PackedIce,
-            ItemKind::BlueIce,
+            ItemKind::PackedIceBricks,
+            ItemKind::ChiseledPackedIce,
         ])
     });
 pub static SULFUR_CUBE_ARCHETYPE_HIGH_RESISTANCE: LazyLock<RegistryTag<ItemKind>> =
@@ -2666,6 +2718,9 @@ pub static SULFUR_CUBE_ARCHETYPE_SLOW_BOUNCY: LazyLock<RegistryTag<ItemKind>> =
             ItemKind::CobbledDeepslate,
             ItemKind::PolishedDeepslate,
             ItemKind::Calcite,
+            ItemKind::CalcitePillar,
+            ItemKind::PolishedCalcite,
+            ItemKind::PolishedCalciteBricks,
             ItemKind::Tuff,
             ItemKind::ChiseledTuff,
             ItemKind::PolishedTuff,
@@ -2727,6 +2782,7 @@ pub static SULFUR_CUBE_ARCHETYPE_SLOW_BOUNCY: LazyLock<RegistryTag<ItemKind>> =
             ItemKind::NetherBricks,
             ItemKind::CrackedNetherBricks,
             ItemKind::ChiseledNetherBricks,
+            ItemKind::ChiseledSoulshale,
             ItemKind::EndStone,
             ItemKind::EndStoneBricks,
             ItemKind::EmeraldBlock,
@@ -2881,6 +2937,9 @@ pub static SULFUR_CUBE_SWALLOWABLE: LazyLock<RegistryTag<ItemKind>> = LazyLock::
         ItemKind::CobbledDeepslate,
         ItemKind::PolishedDeepslate,
         ItemKind::Calcite,
+        ItemKind::CalcitePillar,
+        ItemKind::PolishedCalcite,
+        ItemKind::PolishedCalciteBricks,
         ItemKind::Tuff,
         ItemKind::ChiseledTuff,
         ItemKind::PolishedTuff,
@@ -3055,6 +3114,7 @@ pub static SULFUR_CUBE_SWALLOWABLE: LazyLock<RegistryTag<ItemKind>> = LazyLock::
         ItemKind::PurpurBlock,
         ItemKind::PurpurPillar,
         ItemKind::SnowBlock,
+        ItemKind::SnowBricks,
         ItemKind::Clay,
         ItemKind::Pumpkin,
         ItemKind::CarvedPumpkin,
@@ -3088,6 +3148,7 @@ pub static SULFUR_CUBE_SWALLOWABLE: LazyLock<RegistryTag<ItemKind>> = LazyLock::
         ItemKind::NetherBricks,
         ItemKind::CrackedNetherBricks,
         ItemKind::ChiseledNetherBricks,
+        ItemKind::ChiseledSoulshale,
         ItemKind::EndStone,
         ItemKind::EndStoneBricks,
         ItemKind::EmeraldBlock,
@@ -3114,6 +3175,8 @@ pub static SULFUR_CUBE_SWALLOWABLE: LazyLock<RegistryTag<ItemKind>> = LazyLock::
         ItemKind::HayBlock,
         ItemKind::Terracotta,
         ItemKind::PackedIce,
+        ItemKind::PackedIceBricks,
+        ItemKind::ChiseledPackedIce,
         ItemKind::Prismarine,
         ItemKind::PrismarineBricks,
         ItemKind::DarkPrismarine,
@@ -3344,6 +3407,9 @@ pub static VILLAGER_PLANTABLE_SEEDS: LazyLock<RegistryTag<ItemKind>> = LazyLock:
 });
 pub static WALLS: LazyLock<RegistryTag<ItemKind>> = LazyLock::new(|| {
     RegistryTag::new(vec![
+        ItemKind::CalciteWall,
+        ItemKind::PolishedCalciteWall,
+        ItemKind::PolishedCalciteBrickWall,
         ItemKind::TuffWall,
         ItemKind::PolishedTuffWall,
         ItemKind::TuffBrickWall,
@@ -3353,6 +3419,7 @@ pub static WALLS: LazyLock<RegistryTag<ItemKind>> = LazyLock::new(|| {
         ItemKind::CinnabarWall,
         ItemKind::PolishedCinnabarWall,
         ItemKind::CinnabarBrickWall,
+        ItemKind::SnowBrickWall,
         ItemKind::ResinBrickWall,
         ItemKind::CobblestoneWall,
         ItemKind::MossyCobblestoneWall,
@@ -3376,6 +3443,7 @@ pub static WALLS: LazyLock<RegistryTag<ItemKind>> = LazyLock::new(|| {
         ItemKind::PolishedDeepslateWall,
         ItemKind::DeepslateBrickWall,
         ItemKind::DeepslateTileWall,
+        ItemKind::PackedIceBrickWall,
     ])
 });
 pub static WARPED_STEMS: LazyLock<RegistryTag<ItemKind>> = LazyLock::new(|| {

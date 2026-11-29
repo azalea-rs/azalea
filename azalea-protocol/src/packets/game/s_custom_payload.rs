@@ -1,9 +1,7 @@
-use azalea_buf::{AzBuf, UnsizedByteArray};
-use azalea_core::identifier::Identifier;
+use azalea_buf::AzBuf;
 use azalea_protocol_macros::ServerboundGamePacket;
 
-#[derive(AzBuf, Clone, Debug, PartialEq, ServerboundGamePacket)]
+#[derive(Clone, Debug, AzBuf, PartialEq, ServerboundGamePacket)]
 pub struct ServerboundCustomPayload {
-    pub identifier: Identifier,
-    pub data: UnsizedByteArray,
+    TODO
 }

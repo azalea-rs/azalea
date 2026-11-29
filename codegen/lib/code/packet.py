@@ -38,7 +38,6 @@ def generate_packet(packets_report, packet_name, direction, state):
     code.append("    TODO")
     code.append("}")
 
-    print(code)
     write_packet_file(state, packet_module_name, "\n".join(code))
 
     # this won't handle writing to the packets/{state}/mod.rs file since we'd need to know the full packet list
@@ -53,6 +52,8 @@ def get_packet_partial_module_name(packet_name: str):
 
 
 def set_packets(packets_report):
+    common_dir = get_dir_location(f"{PACKETS_DIR}/common")
+
     for mojmap_state in packets_report:
         state = MOJMAP_TO_AZALEA_STATE_NAME_MAPPING.get(mojmap_state, mojmap_state)
 
@@ -67,6 +68,26 @@ def set_packets(packets_report):
             packets_report[mojmap_state].get("clientbound", {})
         )
 
+        # don't destroy the ::common references
+        clientbound_references = {}
+        serverbound_references = {}
+        in_clientbound = False
+        in_serverbound = False
+        with open(mod_rs_dir, "r") as f:
+            previous_code = f.read().splitlines()
+        for line in previous_code:
+            if line.strip() == "Clientbound => [":
+                in_clientbound, in_serverbound = (True, False)
+            elif line.strip() == "Serverbound => [":
+                in_clientbound, in_serverbound = (False, True)
+            elif line.startswith("        ") and line.endswith(",") and ":" in line:
+                # must be a line with a reference, like `custom_payload: super::common::c_custom_payload,`
+                ref_key, ref_value = line.strip(" ,").split(": ", 1)
+                if in_clientbound:
+                    clientbound_references[ref_key] = ref_value
+                elif in_serverbound:
+                    serverbound_references[ref_key] = ref_value
+
         code = []
         code.append(
             "// NOTE: This file is @generated automatically by codegen/packet.py."
@@ -78,14 +99,24 @@ def set_packets(packets_report):
         code.append(f"declare_state_packets!({to_camel_case(state)}Packet,")
         code.append("    Clientbound => [")
         for packet_id, packet_name in enumerate(clientbound_packets):
-            code.append(f"        {get_packet_partial_module_name(packet_name)},")
+            partial_module_name = get_packet_partial_module_name(packet_name)
+            ref_value = clientbound_references.get(partial_module_name)
+            if ref_value:
+                code.append(f"        {partial_module_name}: {ref_value},")
+            else:
+                code.append(f"        {partial_module_name},")
             expected_packet_module_names.add(
                 get_packet_module_name(packet_name, "clientbound")
             )
         code.append("    ],")
         code.append("    Serverbound => [")
         for packet_id, packet_name in enumerate(serverbound_packets):
-            code.append(f"        {get_packet_partial_module_name(packet_name)},")
+            partial_module_name = get_packet_partial_module_name(packet_name)
+            ref_value = serverbound_references.get(partial_module_name)
+            if ref_value:
+                code.append(f"        {partial_module_name}: {ref_value},")
+            else:
+                code.append(f"        {partial_module_name},")
             expected_packet_module_names.add(
                 get_packet_module_name(packet_name, "serverbound")
             )
@@ -98,9 +129,10 @@ def set_packets(packets_report):
 
         existing_packet_module_names = set()
         # iterate over the directory
-        for file in os.listdir(state_dir):
+        for file in os.listdir(state_dir) + os.listdir(common_dir):
             if file.endswith(".rs") and file != "mod.rs":
                 existing_packet_module_names.add(file[: -len(".rs")])
+
         for packet_module_name in (
             expected_packet_module_names - existing_packet_module_names
         ):

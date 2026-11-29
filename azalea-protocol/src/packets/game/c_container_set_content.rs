@@ -28,14 +28,14 @@ mod tests {
             0, 0, 0, 0, 0, 0, 0, 1, 196, 6, 0, 0, 0,
         ];
         let mut buf = Cursor::new(contents.as_slice());
-        let packet =
+        let packet: ClientboundContainerSetContent =
             ClientboundContainerSetContent::azalea_read(Default::default(), &mut buf).unwrap();
         println!("{packet:?}");
 
         assert_eq!(buf.position(), contents.len() as u64);
 
         let mut buf = Vec::new();
-        packet.write(Default::default(), &mut buf).unwrap();
+        packet.azalea_write(Default::default(), &mut buf).unwrap();
         assert_eq!(buf, contents);
     }
 }

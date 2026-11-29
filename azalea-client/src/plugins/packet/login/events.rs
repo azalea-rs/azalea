@@ -3,7 +3,7 @@ use std::sync::Arc;
 use azalea_protocol::packets::{
     Packet,
     login::{
-        ClientboundCustomQuery, ClientboundHello, ClientboundLoginPacket, ServerboundLoginPacket,
+        ClientboundCustomQuery, ClientboundKey, ClientboundLoginPacket, ServerboundLoginPacket,
     },
 };
 use bevy_ecs::prelude::*;
@@ -21,10 +21,10 @@ pub struct ReceiveLoginPacketEvent {
 }
 
 #[derive(Clone, Debug, EntityEvent)]
-pub struct ReceiveHelloEvent {
+pub struct ReceiveKeyEvent {
     pub entity: Entity,
     pub account: Account,
-    pub packet: ClientboundHello,
+    pub packet: ClientboundKey,
 }
 
 #[derive(Clone, Debug, Message)]

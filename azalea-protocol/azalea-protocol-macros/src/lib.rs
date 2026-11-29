@@ -25,32 +25,7 @@ fn as_packet_derive(input: TokenStream, state: proc_macro2::TokenStream) -> Toke
 
     let variant_name = variant_name_from(&ident);
 
-    let read_tracing_span = if cfg!(debug_assertions) {
-        quote! {
-            let span = azalea_buf::internal::tracing::span!(azalea_buf::internal::tracing::Level::INFO, stringify!(#ident)).entered();
-        }
-    } else {
-        // don't bother inserting the code if debug mode is disabled
-        quote! {}
-    };
-
     let contents = quote! {
-        impl #ident {
-            pub fn write(&self, ctx: ::azalea_buf::Ctx, buf: &mut impl std::io::Write) -> std::io::Result<()> {
-                azalea_buf::AzBuf::azalea_write(self, ctx, buf)
-            }
-
-            pub fn read(
-                ctx: ::azalea_buf::Ctx,
-                buf: &mut std::io::Cursor<&[u8]>,
-            ) -> Result<#state, azalea_buf::BufReadError> {
-                #read_tracing_span
-                use ::azalea_buf::AzBuf;
-                Ok(crate::packets::Packet::into_variant(Self::azalea_read(ctx, buf)?))
-            }
-
-        }
-
         impl crate::packets::Packet<#state> for #ident {
             fn into_variant(self) -> #state {
                 #state::#variant_name(self)
@@ -129,7 +104,12 @@ pub fn derive_c_config_packet(input: TokenStream) -> TokenStream {
 
 #[derive(Debug)]
 struct PacketList {
-    packets: Vec<Ident>,
+    packets: Vec<DeclaredPacket>,
+}
+#[derive(Debug)]
+struct DeclaredPacket {
+    packet_name: Ident,
+    location: Option<syn::Path>,
 }
 
 impl Parse for PacketList {
@@ -140,7 +120,16 @@ impl Parse for PacketList {
         // change_difficulty,
         // keep_alive,
         while let Ok(packet_name) = input.parse::<Ident>() {
-            packets.push(packet_name);
+            let location = if input.parse::<Token![:]>().is_ok() {
+                Some(input.parse::<syn::Path>()?)
+            } else {
+                None
+            };
+
+            packets.push(DeclaredPacket {
+                packet_name,
+                location,
+            });
             if input.parse::<Token![,]>().is_err() {
                 break;
             }
@@ -207,7 +196,7 @@ pub fn declare_state_packets(input: TokenStream) -> TokenStream {
     let state_name_litstr = syn::LitStr::new(&input.name.to_string(), input.name.span());
 
     fn protocol_packet_impl(
-        packet_name_idents: &[Ident],
+        packet_name_idents: &[DeclaredPacket],
         direction: &str,
         directional_state_name: &Ident,
         state_name_litstr: &syn::LitStr,
@@ -221,18 +210,25 @@ pub fn declare_state_packets(input: TokenStream) -> TokenStream {
         let mut directional_write_match_contents = quote! {};
         let mut directional_read_match_contents = quote! {};
 
-        for (id, packet_name) in packet_name_idents.iter().enumerate() {
+        for (id, declared_packet) in packet_name_idents.iter().enumerate() {
             let id = id as u32;
+            let packet_name = &declared_packet.packet_name;
 
             let struct_name = packet_name_to_struct_name(packet_name, direction);
             let module_name = packet_name_to_module_name(packet_name, direction);
             let variant_name = packet_name_to_variant_name(packet_name);
             let packet_name_litstr = syn::LitStr::new(&packet_name.to_string(), packet_name.span());
 
-            mod_and_use_statements_contents.extend(quote! {
-                pub mod #module_name;
-                pub use #module_name::#struct_name;
-            });
+            if let Some(location) = &declared_packet.location {
+                mod_and_use_statements_contents.extend(quote! {
+                    pub use #location::{self, #struct_name};
+                });
+            } else {
+                mod_and_use_statements_contents.extend(quote! {
+                    pub mod #module_name;
+                    pub use #module_name::#struct_name;
+                });
+            }
 
             directional_enum_contents.extend(quote! {
                 #variant_name(#module_name::#struct_name),
@@ -244,13 +240,13 @@ pub fn declare_state_packets(input: TokenStream) -> TokenStream {
                 Self::#variant_name(..) => #packet_name_litstr,
             });
             directional_write_match_contents.extend(quote! {
-                Self::#variant_name(packet) => packet.write(ctx, buf),
+                Self::#variant_name(packet) => azalea_buf::AzBuf::azalea_write(packet, ctx, buf),
             });
             directional_read_match_contents.extend(quote! {
             #id => {
                 // separated into a separate function to reduce stack space
                 fn parse(ctx: azalea_buf::Ctx, buf: &mut std::io::Cursor<&[u8]>) -> Result<#directional_state_name, Box<crate::read::ReadPacketError>> {
-                    let data = #module_name::#struct_name::read(ctx, buf).map_err(|e| crate::read::ReadPacketError::Parse {
+                    let data = <#struct_name as azalea_buf::AzBuf>::azalea_read(ctx, buf).map_err(|e| crate::read::ReadPacketError::Parse {
                         source: e,
                         packet_id: #id,
                         packet_name: #packet_name_litstr.to_string(),
@@ -263,7 +259,7 @@ pub fn declare_state_packets(input: TokenStream) -> TokenStream {
                             return Err(Box::new(crate::read::ReadPacketError::LeftoverData { packet_name: #packet_name_litstr.to_string(), data: leftover }));
                         }
                     }
-                    Ok(data)
+                    Ok(#directional_state_name::#variant_name(data))
                 };
                 parse
             },

@@ -111,25 +111,22 @@ def get_fabric_data(version_id: str):
 
 
 def get_fabric_api_version(version_id: str):
-    path = get_dir_location("__cache__/fabric-api-maven-metadata.xml")
+    path = get_dir_location("__cache__/fabric-api-modrinth.json")
 
     if not os.path.exists(path):
         print("\033[92mDownloading Fabric API metadata...\033[m")
-        url = "https://maven.fabricmc.net/net/fabricmc/fabric-api/fabric-api/maven-metadata.xml"
-        maven_metadata_xml = requests.get(url).text
+        url = "https://api.modrinth.com/v2/project/fabric-api/version"
+        data_json = requests.get(url).text
         with open(path, "w") as f:
-            json.dump(maven_metadata_xml, f)
+            json.dump(data_json, f)
     else:
         with open(path, "r") as f:
-            maven_metadata_xml = json.load(f)
+            data_json = json.load(f)
 
-    tree = ET.ElementTree(ET.fromstring(maven_metadata_xml))
-    expected_suffix = "+" + version_id.split("-")[0]
-    versions = tree.findall(".//version")
-    for candidate in reversed(versions):
-        candidate = candidate.text
-        if candidate.endswith(expected_suffix):
-            return candidate
+    data = json.loads(data_json)
+    for release in data:
+        if version_id in release["game_versions"]:
+            return release["version_number"]
 
 
 def get_latest_fabric_kotlin_version():
@@ -223,7 +220,7 @@ def clear_version_cache():
         "yarn_versions.json",
         "fabric_api_versions.json",
         "fabric_loader_versions.json",
-        "fabric-api-maven-metadata.xml",
+        "fabric-api-modrinth.xml",
         "fabric-kotlin-maven-metadata.xml",
         "fabric-loom-maven-metadata.xml",
     ]

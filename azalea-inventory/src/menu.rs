@@ -117,6 +117,9 @@ declare_menus! {
     Crafter3x3 {
         contents: 9,
     },
+    Jukebox {
+        contents: 1,
+    },
     Anvil {
         first: 1,
         second: 1,

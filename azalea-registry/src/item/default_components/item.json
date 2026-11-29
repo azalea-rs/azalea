@@ -694,7 +694,9 @@
     "minecraft:compostable": {
       "layers": "minecraft:compostable/medium"
     },
-    "minecraft:consumable": {},
+    "minecraft:consumable": {
+      "sound": "minecraft:entity.generic.eat"
+    },
     "minecraft:enchantments": {},
     "minecraft:food": {
       "nutrition": 4,
@@ -928,7 +930,9 @@
     "minecraft:compostable": {
       "layers": "minecraft:compostable/medium_high"
     },
-    "minecraft:consumable": {},
+    "minecraft:consumable": {
+      "sound": "minecraft:entity.generic.eat"
+    },
     "minecraft:enchantments": {},
     "minecraft:food": {
       "nutrition": 5,
@@ -1541,7 +1545,9 @@
     "minecraft:attack_animation": {},
     "minecraft:attribute_modifiers": [],
     "minecraft:break_sound": "minecraft:entity.item.break",
-    "minecraft:consumable": {},
+    "minecraft:consumable": {
+      "sound": "minecraft:entity.generic.eat"
+    },
     "minecraft:enchantments": {},
     "minecraft:food": {
       "nutrition": 3,
@@ -1587,7 +1593,9 @@
     "minecraft:compostable": {
       "layers": "minecraft:compostable/medium"
     },
-    "minecraft:consumable": {},
+    "minecraft:consumable": {
+      "sound": "minecraft:entity.generic.eat"
+    },
     "minecraft:enchantments": {},
     "minecraft:food": {
       "nutrition": 1,
@@ -1632,7 +1640,9 @@
     "minecraft:attack_animation": {},
     "minecraft:attribute_modifiers": [],
     "minecraft:break_sound": "minecraft:entity.item.break",
-    "minecraft:consumable": {},
+    "minecraft:consumable": {
+      "sound": "minecraft:entity.generic.eat"
+    },
     "minecraft:enchantments": {},
     "minecraft:food": {
       "nutrition": 6,
@@ -3362,7 +3372,9 @@
     "minecraft:compostable": {
       "layers": "minecraft:compostable/medium_high"
     },
-    "minecraft:consumable": {},
+    "minecraft:consumable": {
+      "sound": "minecraft:entity.generic.eat"
+    },
     "minecraft:enchantments": {},
     "minecraft:food": {
       "nutrition": 5,
@@ -3533,6 +3545,23 @@
     "minecraft:item_model": "minecraft:bricks",
     "minecraft:item_name": {
       "translate": "block.minecraft.bricks"
+    },
+    "minecraft:lore": [],
+    "minecraft:max_stack_size": 64,
+    "minecraft:rarity": "common",
+    "minecraft:repair_cost": 0,
+    "minecraft:tooltip_display": {},
+    "minecraft:use_effects": {}
+  },
+  "brittle_ice": {
+    "minecraft:attack_animation": {},
+    "minecraft:attribute_modifiers": [],
+    "minecraft:break_sound": "minecraft:entity.item.break",
+    "minecraft:enchantments": {},
+    "minecraft:interact_animation": {},
+    "minecraft:item_model": "minecraft:brittle_ice",
+    "minecraft:item_name": {
+      "translate": "block.minecraft.brittle_ice"
     },
     "minecraft:lore": [],
     "minecraft:max_stack_size": 64,
@@ -4297,6 +4326,74 @@
     "minecraft:tooltip_display": {},
     "minecraft:use_effects": {}
   },
+  "calcite_pillar": {
+    "minecraft:attack_animation": {},
+    "minecraft:attribute_modifiers": [],
+    "minecraft:break_sound": "minecraft:entity.item.break",
+    "minecraft:enchantments": {},
+    "minecraft:interact_animation": {},
+    "minecraft:item_model": "minecraft:calcite_pillar",
+    "minecraft:item_name": {
+      "translate": "block.minecraft.calcite_pillar"
+    },
+    "minecraft:lore": [],
+    "minecraft:max_stack_size": 64,
+    "minecraft:rarity": "common",
+    "minecraft:repair_cost": 0,
+    "minecraft:tooltip_display": {},
+    "minecraft:use_effects": {}
+  },
+  "calcite_slab": {
+    "minecraft:attack_animation": {},
+    "minecraft:attribute_modifiers": [],
+    "minecraft:break_sound": "minecraft:entity.item.break",
+    "minecraft:enchantments": {},
+    "minecraft:interact_animation": {},
+    "minecraft:item_model": "minecraft:calcite_slab",
+    "minecraft:item_name": {
+      "translate": "block.minecraft.calcite_slab"
+    },
+    "minecraft:lore": [],
+    "minecraft:max_stack_size": 64,
+    "minecraft:rarity": "common",
+    "minecraft:repair_cost": 0,
+    "minecraft:tooltip_display": {},
+    "minecraft:use_effects": {}
+  },
+  "calcite_stairs": {
+    "minecraft:attack_animation": {},
+    "minecraft:attribute_modifiers": [],
+    "minecraft:break_sound": "minecraft:entity.item.break",
+    "minecraft:enchantments": {},
+    "minecraft:interact_animation": {},
+    "minecraft:item_model": "minecraft:calcite_stairs",
+    "minecraft:item_name": {
+      "translate": "block.minecraft.calcite_stairs"
+    },
+    "minecraft:lore": [],
+    "minecraft:max_stack_size": 64,
+    "minecraft:rarity": "common",
+    "minecraft:repair_cost": 0,
+    "minecraft:tooltip_display": {},
+    "minecraft:use_effects": {}
+  },
+  "calcite_wall": {
+    "minecraft:attack_animation": {},
+    "minecraft:attribute_modifiers": [],
+    "minecraft:break_sound": "minecraft:entity.item.break",
+    "minecraft:enchantments": {},
+    "minecraft:interact_animation": {},
+    "minecraft:item_model": "minecraft:calcite_wall",
+    "minecraft:item_name": {
+      "translate": "block.minecraft.calcite_wall"
+    },
+    "minecraft:lore": [],
+    "minecraft:max_stack_size": 64,
+    "minecraft:rarity": "common",
+    "minecraft:repair_cost": 0,
+    "minecraft:tooltip_display": {},
+    "minecraft:use_effects": {}
+  },
   "calibrated_sculk_sensor": {
     "minecraft:attack_animation": {},
     "minecraft:attribute_modifiers": [],
@@ -4396,7 +4493,9 @@
     "minecraft:compostable": {
       "layers": "minecraft:compostable/medium"
     },
-    "minecraft:consumable": {},
+    "minecraft:consumable": {
+      "sound": "minecraft:entity.generic.eat"
+    },
     "minecraft:enchantments": {},
     "minecraft:food": {
       "nutrition": 3,
@@ -4478,6 +4577,8 @@
     "minecraft:enchantments": {},
     "minecraft:equippable": {
       "camera_overlay": "minecraft:misc/pumpkinblur",
+      "equip_sound": "minecraft:item.armor.equip_generic",
+      "shearing_sound": "minecraft:item.shears.snip",
       "slot": "head",
       "swappable": false
     },
@@ -4594,6 +4695,7 @@
     "minecraft:equippable": {
       "asset_id": "minecraft:chainmail",
       "equip_sound": "minecraft:item.armor.equip_chain",
+      "shearing_sound": "minecraft:item.shears.snip",
       "slot": "feet"
     },
     "minecraft:interact_animation": {},
@@ -4639,6 +4741,7 @@
     "minecraft:equippable": {
       "asset_id": "minecraft:chainmail",
       "equip_sound": "minecraft:item.armor.equip_chain",
+      "shearing_sound": "minecraft:item.shears.snip",
       "slot": "chest"
     },
     "minecraft:interact_animation": {},
@@ -4684,6 +4787,7 @@
     "minecraft:equippable": {
       "asset_id": "minecraft:chainmail",
       "equip_sound": "minecraft:item.armor.equip_chain",
+      "shearing_sound": "minecraft:item.shears.snip",
       "slot": "head"
     },
     "minecraft:interact_animation": {},
@@ -4729,6 +4833,7 @@
     "minecraft:equippable": {
       "asset_id": "minecraft:chainmail",
       "equip_sound": "minecraft:item.armor.equip_chain",
+      "shearing_sound": "minecraft:item.shears.snip",
       "slot": "legs"
     },
     "minecraft:interact_animation": {},
@@ -5245,7 +5350,8 @@
           ],
           "probability": 0.3
         }
-      ]
+      ],
+      "sound": "minecraft:entity.generic.eat"
     },
     "minecraft:enchantments": {},
     "minecraft:food": {
@@ -5391,6 +5497,23 @@
     "minecraft:tooltip_display": {},
     "minecraft:use_effects": {}
   },
+  "chiseled_packed_ice": {
+    "minecraft:attack_animation": {},
+    "minecraft:attribute_modifiers": [],
+    "minecraft:break_sound": "minecraft:entity.item.break",
+    "minecraft:enchantments": {},
+    "minecraft:interact_animation": {},
+    "minecraft:item_model": "minecraft:chiseled_packed_ice",
+    "minecraft:item_name": {
+      "translate": "block.minecraft.chiseled_packed_ice"
+    },
+    "minecraft:lore": [],
+    "minecraft:max_stack_size": 64,
+    "minecraft:rarity": "common",
+    "minecraft:repair_cost": 0,
+    "minecraft:tooltip_display": {},
+    "minecraft:use_effects": {}
+  },
   "chiseled_polished_blackstone": {
     "minecraft:attack_animation": {},
     "minecraft:attribute_modifiers": [],
@@ -5468,6 +5591,23 @@
     "minecraft:item_model": "minecraft:chiseled_sandstone",
     "minecraft:item_name": {
       "translate": "block.minecraft.chiseled_sandstone"
+    },
+    "minecraft:lore": [],
+    "minecraft:max_stack_size": 64,
+    "minecraft:rarity": "common",
+    "minecraft:repair_cost": 0,
+    "minecraft:tooltip_display": {},
+    "minecraft:use_effects": {}
+  },
+  "chiseled_soulshale": {
+    "minecraft:attack_animation": {},
+    "minecraft:attribute_modifiers": [],
+    "minecraft:break_sound": "minecraft:entity.item.break",
+    "minecraft:enchantments": {},
+    "minecraft:interact_animation": {},
+    "minecraft:item_model": "minecraft:chiseled_soulshale",
+    "minecraft:item_name": {
+      "translate": "block.minecraft.chiseled_soulshale"
     },
     "minecraft:lore": [],
     "minecraft:max_stack_size": 64,
@@ -5570,7 +5710,8 @@
         {
           "type": "minecraft:teleport_randomly"
         }
-      ]
+      ],
+      "sound": "minecraft:entity.generic.eat"
     },
     "minecraft:enchantments": {},
     "minecraft:food": {
@@ -6087,7 +6228,9 @@
     "minecraft:attack_animation": {},
     "minecraft:attribute_modifiers": [],
     "minecraft:break_sound": "minecraft:entity.item.break",
-    "minecraft:consumable": {},
+    "minecraft:consumable": {
+      "sound": "minecraft:entity.generic.eat"
+    },
     "minecraft:enchantments": {},
     "minecraft:food": {
       "nutrition": 2,
@@ -6257,7 +6400,9 @@
     "minecraft:attack_animation": {},
     "minecraft:attribute_modifiers": [],
     "minecraft:break_sound": "minecraft:entity.item.break",
-    "minecraft:consumable": {},
+    "minecraft:consumable": {
+      "sound": "minecraft:entity.generic.eat"
+    },
     "minecraft:enchantments": {},
     "minecraft:food": {
       "nutrition": 8,
@@ -6279,7 +6424,9 @@
     "minecraft:attack_animation": {},
     "minecraft:attribute_modifiers": [],
     "minecraft:break_sound": "minecraft:entity.item.break",
-    "minecraft:consumable": {},
+    "minecraft:consumable": {
+      "sound": "minecraft:entity.generic.eat"
+    },
     "minecraft:enchantments": {},
     "minecraft:food": {
       "nutrition": 6,
@@ -6301,7 +6448,9 @@
     "minecraft:attack_animation": {},
     "minecraft:attribute_modifiers": [],
     "minecraft:break_sound": "minecraft:entity.item.break",
-    "minecraft:consumable": {},
+    "minecraft:consumable": {
+      "sound": "minecraft:entity.generic.eat"
+    },
     "minecraft:enchantments": {},
     "minecraft:food": {
       "nutrition": 5,
@@ -6323,7 +6472,9 @@
     "minecraft:attack_animation": {},
     "minecraft:attribute_modifiers": [],
     "minecraft:break_sound": "minecraft:entity.item.break",
-    "minecraft:consumable": {},
+    "minecraft:consumable": {
+      "sound": "minecraft:entity.generic.eat"
+    },
     "minecraft:enchantments": {},
     "minecraft:food": {
       "nutrition": 6,
@@ -6345,7 +6496,9 @@
     "minecraft:attack_animation": {},
     "minecraft:attribute_modifiers": [],
     "minecraft:break_sound": "minecraft:entity.item.break",
-    "minecraft:consumable": {},
+    "minecraft:consumable": {
+      "sound": "minecraft:entity.generic.eat"
+    },
     "minecraft:enchantments": {},
     "minecraft:food": {
       "nutrition": 8,
@@ -6367,7 +6520,9 @@
     "minecraft:attack_animation": {},
     "minecraft:attribute_modifiers": [],
     "minecraft:break_sound": "minecraft:entity.item.break",
-    "minecraft:consumable": {},
+    "minecraft:consumable": {
+      "sound": "minecraft:entity.generic.eat"
+    },
     "minecraft:enchantments": {},
     "minecraft:food": {
       "nutrition": 5,
@@ -6389,7 +6544,9 @@
     "minecraft:attack_animation": {},
     "minecraft:attribute_modifiers": [],
     "minecraft:break_sound": "minecraft:entity.item.break",
-    "minecraft:consumable": {},
+    "minecraft:consumable": {
+      "sound": "minecraft:entity.generic.eat"
+    },
     "minecraft:enchantments": {},
     "minecraft:food": {
       "nutrition": 6,
@@ -6414,7 +6571,9 @@
     "minecraft:compostable": {
       "layers": "minecraft:compostable/medium_high"
     },
-    "minecraft:consumable": {},
+    "minecraft:consumable": {
+      "sound": "minecraft:entity.generic.eat"
+    },
     "minecraft:enchantments": {},
     "minecraft:food": {
       "nutrition": 2,
@@ -6551,6 +6710,7 @@
     "minecraft:equippable": {
       "asset_id": "minecraft:copper",
       "equip_sound": "minecraft:item.armor.equip_copper",
+      "shearing_sound": "minecraft:item.shears.snip",
       "slot": "feet"
     },
     "minecraft:interact_animation": {},
@@ -6647,6 +6807,7 @@
     "minecraft:equippable": {
       "asset_id": "minecraft:copper",
       "equip_sound": "minecraft:item.armor.equip_copper",
+      "shearing_sound": "minecraft:item.shears.snip",
       "slot": "chest"
     },
     "minecraft:interact_animation": {},
@@ -6766,6 +6927,7 @@
     "minecraft:equippable": {
       "asset_id": "minecraft:copper",
       "equip_sound": "minecraft:item.armor.equip_copper",
+      "shearing_sound": "minecraft:item.shears.snip",
       "slot": "head"
     },
     "minecraft:interact_animation": {},
@@ -6944,6 +7106,7 @@
     "minecraft:equippable": {
       "asset_id": "minecraft:copper",
       "equip_sound": "minecraft:item.armor.equip_copper",
+      "shearing_sound": "minecraft:item.shears.snip",
       "slot": "legs"
     },
     "minecraft:interact_animation": {},
@@ -7562,6 +7725,8 @@
     "minecraft:break_sound": "minecraft:entity.item.break",
     "minecraft:enchantments": {},
     "minecraft:equippable": {
+      "equip_sound": "minecraft:item.armor.equip_generic",
+      "shearing_sound": "minecraft:item.shears.snip",
       "slot": "head",
       "swappable": false
     },
@@ -9826,6 +9991,7 @@
     "minecraft:equippable": {
       "asset_id": "minecraft:diamond",
       "equip_sound": "minecraft:item.armor.equip_diamond",
+      "shearing_sound": "minecraft:item.shears.snip",
       "slot": "feet"
     },
     "minecraft:interact_animation": {},
@@ -9871,6 +10037,7 @@
     "minecraft:equippable": {
       "asset_id": "minecraft:diamond",
       "equip_sound": "minecraft:item.armor.equip_diamond",
+      "shearing_sound": "minecraft:item.shears.snip",
       "slot": "chest"
     },
     "minecraft:interact_animation": {},
@@ -9916,6 +10083,7 @@
     "minecraft:equippable": {
       "asset_id": "minecraft:diamond",
       "equip_sound": "minecraft:item.armor.equip_diamond",
+      "shearing_sound": "minecraft:item.shears.snip",
       "slot": "head"
     },
     "minecraft:interact_animation": {},
@@ -10059,6 +10227,7 @@
     "minecraft:equippable": {
       "asset_id": "minecraft:diamond",
       "equip_sound": "minecraft:item.armor.equip_diamond",
+      "shearing_sound": "minecraft:item.shears.snip",
       "slot": "legs"
     },
     "minecraft:interact_animation": {},
@@ -10618,6 +10787,8 @@
     "minecraft:break_sound": "minecraft:entity.item.break",
     "minecraft:enchantments": {},
     "minecraft:equippable": {
+      "equip_sound": "minecraft:item.armor.equip_generic",
+      "shearing_sound": "minecraft:item.shears.snip",
       "slot": "head",
       "swappable": false
     },
@@ -10658,7 +10829,8 @@
       "layers": "minecraft:compostable/low"
     },
     "minecraft:consumable": {
-      "consume_seconds": 0.8
+      "consume_seconds": 0.8,
+      "sound": "minecraft:entity.generic.eat"
     },
     "minecraft:enchantments": {},
     "minecraft:food": {
@@ -10838,6 +11010,7 @@
       "asset_id": "minecraft:elytra",
       "damage_on_hurt": false,
       "equip_sound": "minecraft:item.armor.equip_elytra",
+      "shearing_sound": "minecraft:item.shears.snip",
       "slot": "chest"
     },
     "minecraft:glider": {},
@@ -10961,7 +11134,8 @@
             }
           ]
         }
-      ]
+      ],
+      "sound": "minecraft:entity.generic.eat"
     },
     "minecraft:enchantment_glint_override": true,
     "minecraft:enchantments": {},
@@ -12103,6 +12277,26 @@
     "minecraft:tooltip_display": {},
     "minecraft:use_effects": {}
   },
+  "frostbite_spawn_egg": {
+    "minecraft:attack_animation": {},
+    "minecraft:attribute_modifiers": [],
+    "minecraft:break_sound": "minecraft:entity.item.break",
+    "minecraft:enchantments": {},
+    "minecraft:entity_data": {
+      "id": "minecraft:frostbite"
+    },
+    "minecraft:interact_animation": {},
+    "minecraft:item_model": "minecraft:frostbite_spawn_egg",
+    "minecraft:item_name": {
+      "translate": "item.minecraft.frostbite_spawn_egg"
+    },
+    "minecraft:lore": [],
+    "minecraft:max_stack_size": 64,
+    "minecraft:rarity": "common",
+    "minecraft:repair_cost": 0,
+    "minecraft:tooltip_display": {},
+    "minecraft:use_effects": {}
+  },
   "furnace": {
     "minecraft:attack_animation": {},
     "minecraft:attribute_modifiers": [],
@@ -12285,7 +12479,9 @@
     "minecraft:compostable": {
       "layers": "minecraft:compostable/low"
     },
-    "minecraft:consumable": {},
+    "minecraft:consumable": {
+      "sound": "minecraft:entity.generic.eat"
+    },
     "minecraft:enchantments": {},
     "minecraft:food": {
       "nutrition": 2,
@@ -12540,7 +12736,8 @@
             }
           ]
         }
-      ]
+      ],
+      "sound": "minecraft:entity.generic.eat"
     },
     "minecraft:enchantments": {},
     "minecraft:food": {
@@ -12645,6 +12842,7 @@
     "minecraft:equippable": {
       "asset_id": "minecraft:gold",
       "equip_sound": "minecraft:item.armor.equip_gold",
+      "shearing_sound": "minecraft:item.shears.snip",
       "slot": "feet"
     },
     "minecraft:interact_animation": {},
@@ -12667,7 +12865,9 @@
     "minecraft:attack_animation": {},
     "minecraft:attribute_modifiers": [],
     "minecraft:break_sound": "minecraft:entity.item.break",
-    "minecraft:consumable": {},
+    "minecraft:consumable": {
+      "sound": "minecraft:entity.generic.eat"
+    },
     "minecraft:enchantments": {},
     "minecraft:food": {
       "nutrition": 6,
@@ -12712,6 +12912,7 @@
     "minecraft:equippable": {
       "asset_id": "minecraft:gold",
       "equip_sound": "minecraft:item.armor.equip_gold",
+      "shearing_sound": "minecraft:item.shears.snip",
       "slot": "chest"
     },
     "minecraft:interact_animation": {},
@@ -12774,6 +12975,7 @@
     "minecraft:equippable": {
       "asset_id": "minecraft:gold",
       "equip_sound": "minecraft:item.armor.equip_gold",
+      "shearing_sound": "minecraft:item.shears.snip",
       "slot": "head"
     },
     "minecraft:interact_animation": {},
@@ -12917,6 +13119,7 @@
     "minecraft:equippable": {
       "asset_id": "minecraft:gold",
       "equip_sound": "minecraft:item.armor.equip_gold",
+      "shearing_sound": "minecraft:item.shears.snip",
       "slot": "legs"
     },
     "minecraft:interact_animation": {},
@@ -14634,6 +14837,57 @@
     "minecraft:tooltip_display": {},
     "minecraft:use_effects": {}
   },
+  "ice_ball": {
+    "minecraft:attack_animation": {},
+    "minecraft:attribute_modifiers": [],
+    "minecraft:break_sound": "minecraft:entity.item.break",
+    "minecraft:enchantments": {},
+    "minecraft:interact_animation": {},
+    "minecraft:item_model": "minecraft:ice_ball",
+    "minecraft:item_name": {
+      "translate": "item.minecraft.ice_ball"
+    },
+    "minecraft:lore": [],
+    "minecraft:max_stack_size": 16,
+    "minecraft:rarity": "common",
+    "minecraft:repair_cost": 0,
+    "minecraft:tooltip_display": {},
+    "minecraft:use_effects": {}
+  },
+  "ice_crystal": {
+    "minecraft:attack_animation": {},
+    "minecraft:attribute_modifiers": [],
+    "minecraft:break_sound": "minecraft:entity.item.break",
+    "minecraft:enchantments": {},
+    "minecraft:interact_animation": {},
+    "minecraft:item_model": "minecraft:ice_crystal",
+    "minecraft:item_name": {
+      "translate": "block.minecraft.ice_crystal"
+    },
+    "minecraft:lore": [],
+    "minecraft:max_stack_size": 64,
+    "minecraft:rarity": "common",
+    "minecraft:repair_cost": 0,
+    "minecraft:tooltip_display": {},
+    "minecraft:use_effects": {}
+  },
+  "icicle": {
+    "minecraft:attack_animation": {},
+    "minecraft:attribute_modifiers": [],
+    "minecraft:break_sound": "minecraft:entity.item.break",
+    "minecraft:enchantments": {},
+    "minecraft:interact_animation": {},
+    "minecraft:item_model": "minecraft:icicle",
+    "minecraft:item_name": {
+      "translate": "block.minecraft.icicle"
+    },
+    "minecraft:lore": [],
+    "minecraft:max_stack_size": 64,
+    "minecraft:rarity": "common",
+    "minecraft:repair_cost": 0,
+    "minecraft:tooltip_display": {},
+    "minecraft:use_effects": {}
+  },
   "infested_chiseled_stone_bricks": {
     "minecraft:attack_animation": {},
     "minecraft:attribute_modifiers": [],
@@ -14889,6 +15143,7 @@
     "minecraft:equippable": {
       "asset_id": "minecraft:iron",
       "equip_sound": "minecraft:item.armor.equip_iron",
+      "shearing_sound": "minecraft:item.shears.snip",
       "slot": "feet"
     },
     "minecraft:interact_animation": {},
@@ -14951,6 +15206,7 @@
     "minecraft:equippable": {
       "asset_id": "minecraft:iron",
       "equip_sound": "minecraft:item.armor.equip_iron",
+      "shearing_sound": "minecraft:item.shears.snip",
       "slot": "chest"
     },
     "minecraft:interact_animation": {},
@@ -15033,6 +15289,7 @@
     "minecraft:equippable": {
       "asset_id": "minecraft:iron",
       "equip_sound": "minecraft:item.armor.equip_iron",
+      "shearing_sound": "minecraft:item.shears.snip",
       "slot": "head"
     },
     "minecraft:interact_animation": {},
@@ -15194,6 +15451,7 @@
     "minecraft:equippable": {
       "asset_id": "minecraft:iron",
       "equip_sound": "minecraft:item.armor.equip_iron",
+      "shearing_sound": "minecraft:item.shears.snip",
       "slot": "legs"
     },
     "minecraft:interact_animation": {},
@@ -16341,6 +16599,7 @@
     "minecraft:equippable": {
       "asset_id": "minecraft:leather",
       "equip_sound": "minecraft:item.armor.equip_leather",
+      "shearing_sound": "minecraft:item.shears.snip",
       "slot": "feet"
     },
     "minecraft:interact_animation": {},
@@ -16386,6 +16645,7 @@
     "minecraft:equippable": {
       "asset_id": "minecraft:leather",
       "equip_sound": "minecraft:item.armor.equip_leather",
+      "shearing_sound": "minecraft:item.shears.snip",
       "slot": "chest"
     },
     "minecraft:interact_animation": {},
@@ -16431,6 +16691,7 @@
     "minecraft:equippable": {
       "asset_id": "minecraft:leather",
       "equip_sound": "minecraft:item.armor.equip_leather",
+      "shearing_sound": "minecraft:item.shears.snip",
       "slot": "head"
     },
     "minecraft:interact_animation": {},
@@ -16517,6 +16778,7 @@
     "minecraft:equippable": {
       "asset_id": "minecraft:leather",
       "equip_sound": "minecraft:item.armor.equip_leather",
+      "shearing_sound": "minecraft:item.shears.snip",
       "slot": "legs"
     },
     "minecraft:interact_animation": {},
@@ -18946,7 +19208,9 @@
     "minecraft:compostable": {
       "layers": "minecraft:compostable/low_medium"
     },
-    "minecraft:consumable": {},
+    "minecraft:consumable": {
+      "sound": "minecraft:entity.generic.eat"
+    },
     "minecraft:enchantments": {},
     "minecraft:food": {
       "nutrition": 2,
@@ -19407,7 +19671,9 @@
     "minecraft:attack_animation": {},
     "minecraft:attribute_modifiers": [],
     "minecraft:break_sound": "minecraft:entity.item.break",
-    "minecraft:consumable": {},
+    "minecraft:consumable": {
+      "sound": "minecraft:entity.generic.eat"
+    },
     "minecraft:enchantments": {},
     "minecraft:food": {
       "nutrition": 6,
@@ -19601,6 +19867,24 @@
       "translate": "item.minecraft.music_disc_far"
     },
     "minecraft:jukebox_playable": "minecraft:far",
+    "minecraft:lore": [],
+    "minecraft:max_stack_size": 1,
+    "minecraft:rarity": "uncommon",
+    "minecraft:repair_cost": 0,
+    "minecraft:tooltip_display": {},
+    "minecraft:use_effects": {}
+  },
+  "music_disc_flurry": {
+    "minecraft:attack_animation": {},
+    "minecraft:attribute_modifiers": [],
+    "minecraft:break_sound": "minecraft:entity.item.break",
+    "minecraft:enchantments": {},
+    "minecraft:interact_animation": {},
+    "minecraft:item_model": "minecraft:music_disc_flurry",
+    "minecraft:item_name": {
+      "translate": "item.minecraft.music_disc_flurry"
+    },
+    "minecraft:jukebox_playable": "minecraft:flurry",
     "minecraft:lore": [],
     "minecraft:max_stack_size": 1,
     "minecraft:rarity": "uncommon",
@@ -19828,7 +20112,9 @@
     "minecraft:attack_animation": {},
     "minecraft:attribute_modifiers": [],
     "minecraft:break_sound": "minecraft:entity.item.break",
-    "minecraft:consumable": {},
+    "minecraft:consumable": {
+      "sound": "minecraft:entity.generic.eat"
+    },
     "minecraft:enchantments": {},
     "minecraft:food": {
       "nutrition": 2,
@@ -20252,6 +20538,7 @@
     "minecraft:equippable": {
       "asset_id": "minecraft:netherite",
       "equip_sound": "minecraft:item.armor.equip_netherite",
+      "shearing_sound": "minecraft:item.shears.snip",
       "slot": "feet"
     },
     "minecraft:interact_animation": {},
@@ -20307,6 +20594,7 @@
     "minecraft:equippable": {
       "asset_id": "minecraft:netherite",
       "equip_sound": "minecraft:item.armor.equip_netherite",
+      "shearing_sound": "minecraft:item.shears.snip",
       "slot": "chest"
     },
     "minecraft:interact_animation": {},
@@ -20362,6 +20650,7 @@
     "minecraft:equippable": {
       "asset_id": "minecraft:netherite",
       "equip_sound": "minecraft:item.armor.equip_netherite",
+      "shearing_sound": "minecraft:item.shears.snip",
       "slot": "head"
     },
     "minecraft:interact_animation": {},
@@ -20549,6 +20838,7 @@
     "minecraft:equippable": {
       "asset_id": "minecraft:netherite",
       "equip_sound": "minecraft:item.armor.equip_netherite",
+      "shearing_sound": "minecraft:item.shears.snip",
       "slot": "legs"
     },
     "minecraft:interact_animation": {},
@@ -22260,6 +22550,74 @@
     "minecraft:tooltip_display": {},
     "minecraft:use_effects": {}
   },
+  "packed_ice_brick_slab": {
+    "minecraft:attack_animation": {},
+    "minecraft:attribute_modifiers": [],
+    "minecraft:break_sound": "minecraft:entity.item.break",
+    "minecraft:enchantments": {},
+    "minecraft:interact_animation": {},
+    "minecraft:item_model": "minecraft:packed_ice_brick_slab",
+    "minecraft:item_name": {
+      "translate": "block.minecraft.packed_ice_brick_slab"
+    },
+    "minecraft:lore": [],
+    "minecraft:max_stack_size": 64,
+    "minecraft:rarity": "common",
+    "minecraft:repair_cost": 0,
+    "minecraft:tooltip_display": {},
+    "minecraft:use_effects": {}
+  },
+  "packed_ice_brick_stairs": {
+    "minecraft:attack_animation": {},
+    "minecraft:attribute_modifiers": [],
+    "minecraft:break_sound": "minecraft:entity.item.break",
+    "minecraft:enchantments": {},
+    "minecraft:interact_animation": {},
+    "minecraft:item_model": "minecraft:packed_ice_brick_stairs",
+    "minecraft:item_name": {
+      "translate": "block.minecraft.packed_ice_brick_stairs"
+    },
+    "minecraft:lore": [],
+    "minecraft:max_stack_size": 64,
+    "minecraft:rarity": "common",
+    "minecraft:repair_cost": 0,
+    "minecraft:tooltip_display": {},
+    "minecraft:use_effects": {}
+  },
+  "packed_ice_brick_wall": {
+    "minecraft:attack_animation": {},
+    "minecraft:attribute_modifiers": [],
+    "minecraft:break_sound": "minecraft:entity.item.break",
+    "minecraft:enchantments": {},
+    "minecraft:interact_animation": {},
+    "minecraft:item_model": "minecraft:packed_ice_brick_wall",
+    "minecraft:item_name": {
+      "translate": "block.minecraft.packed_ice_brick_wall"
+    },
+    "minecraft:lore": [],
+    "minecraft:max_stack_size": 64,
+    "minecraft:rarity": "common",
+    "minecraft:repair_cost": 0,
+    "minecraft:tooltip_display": {},
+    "minecraft:use_effects": {}
+  },
+  "packed_ice_bricks": {
+    "minecraft:attack_animation": {},
+    "minecraft:attribute_modifiers": [],
+    "minecraft:break_sound": "minecraft:entity.item.break",
+    "minecraft:enchantments": {},
+    "minecraft:interact_animation": {},
+    "minecraft:item_model": "minecraft:packed_ice_bricks",
+    "minecraft:item_name": {
+      "translate": "block.minecraft.packed_ice_bricks"
+    },
+    "minecraft:lore": [],
+    "minecraft:max_stack_size": 64,
+    "minecraft:rarity": "common",
+    "minecraft:repair_cost": 0,
+    "minecraft:tooltip_display": {},
+    "minecraft:use_effects": {}
+  },
   "packed_mud": {
     "minecraft:attack_animation": {},
     "minecraft:attribute_modifiers": [],
@@ -23018,6 +23376,8 @@
     "minecraft:break_sound": "minecraft:entity.item.break",
     "minecraft:enchantments": {},
     "minecraft:equippable": {
+      "equip_sound": "minecraft:item.armor.equip_generic",
+      "shearing_sound": "minecraft:item.shears.snip",
       "slot": "head",
       "swappable": false
     },
@@ -23601,6 +23961,8 @@
     "minecraft:break_sound": "minecraft:entity.item.break",
     "minecraft:enchantments": {},
     "minecraft:equippable": {
+      "equip_sound": "minecraft:item.armor.equip_generic",
+      "shearing_sound": "minecraft:item.shears.snip",
       "slot": "head",
       "swappable": false
     },
@@ -23685,7 +24047,8 @@
           ],
           "probability": 0.6
         }
-      ]
+      ],
+      "sound": "minecraft:entity.generic.eat"
     },
     "minecraft:enchantments": {},
     "minecraft:food": {
@@ -23954,6 +24317,142 @@
     "minecraft:item_model": "minecraft:polished_blackstone_wall",
     "minecraft:item_name": {
       "translate": "block.minecraft.polished_blackstone_wall"
+    },
+    "minecraft:lore": [],
+    "minecraft:max_stack_size": 64,
+    "minecraft:rarity": "common",
+    "minecraft:repair_cost": 0,
+    "minecraft:tooltip_display": {},
+    "minecraft:use_effects": {}
+  },
+  "polished_calcite": {
+    "minecraft:attack_animation": {},
+    "minecraft:attribute_modifiers": [],
+    "minecraft:break_sound": "minecraft:entity.item.break",
+    "minecraft:enchantments": {},
+    "minecraft:interact_animation": {},
+    "minecraft:item_model": "minecraft:polished_calcite",
+    "minecraft:item_name": {
+      "translate": "block.minecraft.polished_calcite"
+    },
+    "minecraft:lore": [],
+    "minecraft:max_stack_size": 64,
+    "minecraft:rarity": "common",
+    "minecraft:repair_cost": 0,
+    "minecraft:tooltip_display": {},
+    "minecraft:use_effects": {}
+  },
+  "polished_calcite_brick_slab": {
+    "minecraft:attack_animation": {},
+    "minecraft:attribute_modifiers": [],
+    "minecraft:break_sound": "minecraft:entity.item.break",
+    "minecraft:enchantments": {},
+    "minecraft:interact_animation": {},
+    "minecraft:item_model": "minecraft:polished_calcite_brick_slab",
+    "minecraft:item_name": {
+      "translate": "block.minecraft.polished_calcite_brick_slab"
+    },
+    "minecraft:lore": [],
+    "minecraft:max_stack_size": 64,
+    "minecraft:rarity": "common",
+    "minecraft:repair_cost": 0,
+    "minecraft:tooltip_display": {},
+    "minecraft:use_effects": {}
+  },
+  "polished_calcite_brick_stairs": {
+    "minecraft:attack_animation": {},
+    "minecraft:attribute_modifiers": [],
+    "minecraft:break_sound": "minecraft:entity.item.break",
+    "minecraft:enchantments": {},
+    "minecraft:interact_animation": {},
+    "minecraft:item_model": "minecraft:polished_calcite_brick_stairs",
+    "minecraft:item_name": {
+      "translate": "block.minecraft.polished_calcite_brick_stairs"
+    },
+    "minecraft:lore": [],
+    "minecraft:max_stack_size": 64,
+    "minecraft:rarity": "common",
+    "minecraft:repair_cost": 0,
+    "minecraft:tooltip_display": {},
+    "minecraft:use_effects": {}
+  },
+  "polished_calcite_brick_wall": {
+    "minecraft:attack_animation": {},
+    "minecraft:attribute_modifiers": [],
+    "minecraft:break_sound": "minecraft:entity.item.break",
+    "minecraft:enchantments": {},
+    "minecraft:interact_animation": {},
+    "minecraft:item_model": "minecraft:polished_calcite_brick_wall",
+    "minecraft:item_name": {
+      "translate": "block.minecraft.polished_calcite_brick_wall"
+    },
+    "minecraft:lore": [],
+    "minecraft:max_stack_size": 64,
+    "minecraft:rarity": "common",
+    "minecraft:repair_cost": 0,
+    "minecraft:tooltip_display": {},
+    "minecraft:use_effects": {}
+  },
+  "polished_calcite_bricks": {
+    "minecraft:attack_animation": {},
+    "minecraft:attribute_modifiers": [],
+    "minecraft:break_sound": "minecraft:entity.item.break",
+    "minecraft:enchantments": {},
+    "minecraft:interact_animation": {},
+    "minecraft:item_model": "minecraft:polished_calcite_bricks",
+    "minecraft:item_name": {
+      "translate": "block.minecraft.polished_calcite_bricks"
+    },
+    "minecraft:lore": [],
+    "minecraft:max_stack_size": 64,
+    "minecraft:rarity": "common",
+    "minecraft:repair_cost": 0,
+    "minecraft:tooltip_display": {},
+    "minecraft:use_effects": {}
+  },
+  "polished_calcite_slab": {
+    "minecraft:attack_animation": {},
+    "minecraft:attribute_modifiers": [],
+    "minecraft:break_sound": "minecraft:entity.item.break",
+    "minecraft:enchantments": {},
+    "minecraft:interact_animation": {},
+    "minecraft:item_model": "minecraft:polished_calcite_slab",
+    "minecraft:item_name": {
+      "translate": "block.minecraft.polished_calcite_slab"
+    },
+    "minecraft:lore": [],
+    "minecraft:max_stack_size": 64,
+    "minecraft:rarity": "common",
+    "minecraft:repair_cost": 0,
+    "minecraft:tooltip_display": {},
+    "minecraft:use_effects": {}
+  },
+  "polished_calcite_stairs": {
+    "minecraft:attack_animation": {},
+    "minecraft:attribute_modifiers": [],
+    "minecraft:break_sound": "minecraft:entity.item.break",
+    "minecraft:enchantments": {},
+    "minecraft:interact_animation": {},
+    "minecraft:item_model": "minecraft:polished_calcite_stairs",
+    "minecraft:item_name": {
+      "translate": "block.minecraft.polished_calcite_stairs"
+    },
+    "minecraft:lore": [],
+    "minecraft:max_stack_size": 64,
+    "minecraft:rarity": "common",
+    "minecraft:repair_cost": 0,
+    "minecraft:tooltip_display": {},
+    "minecraft:use_effects": {}
+  },
+  "polished_calcite_wall": {
+    "minecraft:attack_animation": {},
+    "minecraft:attribute_modifiers": [],
+    "minecraft:break_sound": "minecraft:entity.item.break",
+    "minecraft:enchantments": {},
+    "minecraft:interact_animation": {},
+    "minecraft:item_model": "minecraft:polished_calcite_wall",
+    "minecraft:item_name": {
+      "translate": "block.minecraft.polished_calcite_wall"
     },
     "minecraft:lore": [],
     "minecraft:max_stack_size": 64,
@@ -24778,7 +25277,9 @@
     "minecraft:attack_animation": {},
     "minecraft:attribute_modifiers": [],
     "minecraft:break_sound": "minecraft:entity.item.break",
-    "minecraft:consumable": {},
+    "minecraft:consumable": {
+      "sound": "minecraft:entity.generic.eat"
+    },
     "minecraft:enchantments": {},
     "minecraft:food": {
       "nutrition": 3,
@@ -24803,7 +25304,9 @@
     "minecraft:compostable": {
       "layers": "minecraft:compostable/medium"
     },
-    "minecraft:consumable": {},
+    "minecraft:consumable": {
+      "sound": "minecraft:entity.generic.eat"
+    },
     "minecraft:enchantments": {},
     "minecraft:food": {
       "nutrition": 1,
@@ -25100,7 +25603,8 @@
             }
           ]
         }
-      ]
+      ],
+      "sound": "minecraft:entity.generic.eat"
     },
     "minecraft:enchantments": {},
     "minecraft:food": {
@@ -25188,7 +25692,9 @@
     "minecraft:compostable": {
       "layers": "minecraft:compostable/always_add_one"
     },
-    "minecraft:consumable": {},
+    "minecraft:consumable": {
+      "sound": "minecraft:entity.generic.eat"
+    },
     "minecraft:enchantments": {},
     "minecraft:food": {
       "nutrition": 8,
@@ -25790,7 +26296,9 @@
     "minecraft:attack_animation": {},
     "minecraft:attribute_modifiers": [],
     "minecraft:break_sound": "minecraft:entity.item.break",
-    "minecraft:consumable": {},
+    "minecraft:consumable": {
+      "sound": "minecraft:entity.generic.eat"
+    },
     "minecraft:enchantments": {},
     "minecraft:food": {
       "nutrition": 3,
@@ -25866,7 +26374,9 @@
     "minecraft:attack_animation": {},
     "minecraft:attribute_modifiers": [],
     "minecraft:break_sound": "minecraft:entity.item.break",
-    "minecraft:consumable": {},
+    "minecraft:consumable": {
+      "sound": "minecraft:entity.generic.eat"
+    },
     "minecraft:enchantments": {},
     "minecraft:food": {
       "nutrition": 10,
@@ -27047,7 +27557,8 @@
           ],
           "probability": 0.8
         }
-      ]
+      ],
+      "sound": "minecraft:entity.generic.eat"
     },
     "minecraft:enchantments": {},
     "minecraft:food": {
@@ -27096,7 +27607,9 @@
     "minecraft:attack_animation": {},
     "minecraft:attribute_modifiers": [],
     "minecraft:break_sound": "minecraft:entity.item.break",
-    "minecraft:consumable": {},
+    "minecraft:consumable": {
+      "sound": "minecraft:entity.generic.eat"
+    },
     "minecraft:enchantments": {},
     "minecraft:food": {
       "nutrition": 2,
@@ -27609,6 +28122,8 @@
     "minecraft:damage": 0,
     "minecraft:enchantments": {},
     "minecraft:equippable": {
+      "equip_sound": "minecraft:item.armor.equip_generic",
+      "shearing_sound": "minecraft:item.shears.snip",
       "slot": "offhand",
       "swappable": false
     },
@@ -27821,6 +28336,8 @@
     "minecraft:break_sound": "minecraft:entity.item.break",
     "minecraft:enchantments": {},
     "minecraft:equippable": {
+      "equip_sound": "minecraft:item.armor.equip_generic",
+      "shearing_sound": "minecraft:item.shears.snip",
       "slot": "head",
       "swappable": false
     },
@@ -28336,6 +28853,74 @@
     "minecraft:tooltip_display": {},
     "minecraft:use_effects": {}
   },
+  "snow_brick_slab": {
+    "minecraft:attack_animation": {},
+    "minecraft:attribute_modifiers": [],
+    "minecraft:break_sound": "minecraft:entity.item.break",
+    "minecraft:enchantments": {},
+    "minecraft:interact_animation": {},
+    "minecraft:item_model": "minecraft:snow_brick_slab",
+    "minecraft:item_name": {
+      "translate": "block.minecraft.snow_brick_slab"
+    },
+    "minecraft:lore": [],
+    "minecraft:max_stack_size": 64,
+    "minecraft:rarity": "common",
+    "minecraft:repair_cost": 0,
+    "minecraft:tooltip_display": {},
+    "minecraft:use_effects": {}
+  },
+  "snow_brick_stairs": {
+    "minecraft:attack_animation": {},
+    "minecraft:attribute_modifiers": [],
+    "minecraft:break_sound": "minecraft:entity.item.break",
+    "minecraft:enchantments": {},
+    "minecraft:interact_animation": {},
+    "minecraft:item_model": "minecraft:snow_brick_stairs",
+    "minecraft:item_name": {
+      "translate": "block.minecraft.snow_brick_stairs"
+    },
+    "minecraft:lore": [],
+    "minecraft:max_stack_size": 64,
+    "minecraft:rarity": "common",
+    "minecraft:repair_cost": 0,
+    "minecraft:tooltip_display": {},
+    "minecraft:use_effects": {}
+  },
+  "snow_brick_wall": {
+    "minecraft:attack_animation": {},
+    "minecraft:attribute_modifiers": [],
+    "minecraft:break_sound": "minecraft:entity.item.break",
+    "minecraft:enchantments": {},
+    "minecraft:interact_animation": {},
+    "minecraft:item_model": "minecraft:snow_brick_wall",
+    "minecraft:item_name": {
+      "translate": "block.minecraft.snow_brick_wall"
+    },
+    "minecraft:lore": [],
+    "minecraft:max_stack_size": 64,
+    "minecraft:rarity": "common",
+    "minecraft:repair_cost": 0,
+    "minecraft:tooltip_display": {},
+    "minecraft:use_effects": {}
+  },
+  "snow_bricks": {
+    "minecraft:attack_animation": {},
+    "minecraft:attribute_modifiers": [],
+    "minecraft:break_sound": "minecraft:entity.item.break",
+    "minecraft:enchantments": {},
+    "minecraft:interact_animation": {},
+    "minecraft:item_model": "minecraft:snow_bricks",
+    "minecraft:item_name": {
+      "translate": "block.minecraft.snow_bricks"
+    },
+    "minecraft:lore": [],
+    "minecraft:max_stack_size": 64,
+    "minecraft:rarity": "common",
+    "minecraft:repair_cost": 0,
+    "minecraft:tooltip_display": {},
+    "minecraft:use_effects": {}
+  },
   "snow_golem_spawn_egg": {
     "minecraft:attack_animation": {},
     "minecraft:attribute_modifiers": [],
@@ -28527,7 +29112,8 @@
             }
           ]
         }
-      ]
+      ],
+      "sound": "minecraft:entity.generic.eat"
     },
     "minecraft:enchantments": {},
     "minecraft:food": {
@@ -30579,7 +31165,9 @@
     "minecraft:attack_animation": {},
     "minecraft:attribute_modifiers": [],
     "minecraft:break_sound": "minecraft:entity.item.break",
-    "minecraft:consumable": {},
+    "minecraft:consumable": {
+      "sound": "minecraft:entity.generic.eat"
+    },
     "minecraft:enchantments": {},
     "minecraft:food": {
       "can_always_eat": true,
@@ -30627,7 +31215,9 @@
     "minecraft:compostable": {
       "layers": "minecraft:compostable/low"
     },
-    "minecraft:consumable": {},
+    "minecraft:consumable": {
+      "sound": "minecraft:entity.generic.eat"
+    },
     "minecraft:enchantments": {},
     "minecraft:food": {
       "nutrition": 2,
@@ -31146,7 +31736,9 @@
     "minecraft:attack_animation": {},
     "minecraft:attribute_modifiers": [],
     "minecraft:break_sound": "minecraft:entity.item.break",
-    "minecraft:consumable": {},
+    "minecraft:consumable": {
+      "sound": "minecraft:entity.generic.eat"
+    },
     "minecraft:enchantments": {},
     "minecraft:food": {
       "nutrition": 1,
@@ -31437,6 +32029,7 @@
     "minecraft:equippable": {
       "asset_id": "minecraft:turtle_scute",
       "equip_sound": "minecraft:item.armor.equip_turtle",
+      "shearing_sound": "minecraft:item.shears.snip",
       "slot": "head"
     },
     "minecraft:interact_animation": {},
@@ -34017,6 +34610,8 @@
     "minecraft:break_sound": "minecraft:entity.item.break",
     "minecraft:enchantments": {},
     "minecraft:equippable": {
+      "equip_sound": "minecraft:item.armor.equip_generic",
+      "shearing_sound": "minecraft:item.shears.snip",
       "slot": "head",
       "swappable": false
     },
@@ -35030,6 +35625,8 @@
     "minecraft:break_sound": "minecraft:entity.item.break",
     "minecraft:enchantments": {},
     "minecraft:equippable": {
+      "equip_sound": "minecraft:item.armor.equip_generic",
+      "shearing_sound": "minecraft:item.shears.snip",
       "slot": "head",
       "swappable": false
     },
