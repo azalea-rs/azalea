@@ -505,6 +505,7 @@ make_block_states! {
             _15 = "15",
         },
         "has_record" => HasRecord(bool),
+        "playlist_mode" => PlaylistMode(bool),
         "axis" => AxisXZ {
             X = "x",
             Z = "z",
@@ -675,6 +676,12 @@ make_block_states! {
             _3 = "3",
         },
         "age" => FrostedIceAge {
+            _0 = "0",
+            _1 = "1",
+            _2 = "2",
+            _3 = "3",
+        },
+        "age" => BrittleIceAge {
             _0 = "0",
             _1 = "1",
             _2 = "2",
@@ -2055,6 +2062,7 @@ make_block_states! {
         },
         jukebox => BlockBehavior::new().strength(2.0, 6.0), {
             "has_record": HasRecord(false),
+            "playlist_mode": PlaylistMode(false),
         },
         oak_fence => BlockBehavior::new().strength(2.0, 3.0).force_solid(true), {
             "east": East(false),
@@ -3468,6 +3476,9 @@ make_block_states! {
         },
         frosted_ice => BlockBehavior::new().strength(0.5, 0.5).friction(0.98), {
             "age": FrostedIceAge::_0,
+        },
+        brittle_ice => BlockBehavior::new().strength(0.5, 0.5).friction(0.98), {
+            "age": BrittleIceAge::_0,
         },
         magma_block => BlockBehavior::new().requires_correct_tool_for_drops().strength(0.5, 0.5), {},
         nether_wart_block => BlockBehavior::new().strength(1.0, 1.0), {},

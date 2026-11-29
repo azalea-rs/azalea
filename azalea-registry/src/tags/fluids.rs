@@ -11,16 +11,16 @@ pub static BUBBLE_COLUMN_CAN_OCCUPY: LazyLock<RegistryTag<Fluid>> =
 pub static DOLPHIN_TRIES_TO_FIND: LazyLock<RegistryTag<Fluid>> =
     LazyLock::new(|| RegistryTag::new(vec![Fluid::Water]));
 pub static ENTITY_FLOATABLE: LazyLock<RegistryTag<Fluid>> =
-    LazyLock::new(|| RegistryTag::new(vec![Fluid::FlowingWater, Fluid::Water]));
+    LazyLock::new(|| RegistryTag::new(vec![Fluid::Water]));
 pub static FROG_TRIES_TO_FIND_LAND_NEAR: LazyLock<RegistryTag<Fluid>> =
     LazyLock::new(|| RegistryTag::new(vec![Fluid::Water]));
 pub static LAVA: LazyLock<RegistryTag<Fluid>> =
-    LazyLock::new(|| RegistryTag::new(vec![Fluid::FlowingLava, Fluid::Lava]));
+    LazyLock::new(|| RegistryTag::new(vec![Fluid::Lava]));
 pub static SUPPORTS_FROGSPAWN: LazyLock<RegistryTag<Fluid>> =
     LazyLock::new(|| RegistryTag::new(vec![Fluid::Water]));
 pub static SUPPORTS_LILY_PAD: LazyLock<RegistryTag<Fluid>> =
     LazyLock::new(|| RegistryTag::new(vec![Fluid::Water]));
 pub static SUPPORTS_SUGAR_CANE_ADJACENTLY: LazyLock<RegistryTag<Fluid>> =
-    LazyLock::new(|| RegistryTag::new(vec![Fluid::FlowingWater, Fluid::Water]));
+    LazyLock::new(|| RegistryTag::new(vec![Fluid::Water]));
 pub static WATER: LazyLock<RegistryTag<Fluid>> =
-    LazyLock::new(|| RegistryTag::new(vec![Fluid::FlowingWater, Fluid::Water]));
+    LazyLock::new(|| RegistryTag::new(vec![Fluid::Water]));

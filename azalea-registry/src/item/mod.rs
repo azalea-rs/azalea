@@ -58,6 +58,22 @@ pub enum ItemStack {
     Empty,
     Present(ItemStackData),
 }
+/// An item in an inventory, with a count and a set of data components.
+///
+/// Usually you want [`ItemStack`] or [`ItemKind`] instead.
+#[derive(Clone, Debug, PartialEq, Codec)]
+pub struct ItemStackData {
+    #[codec(rename = "id")]
+    pub kind: ItemKind,
+    /// The amount of the item in this slot.
+    ///
+    /// The count can be zero or negative, but this is rare.
+    pub count: i32,
+    /// The item's components that the server set to be different from the
+    /// defaults.
+    #[codec(optional, rename = "components")]
+    pub component_patch: DataComponentPatch,
+}
 
 impl ItemStack {
     /// Create a new [`ItemStack`] with the given number of [`ItemKind`]s.
@@ -170,23 +186,6 @@ impl ItemStack {
         }
         self
     }
-}
-
-/// An item in an inventory, with a count and a set of data components.
-///
-/// Usually you want [`ItemStack`] or [`ItemKind`] instead.
-#[derive(Clone, Debug, PartialEq, Codec)]
-pub struct ItemStackData {
-    #[codec(rename = "id")]
-    pub kind: ItemKind,
-    /// The amount of the item in this slot.
-    ///
-    /// The count can be zero or negative, but this is rare.
-    pub count: i32,
-    /// The item's components that the server set to be different from the
-    /// defaults.
-    #[codec(optional, rename = "components")]
-    pub component_patch: DataComponentPatch,
 }
 
 impl ItemStackData {

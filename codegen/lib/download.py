@@ -111,7 +111,7 @@ def get_fabric_data(version_id: str):
 
 
 def get_fabric_api_version(version_id: str):
-    return "0.161.2+26.4"
+    return "0.162.3+26.4"
 
     path = get_dir_location("__cache__/fabric-api-maven-metadata.xml")
 

@@ -203,6 +203,8 @@ pub static DISMOUNTS_UNDERWATER: LazyLock<RegistryTag<EntityKind>> = LazyLock::n
         EntityKind::ZombieHorse,
     ])
 });
+pub static DOES_NOT_BREAK_BRITTLE_ICE: LazyLock<RegistryTag<EntityKind>> =
+    LazyLock::new(|| RegistryTag::new(vec![EntityKind::Frostbite]));
 pub static FALL_DAMAGE_IMMUNE: LazyLock<RegistryTag<EntityKind>> = LazyLock::new(|| {
     RegistryTag::new(vec![
         EntityKind::Allay,
@@ -263,11 +265,14 @@ pub static FREEZE_HURTS_EXTRA_TYPES: LazyLock<RegistryTag<EntityKind>> = LazyLoc
 });
 pub static FREEZE_IMMUNE_ENTITY_TYPES: LazyLock<RegistryTag<EntityKind>> = LazyLock::new(|| {
     RegistryTag::new(vec![
+        EntityKind::Drowned,
         EntityKind::Frostbite,
+        EntityKind::Husk,
         EntityKind::PolarBear,
         EntityKind::SnowGolem,
         EntityKind::Stray,
         EntityKind::Wither,
+        EntityKind::Zombie,
     ])
 });
 pub static FROG_FOOD: LazyLock<RegistryTag<EntityKind>> =

@@ -969,6 +969,7 @@ pub static BLOCKS_DOLPHIN_JUMP: LazyLock<RegistryTag<BlockKind>> = LazyLock::new
         BlockKind::RepeatingCommandBlock,
         BlockKind::ChainCommandBlock,
         BlockKind::FrostedIce,
+        BlockKind::BrittleIce,
         BlockKind::MagmaBlock,
         BlockKind::NetherWartBlock,
         BlockKind::RedNetherBricks,
@@ -2022,6 +2023,7 @@ pub static BLOCKS_FLUID_FLOW: LazyLock<RegistryTag<BlockKind>> = LazyLock::new(|
         BlockKind::RepeatingCommandBlock,
         BlockKind::ChainCommandBlock,
         BlockKind::FrostedIce,
+        BlockKind::BrittleIce,
         BlockKind::MagmaBlock,
         BlockKind::NetherWartBlock,
         BlockKind::RedNetherBricks,
@@ -3031,6 +3033,7 @@ pub static BLOCKS_LAVA_FIRE_SPREAD: LazyLock<RegistryTag<BlockKind>> = LazyLock:
         BlockKind::RepeatingCommandBlock,
         BlockKind::ChainCommandBlock,
         BlockKind::FrostedIce,
+        BlockKind::BrittleIce,
         BlockKind::MagmaBlock,
         BlockKind::NetherWartBlock,
         BlockKind::RedNetherBricks,
@@ -4036,6 +4039,7 @@ pub static BLOCKS_MOTION: LazyLock<RegistryTag<BlockKind>> = LazyLock::new(|| {
         BlockKind::RepeatingCommandBlock,
         BlockKind::ChainCommandBlock,
         BlockKind::FrostedIce,
+        BlockKind::BrittleIce,
         BlockKind::MagmaBlock,
         BlockKind::NetherWartBlock,
         BlockKind::RedNetherBricks,
@@ -5041,6 +5045,7 @@ pub static BLOCKS_MOTION_IN_HEIGHTMAP: LazyLock<RegistryTag<BlockKind>> = LazyLo
         BlockKind::RepeatingCommandBlock,
         BlockKind::ChainCommandBlock,
         BlockKind::FrostedIce,
+        BlockKind::BrittleIce,
         BlockKind::MagmaBlock,
         BlockKind::NetherWartBlock,
         BlockKind::RedNetherBricks,
@@ -6033,6 +6038,7 @@ pub static BLOCKS_MOTION_IN_HEIGHTMAP_NO_LEAVES: LazyLock<RegistryTag<BlockKind>
             BlockKind::RepeatingCommandBlock,
             BlockKind::ChainCommandBlock,
             BlockKind::FrostedIce,
+            BlockKind::BrittleIce,
             BlockKind::MagmaBlock,
             BlockKind::NetherWartBlock,
             BlockKind::RedNetherBricks,
@@ -7024,6 +7030,7 @@ pub static BLOCKS_MOTION_NO_LEAVES: LazyLock<RegistryTag<BlockKind>> = LazyLock:
         BlockKind::RepeatingCommandBlock,
         BlockKind::ChainCommandBlock,
         BlockKind::FrostedIce,
+        BlockKind::BrittleIce,
         BlockKind::MagmaBlock,
         BlockKind::NetherWartBlock,
         BlockKind::RedNetherBricks,
@@ -8237,6 +8244,7 @@ pub static CAUSES_SUFFOCATION: LazyLock<RegistryTag<BlockKind>> = LazyLock::new(
         BlockKind::RepeatingCommandBlock,
         BlockKind::ChainCommandBlock,
         BlockKind::FrostedIce,
+        BlockKind::BrittleIce,
         BlockKind::MagmaBlock,
         BlockKind::NetherWartBlock,
         BlockKind::RedNetherBricks,
@@ -9872,6 +9880,7 @@ pub static ENTITIES_CAN_TELEPORT_TO: LazyLock<RegistryTag<BlockKind>> = LazyLock
         BlockKind::RepeatingCommandBlock,
         BlockKind::ChainCommandBlock,
         BlockKind::FrostedIce,
+        BlockKind::BrittleIce,
         BlockKind::MagmaBlock,
         BlockKind::NetherWartBlock,
         BlockKind::RedNetherBricks,
@@ -10336,6 +10345,13 @@ pub static ENTITIES_CAN_TELEPORT_TO: LazyLock<RegistryTag<BlockKind>> = LazyLock
         BlockKind::PaleMossBlock,
     ])
 });
+pub static FACE_OCCLUDING_ICE_BLOCKS: LazyLock<RegistryTag<BlockKind>> = LazyLock::new(|| {
+    RegistryTag::new(vec![
+        BlockKind::Ice,
+        BlockKind::FrostedIce,
+        BlockKind::BrittleIce,
+    ])
+});
 pub static FALL_DAMAGE_RESETTING: LazyLock<RegistryTag<BlockKind>> = LazyLock::new(|| {
     RegistryTag::new(vec![
         BlockKind::Cobweb,
@@ -10678,11 +10694,24 @@ pub static ICE: LazyLock<RegistryTag<BlockKind>> = LazyLock::new(|| {
         BlockKind::Ice,
         BlockKind::PackedIce,
         BlockKind::FrostedIce,
+        BlockKind::BrittleIce,
         BlockKind::BlueIce,
     ])
 });
 pub static ICE_CAVE_ORE_REPLACEABLES: LazyLock<RegistryTag<BlockKind>> =
     LazyLock::new(|| RegistryTag::new(vec![BlockKind::PackedIce, BlockKind::Calcite]));
+pub static ICE_CREVASSE_REPLACEABLES: LazyLock<RegistryTag<BlockKind>> = LazyLock::new(|| {
+    RegistryTag::new(vec![
+        BlockKind::Stone,
+        BlockKind::Granite,
+        BlockKind::Diorite,
+        BlockKind::Andesite,
+        BlockKind::PackedIce,
+        BlockKind::Tuff,
+        BlockKind::Calcite,
+        BlockKind::Deepslate,
+    ])
+});
 pub static ICE_MELTS_WHEN_DESTROYED_ABOVE: LazyLock<RegistryTag<BlockKind>> = LazyLock::new(|| {
     RegistryTag::new(vec![
         BlockKind::Stone,
@@ -11224,6 +11253,7 @@ pub static ICE_MELTS_WHEN_DESTROYED_ABOVE: LazyLock<RegistryTag<BlockKind>> = La
         BlockKind::RepeatingCommandBlock,
         BlockKind::ChainCommandBlock,
         BlockKind::FrostedIce,
+        BlockKind::BrittleIce,
         BlockKind::MagmaBlock,
         BlockKind::NetherWartBlock,
         BlockKind::RedNetherBricks,
@@ -12033,6 +12063,20 @@ pub static INVALID_SPAWN_INSIDE: LazyLock<RegistryTag<BlockKind>> =
     LazyLock::new(|| RegistryTag::new(vec![BlockKind::EndPortal, BlockKind::EndGateway]));
 pub static IRON_ORES: LazyLock<RegistryTag<BlockKind>> =
     LazyLock::new(|| RegistryTag::new(vec![BlockKind::IronOre, BlockKind::DeepslateIronOre]));
+pub static JUKEBOX_CONTAINERS: LazyLock<RegistryTag<BlockKind>> = LazyLock::new(|| {
+    RegistryTag::new(vec![
+        BlockKind::Chest,
+        BlockKind::TrappedChest,
+        BlockKind::CopperChest,
+        BlockKind::ExposedCopperChest,
+        BlockKind::WeatheredCopperChest,
+        BlockKind::OxidizedCopperChest,
+        BlockKind::WaxedCopperChest,
+        BlockKind::WaxedExposedCopperChest,
+        BlockKind::WaxedWeatheredCopperChest,
+        BlockKind::WaxedOxidizedCopperChest,
+    ])
+});
 pub static JUNGLE_LOGS: LazyLock<RegistryTag<BlockKind>> = LazyLock::new(|| {
     RegistryTag::new(vec![
         BlockKind::JungleLog,
@@ -12872,6 +12916,7 @@ pub static MINEABLE_PICKAXE: LazyLock<RegistryTag<BlockKind>> = LazyLock::new(||
         BlockKind::PurpurPillar,
         BlockKind::PurpurStairs,
         BlockKind::EndStoneBricks,
+        BlockKind::BrittleIce,
         BlockKind::MagmaBlock,
         BlockKind::RedNetherBricks,
         BlockKind::BoneBlock,

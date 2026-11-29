@@ -1617,6 +1617,20 @@ pub static IRON_ORES: LazyLock<RegistryTag<ItemKind>> =
     LazyLock::new(|| RegistryTag::new(vec![ItemKind::IronOre, ItemKind::DeepslateIronOre]));
 pub static IRON_TOOL_MATERIALS: LazyLock<RegistryTag<ItemKind>> =
     LazyLock::new(|| RegistryTag::new(vec![ItemKind::IronIngot]));
+pub static JUKEBOX_CONTAINERS: LazyLock<RegistryTag<ItemKind>> = LazyLock::new(|| {
+    RegistryTag::new(vec![
+        ItemKind::Chest,
+        ItemKind::TrappedChest,
+        ItemKind::CopperChest,
+        ItemKind::ExposedCopperChest,
+        ItemKind::WeatheredCopperChest,
+        ItemKind::OxidizedCopperChest,
+        ItemKind::WaxedCopperChest,
+        ItemKind::WaxedExposedCopperChest,
+        ItemKind::WaxedWeatheredCopperChest,
+        ItemKind::WaxedOxidizedCopperChest,
+    ])
+});
 pub static JUNGLE_LOGS: LazyLock<RegistryTag<ItemKind>> = LazyLock::new(|| {
     RegistryTag::new(vec![
         ItemKind::JungleLog,
