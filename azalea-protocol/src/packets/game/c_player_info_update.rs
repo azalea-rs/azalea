@@ -4,7 +4,7 @@ use std::{
 };
 
 use azalea_auth::game_profile::{GameProfile, GameProfileProperties};
-use azalea_buf::{AzBuf, AzBufVar, BufReadError};
+use azalea_buf::{AzBuf, AzBufVar, BufReadError, impl_azbuf_bitset};
 use azalea_chat::FormattedText;
 use azalea_core::{bitset::FixedBitSet, game_type::GameMode};
 use azalea_protocol_macros::ClientboundGamePacket;
@@ -177,50 +177,16 @@ pub struct ActionEnumSet {
     pub update_list_order: bool,
     pub update_hat: bool,
 }
-
-impl AzBuf for ActionEnumSet {
-    fn azalea_read(ctx: azalea_buf::Ctx, buf: &mut Cursor<&[u8]>) -> Result<Self, BufReadError> {
-        let set = FixedBitSet::<7>::azalea_read(ctx, buf)?;
-        Ok(ActionEnumSet {
-            add_player: set.index(0),
-            initialize_chat: set.index(1),
-            update_game_mode: set.index(2),
-            update_listed: set.index(3),
-            update_latency: set.index(4),
-            update_display_name: set.index(5),
-            update_list_order: set.index(6),
-            update_hat: set.index(7),
-        })
-    }
-    fn azalea_write(&self, ctx: azalea_buf::Ctx, buf: &mut impl Write) -> io::Result<()> {
-        let mut set = FixedBitSet::<7>::new();
-        if self.add_player {
-            set.set(0);
-        }
-        if self.initialize_chat {
-            set.set(1);
-        }
-        if self.update_game_mode {
-            set.set(2);
-        }
-        if self.update_listed {
-            set.set(3);
-        }
-        if self.update_latency {
-            set.set(4);
-        }
-        if self.update_display_name {
-            set.set(5);
-        }
-        if self.update_list_order {
-            set.set(6);
-        }
-        if self.update_hat {
-            set.set(7);
-        }
-        set.azalea_write(ctx, buf)?;
-        Ok(())
-    }
+impl_azbuf_bitset! {
+    ActionEnumSet as FixedBitSet<7>,
+    add_player = 0,
+    initialize_chat = 1,
+    update_game_mode = 2,
+    update_listed = 3,
+    update_latency = 4,
+    update_display_name = 5,
+    update_list_order = 6,
+    update_hat = 7,
 }
 
 #[cfg(test)]

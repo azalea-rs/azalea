@@ -19,6 +19,42 @@ pub use serializable_uuid::*;
 const MAX_STRING_LENGTH: u32 = 32767;
 // const MAX_COMPONENT_STRING_LENGTH: u32 = 262144;
 
+#[macro_export]
+macro_rules! impl_azbuf_bitset {
+    (
+        $t:ident as $fixed_bitset:path,
+        $(
+            $field_name:ident = $field_idx:expr,
+        )*
+    ) => {
+        impl AzBuf for $t {
+            fn azalea_read(
+                ctx: azalea_buf::Ctx,
+                buf: &mut std::io::Cursor<&[u8]>,
+            ) -> Result<Self, azalea_buf::BufReadError> {
+                let bitset = <$fixed_bitset>::azalea_read(ctx, buf)?;
+                Ok(Self {
+                    $(
+                        $field_name: bitset.index($field_idx),
+                    )*
+                })
+            }
+
+            fn azalea_write(
+                &self,
+                ctx: azalea_buf::Ctx,
+                buf: &mut impl std::io::prelude::Write,
+            ) -> std::io::Result<()> {
+                let mut bitset = <$fixed_bitset>::new();
+                $(
+                    bitset.set_to($field_idx, self.$field_name);
+                )*
+                bitset.azalea_write(ctx, buf)
+            }
+        }
+    };
+}
+
 #[cfg(test)]
 mod tests {
     use std::{collections::HashMap, io::Cursor};

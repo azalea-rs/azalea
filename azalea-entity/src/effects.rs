@@ -1,9 +1,6 @@
-use std::{
-    collections::HashMap,
-    io::{self, Cursor, Write},
-};
+use std::collections::HashMap;
 
-use azalea_buf::{AzBuf, BufReadError};
+use azalea_buf::{AzBuf, impl_azbuf_bitset};
 use azalea_core::{
     attribute_modifier_operation::AttributeModifierOperation, bitset::FixedBitSet,
     identifier::Identifier,
@@ -33,37 +30,12 @@ pub struct MobEffectFlags {
     pub show_icon: bool,
     pub blend: bool,
 }
-
-impl AzBuf for MobEffectFlags {
-    fn azalea_read(ctx: azalea_buf::Ctx, buf: &mut Cursor<&[u8]>) -> Result<Self, BufReadError> {
-        let bitset = FixedBitSet::<8>::azalea_read(ctx, buf)?;
-        let ambient = bitset.index(0);
-        let show_particles = bitset.index(1);
-        let show_icon = bitset.index(2);
-        let blend = bitset.index(3);
-        Ok(Self {
-            ambient,
-            show_particles,
-            show_icon,
-            blend,
-        })
-    }
-    fn azalea_write(&self, ctx: azalea_buf::Ctx, buf: &mut impl Write) -> io::Result<()> {
-        let mut bitset = FixedBitSet::<8>::new();
-        if self.ambient {
-            bitset.set(0);
-        }
-        if self.show_particles {
-            bitset.set(1);
-        }
-        if self.show_icon {
-            bitset.set(2);
-        }
-        if self.blend {
-            bitset.set(3);
-        }
-        bitset.azalea_write(ctx, buf)
-    }
+impl_azbuf_bitset! {
+    MobEffectFlags as FixedBitSet<8>,
+    ambient = 0,
+    show_particles = 1,
+    show_icon = 2,
+    blend = 3,
 }
 
 /// The active mob effects on an entity.

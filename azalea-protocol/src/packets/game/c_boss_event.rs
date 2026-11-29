@@ -3,7 +3,7 @@ use std::{
     io::{Cursor, Write},
 };
 
-use azalea_buf::{AzBuf, AzBufVar, BufReadError, BufReadErrorRepr};
+use azalea_buf::{AzBuf, AzBufVar, BufReadError, BufReadErrorRepr, impl_azbuf_bitset};
 use azalea_chat::FormattedText;
 use azalea_core::bitset::FixedBitSet;
 use azalea_protocol_macros::ClientboundGamePacket;
@@ -113,28 +113,9 @@ pub struct Properties {
     pub play_music: bool,
     pub create_world_fog: bool,
 }
-
-impl AzBuf for Properties {
-    fn azalea_read(ctx: azalea_buf::Ctx, buf: &mut Cursor<&[u8]>) -> Result<Self, BufReadError> {
-        let set = FixedBitSet::<3>::azalea_read(ctx, buf)?;
-        Ok(Self {
-            darken_screen: set.index(0),
-            play_music: set.index(1),
-            create_world_fog: set.index(2),
-        })
-    }
-    fn azalea_write(&self, ctx: azalea_buf::Ctx, buf: &mut impl Write) -> io::Result<()> {
-        let mut set = FixedBitSet::<3>::new();
-        if self.darken_screen {
-            set.set(0);
-        }
-        if self.play_music {
-            set.set(1);
-        }
-        if self.create_world_fog {
-            set.set(2);
-        }
-        set.azalea_write(ctx, buf)?;
-        Ok(())
-    }
+impl_azbuf_bitset! {
+    Properties as FixedBitSet<3>,
+    darken_screen = 0,
+    play_music = 1,
+    create_world_fog = 2,
 }

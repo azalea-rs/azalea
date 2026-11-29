@@ -1,6 +1,4 @@
-use std::io::{self, Cursor};
-
-use azalea_buf::AzBuf;
+use azalea_buf::{AzBuf, impl_azbuf_bitset};
 use azalea_core::bitset::FixedBitSet;
 use azalea_entity::HumanoidArm;
 
@@ -93,48 +91,15 @@ impl Default for ModelCustomization {
         }
     }
 }
-
-impl AzBuf for ModelCustomization {
-    fn azalea_read(
-        ctx: azalea_buf::Ctx,
-        buf: &mut Cursor<&[u8]>,
-    ) -> Result<Self, azalea_buf::BufReadError> {
-        let set = FixedBitSet::<7>::azalea_read(ctx, buf)?;
-        Ok(Self {
-            cape: set.index(0),
-            jacket: set.index(1),
-            left_sleeve: set.index(2),
-            right_sleeve: set.index(3),
-            left_pants: set.index(4),
-            right_pants: set.index(5),
-            hat: set.index(6),
-        })
-    }
-    fn azalea_write(&self, ctx: azalea_buf::Ctx, buf: &mut impl io::Write) -> io::Result<()> {
-        let mut set = FixedBitSet::<7>::new();
-        if self.cape {
-            set.set(0);
-        }
-        if self.jacket {
-            set.set(1);
-        }
-        if self.left_sleeve {
-            set.set(2);
-        }
-        if self.right_sleeve {
-            set.set(3);
-        }
-        if self.left_pants {
-            set.set(4);
-        }
-        if self.right_pants {
-            set.set(5);
-        }
-        if self.hat {
-            set.set(6);
-        }
-        set.azalea_write(ctx, buf)
-    }
+impl_azbuf_bitset! {
+    ModelCustomization as FixedBitSet<7>,
+    cape = 0,
+    jacket = 1,
+    left_sleeve = 2,
+    right_sleeve = 3,
+    left_pants = 4,
+    right_pants = 5,
+    hat = 6,
 }
 
 #[cfg(test)]

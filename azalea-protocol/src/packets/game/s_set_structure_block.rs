@@ -1,10 +1,6 @@
-use std::io::{self, Cursor, Write};
-
-use azalea_buf::AzBuf;
+use azalea_buf::{AzBuf, impl_azbuf_bitset};
 use azalea_core::{bitset::FixedBitSet, position::BlockPos};
 use azalea_protocol_macros::ServerboundGamePacket;
-
-use crate::packets::BufReadError;
 
 #[derive(AzBuf, Clone, Debug, PartialEq, ServerboundGamePacket)]
 pub struct ServerboundSetStructureBlock {
@@ -69,28 +65,9 @@ pub struct Flags {
     pub show_air: bool,
     pub show_bounding_box: bool,
 }
-
-impl AzBuf for Flags {
-    fn azalea_read(ctx: azalea_buf::Ctx, buf: &mut Cursor<&[u8]>) -> Result<Self, BufReadError> {
-        let set = FixedBitSet::<3>::azalea_read(ctx, buf)?;
-        Ok(Self {
-            ignore_entities: set.index(0),
-            show_air: set.index(1),
-            show_bounding_box: set.index(2),
-        })
-    }
-    fn azalea_write(&self, ctx: azalea_buf::Ctx, buf: &mut impl Write) -> io::Result<()> {
-        let mut set = FixedBitSet::<3>::new();
-        if self.ignore_entities {
-            set.set(0);
-        }
-        if self.show_air {
-            set.set(1);
-        }
-        if self.show_bounding_box {
-            set.set(2);
-        }
-        set.azalea_write(ctx, buf)?;
-        Ok(())
-    }
+impl_azbuf_bitset! {
+    Flags as FixedBitSet<3>,
+    ignore_entities = 0,
+    show_air = 1,
+    show_bounding_box = 2,
 }

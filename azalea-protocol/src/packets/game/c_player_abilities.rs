@@ -1,6 +1,4 @@
-use std::io::{self, Cursor, Write};
-
-use azalea_buf::{AzBuf, BufReadError};
+use azalea_buf::{AzBuf, impl_azbuf_bitset};
 use azalea_core::bitset::FixedBitSet;
 use azalea_entity::PlayerAbilities;
 use azalea_protocol_macros::ClientboundGamePacket;
@@ -20,33 +18,12 @@ pub struct PlayerAbilitiesFlags {
     pub can_fly: bool,
     pub instant_break: bool,
 }
-
-impl AzBuf for PlayerAbilitiesFlags {
-    fn azalea_read(ctx: azalea_buf::Ctx, buf: &mut Cursor<&[u8]>) -> Result<Self, BufReadError> {
-        let set = FixedBitSet::<4>::azalea_read(ctx, buf)?;
-        Ok(PlayerAbilitiesFlags {
-            invulnerable: set.index(0),
-            flying: set.index(1),
-            can_fly: set.index(2),
-            instant_break: set.index(3),
-        })
-    }
-    fn azalea_write(&self, ctx: azalea_buf::Ctx, buf: &mut impl Write) -> io::Result<()> {
-        let mut set = FixedBitSet::<4>::new();
-        if self.invulnerable {
-            set.set(0);
-        }
-        if self.flying {
-            set.set(1);
-        }
-        if self.can_fly {
-            set.set(2);
-        }
-        if self.instant_break {
-            set.set(3);
-        }
-        set.azalea_write(ctx, buf)
-    }
+impl_azbuf_bitset! {
+    PlayerAbilitiesFlags as FixedBitSet<4>,
+    invulnerable = 0,
+    flying = 1,
+    can_fly = 2,
+    instant_break = 3,
 }
 
 impl From<&ClientboundPlayerAbilities> for PlayerAbilities {
