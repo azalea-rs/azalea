@@ -64,13 +64,9 @@ pub fn encrypt(public_key: &[u8], challenge: &[u8]) -> Result<EncryptResult, Str
     // generate a random 16-byte shared secret, to be used with the AES/CFB8
     // stream cipher.
     let secret_key = generate_secret_key();
-    // let hash = hex_digest(&digest_data(server_id.as_bytes(), public_key,
-    // &secret_key));
 
-    // this.keybytes = Crypt.encryptUsingKey(publicKey, secretKey.getEncoded());
-    // this.challenge = Crypt.encryptUsingKey(publicKey, arrby);
-    let encrypted_public_key: Vec<u8> = rsa_public_encrypt_pkcs1::encrypt(public_key, &secret_key)?;
-    let encrypted_challenge: Vec<u8> = rsa_public_encrypt_pkcs1::encrypt(public_key, challenge)?;
+    let encrypted_public_key = rsa_public_encrypt_pkcs1::encrypt(public_key, &secret_key)?;
+    let encrypted_challenge = rsa_public_encrypt_pkcs1::encrypt(public_key, challenge)?;
 
     Ok(EncryptResult {
         secret_key,

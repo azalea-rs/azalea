@@ -2309,6 +2309,7 @@ pub static SLABS: LazyLock<RegistryTag<ItemKind>> = LazyLock::new(|| {
         ItemKind::PrismarineBrickSlab,
         ItemKind::DarkPrismarineSlab,
         ItemKind::ResinBrickSlab,
+        ItemKind::PackedIceBrickSlab,
         ItemKind::WhiteConcreteSlab,
         ItemKind::OrangeConcreteSlab,
         ItemKind::MagentaConcreteSlab,
@@ -2451,6 +2452,7 @@ pub static STAIRS: LazyLock<RegistryTag<ItemKind>> = LazyLock::new(|| {
         ItemKind::CrimsonStairs,
         ItemKind::WarpedStairs,
         ItemKind::QuartzStairs,
+        ItemKind::PackedIceBrickStairs,
         ItemKind::PrismarineStairs,
         ItemKind::PrismarineBrickStairs,
         ItemKind::DarkPrismarineStairs,
@@ -2632,6 +2634,8 @@ pub static SULFUR_CUBE_ARCHETYPE_FAST_SLIDING: LazyLock<RegistryTag<ItemKind>> =
         RegistryTag::new(vec![
             ItemKind::SnowBlock,
             ItemKind::PackedIce,
+            ItemKind::PackedIceBricks,
+            ItemKind::ChiseledPackedIce,
             ItemKind::BlueIce,
         ])
     });
@@ -3152,6 +3156,8 @@ pub static SULFUR_CUBE_SWALLOWABLE: LazyLock<RegistryTag<ItemKind>> = LazyLock::
         ItemKind::HayBlock,
         ItemKind::Terracotta,
         ItemKind::PackedIce,
+        ItemKind::PackedIceBricks,
+        ItemKind::ChiseledPackedIce,
         ItemKind::Prismarine,
         ItemKind::PrismarineBricks,
         ItemKind::DarkPrismarine,
@@ -3414,6 +3420,7 @@ pub static WALLS: LazyLock<RegistryTag<ItemKind>> = LazyLock::new(|| {
         ItemKind::PolishedDeepslateWall,
         ItemKind::DeepslateBrickWall,
         ItemKind::DeepslateTileWall,
+        ItemKind::PackedIceBrickWall,
     ])
 });
 pub static WARPED_STEMS: LazyLock<RegistryTag<ItemKind>> = LazyLock::new(|| {

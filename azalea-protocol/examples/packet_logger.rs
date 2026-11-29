@@ -254,13 +254,16 @@ async fn proxy_conn(
         )
         .await?;
 
+    let mut pending_compression_threshold = 0;
+    let mut pending_secret_key = None;
+
     let (server_conn, login_finished) = loop {
         let packet = server_conn.read(Default::default()).await?;
 
         println!("got packet: {:?}", packet);
 
         match packet {
-            ClientboundLoginPacket::Hello(p) => {
+            ClientboundLoginPacket::Key(p) => {
                 debug!("Got encryption request");
                 let e = azalea_crypto::encrypt(&p.public_key, &p.challenge).unwrap();
 
@@ -304,11 +307,22 @@ async fn proxy_conn(
                     )
                     .await?;
 
-                server_conn.set_encryption_key(e.secret_key);
+                pending_secret_key = Some(e.secret_key);
             }
-            ClientboundLoginPacket::LoginCompression(p) => {
+            ClientboundLoginPacket::SetupCompression(p) => {
                 debug!("Got compression request {:?}", p.compression_threshold);
-                server_conn.set_compression_threshold(p.compression_threshold);
+                pending_compression_threshold = p.compression_threshold;
+            }
+            ClientboundLoginPacket::ApplyOptions(p) => {
+                if p.options.compression {
+                    server_conn.set_compression_threshold(pending_compression_threshold);
+                }
+                if p.options.encryption {
+                    let Some(pending_secret_key) = pending_secret_key else {
+                        return Err("missing secret key".into());
+                    };
+                    server_conn.set_encryption_key(pending_secret_key);
+                }
             }
             ClientboundLoginPacket::LoginFinished(p) => {
                 debug!(

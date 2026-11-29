@@ -263,7 +263,25 @@ pub static FREEZE_HURTS_EXTRA_TYPES: LazyLock<RegistryTag<EntityKind>> = LazyLoc
         EntityKind::Strider,
     ])
 });
-pub static FREEZE_IMMUNE_ENTITY_TYPES: LazyLock<RegistryTag<EntityKind>> = LazyLock::new(|| {
+pub static FROG_FOOD: LazyLock<RegistryTag<EntityKind>> =
+    LazyLock::new(|| RegistryTag::new(vec![EntityKind::MagmaCube, EntityKind::Slime]));
+pub static ILLAGER: LazyLock<RegistryTag<EntityKind>> = LazyLock::new(|| {
+    RegistryTag::new(vec![
+        EntityKind::Evoker,
+        EntityKind::Illusioner,
+        EntityKind::Pillager,
+        EntityKind::Vindicator,
+    ])
+});
+pub static ILLAGER_FRIENDS: LazyLock<RegistryTag<EntityKind>> = LazyLock::new(|| {
+    RegistryTag::new(vec![
+        EntityKind::Evoker,
+        EntityKind::Illusioner,
+        EntityKind::Pillager,
+        EntityKind::Vindicator,
+    ])
+});
+pub static IMMUNE_TO_FREEZING: LazyLock<RegistryTag<EntityKind>> = LazyLock::new(|| {
     RegistryTag::new(vec![
         EntityKind::Drowned,
         EntityKind::Frostbite,
@@ -275,9 +293,37 @@ pub static FREEZE_IMMUNE_ENTITY_TYPES: LazyLock<RegistryTag<EntityKind>> = LazyL
         EntityKind::Zombie,
     ])
 });
-pub static FROG_FOOD: LazyLock<RegistryTag<EntityKind>> =
-    LazyLock::new(|| RegistryTag::new(vec![EntityKind::MagmaCube, EntityKind::Slime]));
-pub static IGNORES_POISON_AND_REGEN: LazyLock<RegistryTag<EntityKind>> = LazyLock::new(|| {
+pub static IMMUNE_TO_INFESTED: LazyLock<RegistryTag<EntityKind>> =
+    LazyLock::new(|| RegistryTag::new(vec![EntityKind::Silverfish]));
+pub static IMMUNE_TO_OOZING: LazyLock<RegistryTag<EntityKind>> =
+    LazyLock::new(|| RegistryTag::new(vec![EntityKind::Slime]));
+pub static IMMUNE_TO_POISON: LazyLock<RegistryTag<EntityKind>> = LazyLock::new(|| {
+    RegistryTag::new(vec![
+        EntityKind::Bogged,
+        EntityKind::CamelHusk,
+        EntityKind::CaveSpider,
+        EntityKind::Drowned,
+        EntityKind::Frostbite,
+        EntityKind::Husk,
+        EntityKind::Nautilus,
+        EntityKind::Parched,
+        EntityKind::Phantom,
+        EntityKind::Skeleton,
+        EntityKind::SkeletonHorse,
+        EntityKind::Spider,
+        EntityKind::Stray,
+        EntityKind::Wither,
+        EntityKind::WitherSkeleton,
+        EntityKind::Zoglin,
+        EntityKind::Zombie,
+        EntityKind::ZombieHorse,
+        EntityKind::ZombieNautilus,
+        EntityKind::ZombieNautilus,
+        EntityKind::ZombieVillager,
+        EntityKind::ZombifiedPiglin,
+    ])
+});
+pub static IMMUNE_TO_REGENERATION: LazyLock<RegistryTag<EntityKind>> = LazyLock::new(|| {
     RegistryTag::new(vec![
         EntityKind::Bogged,
         EntityKind::CamelHusk,
@@ -299,26 +345,10 @@ pub static IGNORES_POISON_AND_REGEN: LazyLock<RegistryTag<EntityKind>> = LazyLoc
         EntityKind::ZombifiedPiglin,
     ])
 });
-pub static ILLAGER: LazyLock<RegistryTag<EntityKind>> = LazyLock::new(|| {
-    RegistryTag::new(vec![
-        EntityKind::Evoker,
-        EntityKind::Illusioner,
-        EntityKind::Pillager,
-        EntityKind::Vindicator,
-    ])
-});
-pub static ILLAGER_FRIENDS: LazyLock<RegistryTag<EntityKind>> = LazyLock::new(|| {
-    RegistryTag::new(vec![
-        EntityKind::Evoker,
-        EntityKind::Illusioner,
-        EntityKind::Pillager,
-        EntityKind::Vindicator,
-    ])
-});
-pub static IMMUNE_TO_INFESTED: LazyLock<RegistryTag<EntityKind>> =
-    LazyLock::new(|| RegistryTag::new(vec![EntityKind::Silverfish]));
-pub static IMMUNE_TO_OOZING: LazyLock<RegistryTag<EntityKind>> =
-    LazyLock::new(|| RegistryTag::new(vec![EntityKind::Slime]));
+pub static IMMUNE_TO_WEAKNESS: LazyLock<RegistryTag<EntityKind>> =
+    LazyLock::new(|| RegistryTag::new(vec![EntityKind::Parched]));
+pub static IMMUNE_TO_WITHER: LazyLock<RegistryTag<EntityKind>> =
+    LazyLock::new(|| RegistryTag::new(vec![EntityKind::Wither, EntityKind::WitherSkeleton]));
 pub static IMPACT_PROJECTILES: LazyLock<RegistryTag<EntityKind>> = LazyLock::new(|| {
     RegistryTag::new(vec![
         EntityKind::Arrow,

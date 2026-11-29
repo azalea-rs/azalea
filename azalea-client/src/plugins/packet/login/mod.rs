@@ -6,14 +6,14 @@ mod events;
 use azalea_protocol::packets::{
     ConnectionProtocol,
     login::{
-        ClientboundCookieRequest, ClientboundCustomQuery, ClientboundHello,
-        ClientboundLoginCompression, ClientboundLoginDisconnect, ClientboundLoginFinished,
-        ClientboundLoginPacket, ServerboundLoginAcknowledged,
+        ClientboundApplyOptions, ClientboundCookieRequest, ClientboundCustomQuery, ClientboundKey,
+        ClientboundLoginDisconnect, ClientboundLoginFinished, ClientboundLoginPacket,
+        ClientboundSetupCompression, ServerboundLoginAcknowledged, ServerboundOptionsApplied,
     },
 };
 use bevy_ecs::prelude::*;
 pub use events::*;
-use tracing::{debug, error};
+use tracing::{debug, error, warn};
 
 use super::as_system;
 use crate::{
@@ -29,12 +29,13 @@ pub fn process_packet(ecs: &mut World, player: Entity, packet: &ClientboundLogin
         packet,
         handler,
         [
-            hello,
+            key,
             login_disconnect,
             login_finished,
-            login_compression,
+            setup_compression,
             custom_query,
-            cookie_request
+            cookie_request,
+            apply_options,
         ]
     );
 }
@@ -49,7 +50,7 @@ pub struct LoginPacketHandler<'a> {
     pub player: Entity,
 }
 impl LoginPacketHandler<'_> {
-    pub fn hello(&mut self, p: &ClientboundHello) {
+    pub fn key(&mut self, p: &ClientboundKey) {
         debug!("Got encryption request {p:?}");
 
         as_system::<(Commands, Query<&Account>)>(self.ecs, |(mut commands, query)| {
@@ -59,7 +60,7 @@ impl LoginPacketHandler<'_> {
                 );
                 return;
             };
-            commands.trigger(ReceiveHelloEvent {
+            commands.trigger(ReceiveKeyEvent {
                 entity: self.player,
                 account: account.clone(),
                 packet: p.clone(),
@@ -103,7 +104,7 @@ impl LoginPacketHandler<'_> {
             },
         );
     }
-    pub fn login_compression(&mut self, p: &ClientboundLoginCompression) {
+    pub fn setup_compression(&mut self, p: &ClientboundSetupCompression) {
         debug!("Got compression request {p:?}");
 
         as_system::<Query<&mut RawConnection>>(self.ecs, |mut query| {
@@ -134,5 +135,35 @@ impl LoginPacketHandler<'_> {
                 key: p.key.clone(),
             });
         });
+    }
+    pub fn apply_options(&mut self, p: &ClientboundApplyOptions) {
+        debug!("Got apply options packet {p:?}");
+
+        as_system::<Query<&mut RawConnection>>(self.ecs, |mut query| {
+            let mut conn = query
+                .get_mut(self.player)
+                .expect("RawConnection component should be present when receiving packets");
+            let pending_opts = conn.pending_opts.clone();
+            if let Some(net_conn) = conn.net_conn() {
+                // we reply immediately before setting the options
+                if let Err(e) = net_conn.write(Default::default(), ServerboundOptionsApplied) {
+                    warn!(
+                        "connection seemingly closed while handling ClientboundApplyOptions: {e}"
+                    );
+                    return;
+                };
+
+                if p.options.compression {
+                    net_conn.set_compression_threshold(pending_opts.compression_threshold);
+                }
+                if p.options.encryption {
+                    let Some(secret_key) = pending_opts.secret_key else {
+                        warn!("secret key not initialized");
+                        return;
+                    };
+                    net_conn.set_encryption_key(secret_key);
+                }
+            }
+        })
     }
 }
