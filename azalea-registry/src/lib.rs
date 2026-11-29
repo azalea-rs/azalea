@@ -3,6 +3,8 @@
 #![feature(min_specialization)]
 // used by the `registry!` macro
 #![feature(const_trait_impl, const_cmp)]
+// used for the deprecated Key aliases
+#![feature(macro_metavar_expr_concat)]
 
 pub use azalea_registry_builtin::*;
 pub mod data;

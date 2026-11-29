@@ -17,7 +17,7 @@ pub struct SamplePlayer {
     pub name: String,
 }
 
-#[derive(Clone, Debug, PartialEq, Codec)]
+#[derive(Clone, Debug, PartialEq, Codec, Default)]
 pub struct Players {
     pub max: i32,
     pub online: i32,

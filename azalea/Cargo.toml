@@ -19,7 +19,7 @@ azalea-buf.workspace = true
 azalea-chat.workspace = true
 azalea-client.workspace = true
 azalea-codec.workspace = true
-azalea-core = { workspace = true, features = ["serde"] }
+azalea-core.workspace = true
 azalea-entity.workspace = true
 azalea-inventory.workspace = true
 azalea-physics.workspace = true
@@ -39,7 +39,6 @@ num-traits.workspace = true
 parking_lot.workspace = true
 radix-heap.workspace = true
 rustc-hash.workspace = true
-serde = { workspace = true, optional = true }
 thiserror.workspace = true
 tokio.workspace = true
 tracing.workspace = true
@@ -54,10 +53,9 @@ rand.workspace = true
 bevy_log.workspace = true
 
 [features]
-default = ["log", "serde", "packet-event", "online-mode"]
+default = ["log", "packet-event", "online-mode"]
 # enables bevy_log::LogPlugin by default
 log = ["azalea-client/log"]
-serde = ["dep:serde"]
 packet-event = ["azalea-client/packet-event"]
 online-mode = ["azalea-client/online-mode"]
 

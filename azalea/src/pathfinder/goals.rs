@@ -5,10 +5,9 @@ use std::{
     fmt::{self, Debug},
 };
 
+use azalea_codec::Codec;
 use azalea_core::position::{BlockPos, Vec3};
 use azalea_world::ChunkStorage;
-#[cfg(feature = "serde")]
-use serde::{Deserialize, Serialize};
 
 use super::costs::{COST_HEURISTIC, FALL_N_BLOCKS_COST, JUMP_ONE_BLOCK_COST};
 use crate::pathfinder::{
@@ -35,9 +34,10 @@ pub trait Goal: Debug + Send + Sync {
 /// bot.start_goto(BlockPosGoal(entity_position.up(0.5).into()));
 /// # }
 /// ```
-#[derive(Clone, Copy, Debug, Default, Eq, PartialEq)]
-#[cfg_attr(feature = "serde", derive(Deserialize, Serialize))]
+#[derive(Clone, Copy, Debug, Default, Eq, PartialEq, Codec)]
 pub struct BlockPosGoal(pub BlockPos);
+azalea_codec::impl_serde!(BlockPosGoal);
+
 impl Goal for BlockPosGoal {
     fn heuristic(&self, n: BlockPos) -> f32 {
         let dx = (self.0.x - n.x) as f32;
@@ -62,12 +62,12 @@ fn xz_heuristic(dx: f32, dz: f32) -> f32 {
 }
 
 /// Move to the given block position, ignoring the y-axis.
-#[derive(Clone, Copy, Debug, Default, Eq, PartialEq)]
-#[cfg_attr(feature = "serde", derive(Deserialize, Serialize))]
+#[derive(Clone, Copy, Debug, Default, Eq, PartialEq, Codec)]
 pub struct XZGoal {
     pub x: i32,
     pub z: i32,
 }
+azalea_codec::impl_serde!(XZGoal);
 impl Goal for XZGoal {
     fn heuristic(&self, n: BlockPos) -> f32 {
         let dx = (self.x - n.x) as f32;
@@ -109,11 +109,11 @@ fn y_heuristic(dy: f32) -> f32 {
 }
 
 /// Move to the given y coordinate.
-#[derive(Clone, Copy, Debug, Default, Eq, PartialEq)]
-#[cfg_attr(feature = "serde", derive(Deserialize, Serialize))]
+#[derive(Clone, Copy, Debug, Default, Eq, PartialEq, Codec)]
 pub struct YGoal {
     pub y: i32,
 }
+azalea_codec::impl_serde!(YGoal);
 impl Goal for YGoal {
     fn heuristic(&self, n: BlockPos) -> f32 {
         let dy = (self.y - n.y) as f32;
@@ -130,12 +130,12 @@ impl From<BlockPos> for YGoal {
 }
 
 /// Get within the given radius of the given position.
-#[derive(Clone, Copy, Debug, Default, PartialEq)]
-#[cfg_attr(feature = "serde", derive(Deserialize, Serialize))]
+#[derive(Clone, Copy, Debug, Default, PartialEq, Codec)]
 pub struct RadiusGoal {
     pub pos: Vec3,
     pub radius: f32,
 }
+azalea_codec::impl_serde!(RadiusGoal);
 impl RadiusGoal {
     pub fn new(pos: Vec3, radius: f32) -> Self {
         Self { pos, radius }

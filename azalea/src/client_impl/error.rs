@@ -26,4 +26,6 @@ pub struct MissingComponentError {
 /// doesn't have.
 ///
 /// See [`MissingComponentError`] for more details.
+///
+/// For your own bots, you're encouraged to use the [`eyre`](https://docs.rs/eyre) crate for error handling.
 pub type AzaleaResult<T> = Result<T, MissingComponentError>;
