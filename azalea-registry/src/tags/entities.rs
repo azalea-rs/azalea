@@ -283,14 +283,26 @@ pub static ILLAGER_FRIENDS: LazyLock<RegistryTag<EntityKind>> = LazyLock::new(||
 });
 pub static IMMUNE_TO_FREEZING: LazyLock<RegistryTag<EntityKind>> = LazyLock::new(|| {
     RegistryTag::new(vec![
+        EntityKind::Bogged,
+        EntityKind::CamelHusk,
         EntityKind::Drowned,
         EntityKind::Frostbite,
         EntityKind::Husk,
+        EntityKind::Parched,
+        EntityKind::Phantom,
         EntityKind::PolarBear,
+        EntityKind::Skeleton,
+        EntityKind::SkeletonHorse,
         EntityKind::SnowGolem,
         EntityKind::Stray,
         EntityKind::Wither,
+        EntityKind::WitherSkeleton,
+        EntityKind::Zoglin,
         EntityKind::Zombie,
+        EntityKind::ZombieHorse,
+        EntityKind::ZombieNautilus,
+        EntityKind::ZombieVillager,
+        EntityKind::ZombifiedPiglin,
     ])
 });
 pub static IMMUNE_TO_INFESTED: LazyLock<RegistryTag<EntityKind>> =

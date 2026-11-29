@@ -15424,6 +15424,10 @@ pub static TRIGGERS_AMBIENT_DESERT_SAND_BLOCK_SOUNDS: LazyLock<RegistryTag<Block
     LazyLock::new(|| RegistryTag::new(vec![BlockKind::Sand, BlockKind::RedSand]));
 pub static TRIGGERS_AMBIENT_DRIED_GHAST_BLOCK_SOUNDS: LazyLock<RegistryTag<BlockKind>> =
     LazyLock::new(|| RegistryTag::new(vec![BlockKind::SoulSand, BlockKind::SoulSoil]));
+pub static TRIGGERS_AMBIENT_ICE_BLOCK_SOUNDS: LazyLock<RegistryTag<BlockKind>> =
+    LazyLock::new(|| RegistryTag::new(vec![BlockKind::Ice]));
+pub static TRIGGERS_AMBIENT_ICE_CRYSTAL_SOUNDS: LazyLock<RegistryTag<BlockKind>> =
+    LazyLock::new(|| RegistryTag::new(vec![BlockKind::PackedIce]));
 pub static TURNS_INTO_DIRT_PATH: LazyLock<RegistryTag<BlockKind>> = LazyLock::new(|| {
     RegistryTag::new(vec![
         BlockKind::GrassBlock,

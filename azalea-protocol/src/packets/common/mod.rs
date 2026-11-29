@@ -1,3 +1,4 @@
+pub mod c_commands;
 pub mod c_custom_payload;
 pub mod s_custom_payload;
 

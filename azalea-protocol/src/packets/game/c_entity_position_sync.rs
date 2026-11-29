@@ -10,14 +10,16 @@ pub struct ClientboundEntityPositionSync {
     pub id: MinecraftEntityId,
     pub position: PositionPath,
     pub look_direction: LookDirection,
+    pub y_head_rot: f32,
     pub on_ground: bool,
 }
 
 #[derive(AzBuf, Clone, Debug, PartialEq)]
 pub enum PositionPath {
     Linear(Vec3),
-    // it's incorrect for this to be empty. vanilla throws an error in the constructor if it is,
-    // azalea will probably log an error and default to 0,0,0
+    // it's incorrect for this to be empty. vanilla throws an error in the
+    // constructor if it is, azalea will probably log an error and default to
+    // 0,0,0
     Stepped(Vec<PositionStep>),
 }
 #[derive(AzBuf, Clone, Debug, PartialEq)]
