@@ -2244,6 +2244,9 @@ pub static SKULLS: LazyLock<RegistryTag<ItemKind>> = LazyLock::new(|| {
 });
 pub static SLABS: LazyLock<RegistryTag<ItemKind>> = LazyLock::new(|| {
     RegistryTag::new(vec![
+        ItemKind::CalciteSlab,
+        ItemKind::PolishedCalciteSlab,
+        ItemKind::PolishedCalciteBrickSlab,
         ItemKind::TuffSlab,
         ItemKind::PolishedTuffSlab,
         ItemKind::TuffBrickSlab,
@@ -2397,6 +2400,9 @@ pub static SPRUCE_LOGS: LazyLock<RegistryTag<ItemKind>> = LazyLock::new(|| {
 });
 pub static STAIRS: LazyLock<RegistryTag<ItemKind>> = LazyLock::new(|| {
     RegistryTag::new(vec![
+        ItemKind::CalciteStairs,
+        ItemKind::PolishedCalciteStairs,
+        ItemKind::PolishedCalciteBrickStairs,
         ItemKind::TuffStairs,
         ItemKind::PolishedTuffStairs,
         ItemKind::TuffBrickStairs,
@@ -2712,6 +2718,9 @@ pub static SULFUR_CUBE_ARCHETYPE_SLOW_BOUNCY: LazyLock<RegistryTag<ItemKind>> =
             ItemKind::CobbledDeepslate,
             ItemKind::PolishedDeepslate,
             ItemKind::Calcite,
+            ItemKind::CalcitePillar,
+            ItemKind::PolishedCalcite,
+            ItemKind::PolishedCalciteBricks,
             ItemKind::Tuff,
             ItemKind::ChiseledTuff,
             ItemKind::PolishedTuff,
@@ -2773,6 +2782,7 @@ pub static SULFUR_CUBE_ARCHETYPE_SLOW_BOUNCY: LazyLock<RegistryTag<ItemKind>> =
             ItemKind::NetherBricks,
             ItemKind::CrackedNetherBricks,
             ItemKind::ChiseledNetherBricks,
+            ItemKind::ChiseledSoulshale,
             ItemKind::EndStone,
             ItemKind::EndStoneBricks,
             ItemKind::EmeraldBlock,
@@ -2927,6 +2937,9 @@ pub static SULFUR_CUBE_SWALLOWABLE: LazyLock<RegistryTag<ItemKind>> = LazyLock::
         ItemKind::CobbledDeepslate,
         ItemKind::PolishedDeepslate,
         ItemKind::Calcite,
+        ItemKind::CalcitePillar,
+        ItemKind::PolishedCalcite,
+        ItemKind::PolishedCalciteBricks,
         ItemKind::Tuff,
         ItemKind::ChiseledTuff,
         ItemKind::PolishedTuff,
@@ -3135,6 +3148,7 @@ pub static SULFUR_CUBE_SWALLOWABLE: LazyLock<RegistryTag<ItemKind>> = LazyLock::
         ItemKind::NetherBricks,
         ItemKind::CrackedNetherBricks,
         ItemKind::ChiseledNetherBricks,
+        ItemKind::ChiseledSoulshale,
         ItemKind::EndStone,
         ItemKind::EndStoneBricks,
         ItemKind::EmeraldBlock,
@@ -3393,6 +3407,9 @@ pub static VILLAGER_PLANTABLE_SEEDS: LazyLock<RegistryTag<ItemKind>> = LazyLock:
 });
 pub static WALLS: LazyLock<RegistryTag<ItemKind>> = LazyLock::new(|| {
     RegistryTag::new(vec![
+        ItemKind::CalciteWall,
+        ItemKind::PolishedCalciteWall,
+        ItemKind::PolishedCalciteBrickWall,
         ItemKind::TuffWall,
         ItemKind::PolishedTuffWall,
         ItemKind::TuffBrickWall,
