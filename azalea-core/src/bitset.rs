@@ -1,7 +1,7 @@
 use core::gca;
 use std::{
     io::{self, Cursor, Write},
-    ops::Range,
+    ops::{Range, RangeInclusive},
 };
 
 use azalea_buf::{AzBuf, AzBufVar, BufReadError};
@@ -214,11 +214,11 @@ impl<const N: usize> FixedBitSet<N> {
         BYTESIZE::<N>
     }
 
-    /// Get the bit at the given index.
+    /// Get the bit at the given index or range.
     #[inline]
     #[must_use]
-    pub fn index(&self, index: usize) -> bool {
-        (self.data[index / 8] & (1u8 << (index % 8))) != 0
+    pub fn index<I: BitSetIndexType>(&self, idx: I) -> I::Value {
+        idx.fixedbitset_index(self)
     }
 
     /// Set the bit at the given index to true.
@@ -238,11 +238,41 @@ impl<const N: usize> FixedBitSet<N> {
         *byte = !((!*byte) | (1u8 << (bit_index % 8)));
     }
     #[inline]
-    pub fn set_to(&mut self, bit_index: usize, value: bool) {
+    pub fn set_to<I: BitSetIndexType>(&mut self, idx: I, value: I::Value) {
+        I::fixedbitset_set_to(idx, self, value);
+    }
+}
+
+pub trait BitSetIndexType {
+    type Value;
+    fn fixedbitset_index<const N: usize>(self, b: &FixedBitSet<N>) -> Self::Value;
+    fn fixedbitset_set_to<const N: usize>(self, b: &mut FixedBitSet<N>, value: Self::Value);
+}
+impl BitSetIndexType for usize {
+    type Value = bool;
+    fn fixedbitset_index<const N: usize>(self, b: &FixedBitSet<N>) -> Self::Value {
+        (b.data[self / 8] & (1u8 << (self % 8))) != 0
+    }
+    fn fixedbitset_set_to<const N: usize>(self, b: &mut FixedBitSet<N>, value: Self::Value) {
         if value {
-            self.set(bit_index);
+            b.set(self);
         } else {
-            self.unset(bit_index);
+            b.unset(self);
+        }
+    }
+}
+impl BitSetIndexType for RangeInclusive<usize> {
+    type Value = u8;
+    fn fixedbitset_index<const N: usize>(self, b: &FixedBitSet<N>) -> Self::Value {
+        let mut v = 0;
+        for (v_idx, idx) in self.enumerate() {
+            v |= (b.index(idx) as u8) << v_idx;
+        }
+        v
+    }
+    fn fixedbitset_set_to<const N: usize>(self, b: &mut FixedBitSet<N>, value: Self::Value) {
+        for idx in self {
+            b.set_to(idx, (value >> idx) & 1 != 0);
         }
     }
 }

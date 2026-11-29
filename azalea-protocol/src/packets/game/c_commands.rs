@@ -1,6 +1,6 @@
 use std::io::{self, Cursor, Write};
 
-use azalea_buf::{AzBuf, AzBufVar, BufReadError};
+use azalea_buf::{AzBuf, AzBufVar, BufReadError, impl_azbuf_bitset};
 use azalea_core::{bitset::FixedBitSet, identifier::Identifier};
 use azalea_protocol_macros::ClientboundGamePacket;
 use tracing::warn;
@@ -44,16 +44,26 @@ impl<T: PartialEq> PartialEq for BrigadierNumber<T> {
         }
     }
 }
+struct BrigadierNumberFlags {
+    min: bool,
+    max: bool,
+}
+impl_azbuf_bitset! {
+    BrigadierNumberFlags as FixedBitSet<2>,
+    min = 0,
+    max = 1,
+}
 
 impl<T: AzBuf> AzBuf for BrigadierNumber<T> {
     fn azalea_read(ctx: azalea_buf::Ctx, buf: &mut Cursor<&[u8]>) -> Result<Self, BufReadError> {
-        let flags = FixedBitSet::<2>::azalea_read(ctx, buf)?;
-        let min = if flags.index(0) {
+        let flags = BrigadierNumberFlags::azalea_read(ctx, buf)?;
+
+        let min = if flags.min {
             Some(T::azalea_read(ctx, buf)?)
         } else {
             None
         };
-        let max = if flags.index(1) {
+        let max = if flags.max {
             Some(T::azalea_read(ctx, buf)?)
         } else {
             None
@@ -61,14 +71,12 @@ impl<T: AzBuf> AzBuf for BrigadierNumber<T> {
         Ok(BrigadierNumber { min, max })
     }
     fn azalea_write(&self, ctx: azalea_buf::Ctx, buf: &mut impl Write) -> io::Result<()> {
-        let mut flags = FixedBitSet::<2>::new();
-        if self.min.is_some() {
-            flags.set(0);
+        BrigadierNumberFlags {
+            min: self.min.is_some(),
+            max: self.max.is_some(),
         }
-        if self.max.is_some() {
-            flags.set(1);
-        }
-        flags.azalea_write(ctx, buf)?;
+        .azalea_write(ctx, buf)?;
+
         if let Some(min) = &self.min {
             min.azalea_write(ctx, buf)?;
         }
@@ -158,42 +166,45 @@ pub struct EntityParser {
     pub single: bool,
     pub players_only: bool,
 }
-impl AzBuf for EntityParser {
-    fn azalea_read(ctx: azalea_buf::Ctx, buf: &mut Cursor<&[u8]>) -> Result<Self, BufReadError> {
-        let flags = FixedBitSet::<2>::azalea_read(ctx, buf)?;
-        Ok(EntityParser {
-            single: flags.index(0),
-            players_only: flags.index(1),
-        })
-    }
-    fn azalea_write(&self, ctx: azalea_buf::Ctx, buf: &mut impl Write) -> io::Result<()> {
-        let mut flags = FixedBitSet::<2>::new();
-        if self.single {
-            flags.set(0);
-        }
-        if self.players_only {
-            flags.set(1);
-        }
-        flags.azalea_write(ctx, buf)?;
-        Ok(())
-    }
+impl_azbuf_bitset! {
+    EntityParser as FixedBitSet<2>,
+    single = 0,
+    players_only = 1,
+}
+
+struct BrigadierNodeStubFlags {
+    node_type: u8,
+    is_executable: bool,
+    has_redirect: bool,
+    has_suggestions_type: bool,
+    is_restricted: bool,
+    unused: u8,
+}
+impl_azbuf_bitset! {
+    BrigadierNodeStubFlags as FixedBitSet<8>,
+    node_type = 0..=1,
+    is_executable = 2,
+    has_redirect = 3,
+    has_suggestions_type = 4,
+    is_restricted = 5,
+    unused = 6..=7,
 }
 
 // TODO: BrigadierNodeStub should have more stuff
 impl AzBuf for BrigadierNodeStub {
     fn azalea_read(ctx: azalea_buf::Ctx, buf: &mut Cursor<&[u8]>) -> Result<Self, BufReadError> {
-        let flags = FixedBitSet::<8>::azalea_read(ctx, buf)?;
-        if flags.index(6) || flags.index(7) {
+        let flags = BrigadierNodeStubFlags::azalea_read(ctx, buf)?;
+        if flags.unused > 0 {
             warn!(
                 "The flags from a Brigadier node are over 63. This is a bug, BrigadierParser probably needs updating.",
             );
         }
 
-        let node_type = u8::from(flags.index(0)) + (u8::from(flags.index(1)) * 2);
-        let is_executable = flags.index(2);
-        let has_redirect = flags.index(3);
-        let has_suggestions_type = flags.index(4);
-        let is_restricted = flags.index(5);
+        let node_type = flags.node_type;
+        let is_executable = flags.is_executable;
+        let has_redirect = flags.has_redirect;
+        let has_suggestions_type = flags.has_suggestions_type;
+        let is_restricted = flags.is_restricted;
 
         let children = Vec::<u32>::azalea_read_var(ctx, buf)?;
         let redirect_node = if has_redirect {
@@ -244,13 +255,14 @@ impl AzBuf for BrigadierNodeStub {
         }
     }
     fn azalea_write(&self, ctx: azalea_buf::Ctx, buf: &mut impl Write) -> io::Result<()> {
-        let mut flags = FixedBitSet::<5>::new();
-        if self.is_executable {
-            flags.set(2);
-        }
-        if self.redirect_node.is_some() {
-            flags.set(3);
-        }
+        let mut flags = BrigadierNodeStubFlags {
+            node_type: 0,
+            is_executable: self.is_executable,
+            has_redirect: self.redirect_node.is_some(),
+            has_suggestions_type: false,
+            is_restricted: false,
+            unused: 0,
+        };
 
         match &self.node_type {
             NodeType::Root => {
@@ -263,7 +275,7 @@ impl AzBuf for BrigadierNodeStub {
                 }
             }
             NodeType::Literal { name } => {
-                flags.set(0);
+                flags.node_type = 1;
                 flags.azalea_write(ctx, buf)?;
 
                 self.children.azalea_write_var(ctx, buf)?;
@@ -279,9 +291,9 @@ impl AzBuf for BrigadierNodeStub {
                 parser,
                 suggestions_type,
             } => {
-                flags.set(1);
+                flags.node_type = 2;
                 if suggestions_type.is_some() {
-                    flags.set(4);
+                    flags.has_suggestions_type = true;
                 }
                 flags.azalea_write(ctx, buf)?;
 

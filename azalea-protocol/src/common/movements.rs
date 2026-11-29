@@ -1,9 +1,6 @@
-use std::{
-    io::{self, Cursor, Write},
-    ops::Add,
-};
+use std::ops::Add;
 
-use azalea_buf::{AzBuf, BufReadError};
+use azalea_buf::{AzBuf, impl_azbuf_bitset};
 use azalea_core::{bitset::FixedBitSet, math, position::Vec3};
 use azalea_entity::{LookDirection, Physics, Position};
 
@@ -90,44 +87,18 @@ impl RelativeMovements {
 fn apply_change<T: Add<Output = T>>(base: T, condition: bool, change: T) -> T {
     if condition { base + change } else { change }
 }
-
-impl AzBuf for RelativeMovements {
-    fn azalea_read(ctx: azalea_buf::Ctx, buf: &mut Cursor<&[u8]>) -> Result<Self, BufReadError> {
-        // yes minecraft seriously wastes that many bits, smh
-        let set = u32::azalea_read(ctx, buf)?;
-        let set = FixedBitSet::<32>::new_with_data(set.swap_bytes().to_be_bytes());
-        Ok(RelativeMovements {
-            x: set.index(0),
-            y: set.index(1),
-            z: set.index(2),
-            y_rot: set.index(3),
-            x_rot: set.index(4),
-            delta_x: set.index(5),
-            delta_y: set.index(6),
-            delta_z: set.index(7),
-            rotate_delta: set.index(8),
-        })
-    }
-    fn azalea_write(&self, ctx: azalea_buf::Ctx, buf: &mut impl Write) -> io::Result<()> {
-        let mut set = FixedBitSet::<32>::new();
-        let mut set_bit = |index: usize, value: bool| {
-            if value {
-                set.set(index);
-            }
-        };
-
-        set_bit(0, self.x);
-        set_bit(1, self.y);
-        set_bit(2, self.z);
-        set_bit(3, self.y_rot);
-        set_bit(4, self.x_rot);
-        set_bit(5, self.delta_x);
-        set_bit(6, self.delta_y);
-        set_bit(7, self.delta_z);
-        set_bit(8, self.rotate_delta);
-
-        set.azalea_write(ctx, buf)
-    }
+impl_azbuf_bitset! {
+    // yes minecraft seriously wastes that many bits, smh
+    RelativeMovements as FixedBitSet<32>,
+    x = 31,
+    y = 30,
+    z = 29,
+    y_rot = 28,
+    x_rot = 27,
+    delta_x = 26,
+    delta_y = 25,
+    delta_z = 24,
+    rotate_delta = 23,
 }
 
 #[derive(Clone, Copy, Debug, Default, PartialEq)]
@@ -135,25 +106,8 @@ pub struct MoveFlags {
     pub on_ground: bool,
     pub horizontal_collision: bool,
 }
-impl AzBuf for MoveFlags {
-    fn azalea_read(ctx: azalea_buf::Ctx, buf: &mut Cursor<&[u8]>) -> Result<Self, BufReadError> {
-        let bitset = FixedBitSet::<8>::azalea_read(ctx, buf)?;
-        let on_ground = bitset.index(0);
-        let horizontal_collision = bitset.index(1);
-        Ok(Self {
-            on_ground,
-            horizontal_collision,
-        })
-    }
-    fn azalea_write(&self, ctx: azalea_buf::Ctx, buf: &mut impl io::Write) -> io::Result<()> {
-        let mut bitset = FixedBitSet::<8>::new();
-        if self.on_ground {
-            bitset.set(0);
-        }
-        if self.horizontal_collision {
-            bitset.set(1);
-        }
-        bitset.azalea_write(ctx, buf)?;
-        Ok(())
-    }
+impl_azbuf_bitset! {
+    MoveFlags as FixedBitSet<8>,
+    on_ground = 0,
+    horizontal_collision = 1,
 }
