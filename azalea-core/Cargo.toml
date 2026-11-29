@@ -21,7 +21,6 @@ azalea-codec = { workspace = true, features = ["indexmap", "serde_json"] }
 
 [features]
 bevy_ecs = ["dep:bevy_ecs"]
-serde = []
 strict_registry = []
 
 [lints]

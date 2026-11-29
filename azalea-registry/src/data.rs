@@ -39,6 +39,10 @@ macro_rules! data_registry {
                 self.clone().into()
             }
         }
+        #[doc(hidden)]
+        #[deprecated = "renamed; remove the Key"]
+        pub type ${ concat($enum_name, Key) } = $enum_name;
+
 
         impl crate::Registry for $enum_name {
             const NAME: &'static str = $registry_name;
@@ -103,10 +107,6 @@ macro_rules! data_registry {
         }
     };
 }
-
-#[doc(hidden)]
-#[deprecated = "merged into `Biome`."]
-pub type BiomeKey = Biome;
 
 data_registry! {
 enum Enchantment => "enchantment" {

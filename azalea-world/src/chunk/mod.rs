@@ -14,6 +14,7 @@ use azalea_core::{
     heightmap_kind::HeightmapKind,
     position::{ChunkBiomePos, ChunkBlockPos, ChunkSectionBiomePos, ChunkSectionBlockPos},
 };
+use azalea_registry::{data::Biome, registry_holder::RegistryHolder};
 use tracing::warn;
 
 use crate::{biome_id::BiomeId, heightmap::Heightmap, palette::PalettedContainer};
@@ -158,10 +159,17 @@ impl Chunk {
         Some(section.get_biome_id(chunk_section_pos))
     }
 
-    #[doc(hidden)]
-    #[deprecated = "renamed to `get_biome_id`."]
-    pub fn get_biome(&self, pos: ChunkBiomePos, min_y: i32) -> Option<BiomeId> {
+    /// Get the [`BiomeId`] at the given position.
+    ///
+    /// Returns `None` if it's out of bounds or the biome has an invalid ID.
+    pub fn get_biome(
+        &self,
+        registries: &RegistryHolder,
+        pos: ChunkBiomePos,
+        min_y: i32,
+    ) -> Option<Biome> {
         self.get_biome_id(pos, min_y)
+            .and_then(|b| b.into_biome(registries).ok())
     }
 }
 

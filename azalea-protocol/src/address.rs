@@ -4,6 +4,8 @@ use std::{
     str::FromStr,
 };
 
+use azalea_codec::Codec;
+
 use crate::{resolve::resolve_address, resolver::ResolveError};
 
 /// Something that might be able to be parsed and looked up as a server address.
@@ -49,11 +51,12 @@ impl ResolvableAddr for &ResolvedAddr {
 /// assert_eq!(addr.host, "localhost");
 /// assert_eq!(addr.port, 25565);
 /// ```
-#[derive(Clone, Debug, Eq, Hash, PartialEq)]
+#[derive(Clone, Debug, Eq, Hash, PartialEq, Codec)]
 pub struct ServerAddr {
     pub host: String,
     pub port: u16,
 }
+azalea_codec::impl_serde!(ServerAddr);
 
 /// An empty error type that's used when we fail to convert a type to a
 /// `ServerAddr`.

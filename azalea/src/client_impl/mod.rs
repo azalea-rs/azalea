@@ -524,7 +524,7 @@ impl Client {
     }
 
     #[doc(hidden)]
-    #[deprecated = "Refactored to `BiomeId::into_biome`."]
+    #[deprecated = "You probably don't need to call this anymore."]
     /// Deprecated alias for [`BiomeId::into_biome`].
     ///
     /// If you're not resolving a [`BiomeId`], the registry is already resolved

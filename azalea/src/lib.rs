@@ -34,7 +34,6 @@ pub use azalea_core::identifier::Identifier;
 // these are re-exported on this level because they're very common
 pub use azalea_core::position::{BlockPos, Vec3};
 pub use azalea_entity as entity;
-pub use azalea_inventory as inventory;
 pub use azalea_physics as physics;
 pub use azalea_protocol as protocol;
 pub use azalea_registry as registry;
@@ -67,6 +66,15 @@ pub mod chat {
     pub use azalea_chat::*;
     #[deprecated = "moved to `azalea::client_chat`."]
     pub type ChatPacket = azalea_client::client_chat::ChatPacket;
+}
+
+// pub use azalea_inventory as inventory;
+pub mod inventory {
+    pub use azalea_inventory::*;
+    #[deprecated = "moved to `azalea::client_inventory`."]
+    pub type ContainerClickEvent = azalea_client::client_inventory::ContainerClickEvent;
+    #[deprecated = "moved to `azalea::client_inventory`."]
+    pub type InventorySystems = azalea_client::client_inventory::InventorySystems;
 }
 
 pub use crate::{

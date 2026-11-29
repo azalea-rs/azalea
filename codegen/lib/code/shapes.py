@@ -189,7 +189,6 @@ use crate::{{
     shape::{{self, Shapes, VoxelShape}},
 }};
 
-
 {generated_shape_code}
 
 impl BlockWithShape for BlockState {{
