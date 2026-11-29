@@ -6,14 +6,14 @@ use simdnbt::owned::NbtCompound;
 use crate::{
     Registry,
     data::{self},
-    registry_holder::{RegistryDeserializesTo, RegistryHolder},
+    holder::{Registries, RegistryDeserializesTo},
 };
 
 pub(crate) fn protocol_id_to_registry<R: Registry>(
     ctx: azalea_buf::Ctx,
     id: u32,
 ) -> Result<R, BufReadError> {
-    let registry_holder = <&RegistryHolder>::from(ctx);
+    let registry_holder = <&Registries>::from(ctx);
     let ident = registry_holder
         .protocol_id_to_identifier(R::NAME.into(), id)
         .ok_or_else(|| {
@@ -29,7 +29,7 @@ pub(crate) fn registry_to_protocol_id<R: Registry>(
     registry: &R,
     ctx: azalea_buf::Ctx,
 ) -> io::Result<u32> {
-    let registry_holder = <&RegistryHolder>::from(ctx);
+    let registry_holder = <&Registries>::from(ctx);
     let ident = registry.clone().into();
     let id = registry_holder
         .identifier_to_protocol_id(R::NAME, ident.clone())
@@ -45,7 +45,7 @@ pub(crate) fn registry_to_protocol_id<R: Registry>(
 pub trait DeserializableDataRegistry: Registry {
     type DeserializesTo: RegistryDeserializesTo;
 
-    fn resolve<'a>(&self, registries: &'a RegistryHolder) -> Option<&'a Self::DeserializesTo> {
+    fn resolve<'a>(&self, registries: &'a Registries) -> Option<&'a Self::DeserializesTo> {
         let protocol_id = registry_to_protocol_id(self, azalea_buf::Ctx::new(registries)).ok()?;
         Self::DeserializesTo::get_for_registry(registries, Self::NAME, protocol_id)
     }
@@ -71,8 +71,8 @@ macro_rules! define_default_deserializes_to {
 }
 
 define_deserializes_to! {
-    data::DimensionKind => crate::registry_holder::dimension_type::DimensionKindElement,
-    data::Enchantment => crate::registry_holder::enchantment::EnchantmentData,
+    data::DimensionKind => crate::holder::dimension_type::DimensionKindElement,
+    data::Enchantment => crate::holder::enchantment::EnchantmentData,
 }
 
 define_default_deserializes_to! {

@@ -14,7 +14,7 @@ use azalea_core::{
     heightmap_kind::HeightmapKind,
     position::{ChunkBiomePos, ChunkBlockPos, ChunkSectionBiomePos, ChunkSectionBlockPos},
 };
-use azalea_registry::{data::Biome, registry_holder::RegistryHolder};
+use azalea_registry::{data::Biome, holder::Registries};
 use tracing::warn;
 
 use crate::{biome_id::BiomeId, heightmap::Heightmap, palette::PalettedContainer};
@@ -164,7 +164,7 @@ impl Chunk {
     /// Returns `None` if it's out of bounds or the biome has an invalid ID.
     pub fn get_biome(
         &self,
-        registries: &RegistryHolder,
+        registries: &Registries,
         pos: ChunkBiomePos,
         min_y: i32,
     ) -> Option<Biome> {

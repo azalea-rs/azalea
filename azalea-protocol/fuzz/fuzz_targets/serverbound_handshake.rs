@@ -3,12 +3,12 @@
 use std::io::Cursor;
 
 use azalea_protocol::{packets::handshake::ServerboundHandshakePacket, read::deserialize_packet};
-use azalea_registry::registry_holder::RegistryHolder;
+use azalea_registry::holder::Registries;
 use libfuzzer_sys::fuzz_target;
 
 fuzz_target!(|data: &[u8]| {
     let _ = deserialize_packet::<ServerboundHandshakePacket>(
-        (&RegistryHolder::default()).into(),
+        (&Registries::default()).into(),
         &mut Cursor::new(data),
     );
 });

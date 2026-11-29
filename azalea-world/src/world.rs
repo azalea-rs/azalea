@@ -7,7 +7,7 @@ use std::{
 use azalea_block::{BlockState, fluid_state::FluidState};
 use azalea_core::position::{BlockPos, ChunkPos};
 use azalea_physics_collision::{BlockWithShape, shape::VoxelShape};
-use azalea_registry::{data::Biome, registry_holder::RegistryHolder};
+use azalea_registry::{data::Biome, holder::Registries};
 use bevy_ecs::entity::Entity;
 use nohash_hasher::IntMap;
 
@@ -102,7 +102,7 @@ pub struct World {
     /// players.
     pub entity_by_id: IntMap<azalea_core::entity_id::MinecraftEntityId, Entity>,
 
-    pub registries: RegistryHolder,
+    pub registries: Registries,
 }
 
 #[deprecated = "renamed to `World`."]
@@ -179,7 +179,7 @@ impl From<ChunkStorage> for World {
             chunks,
             entities_by_chunk: HashMap::new(),
             entity_by_id: IntMap::default(),
-            registries: RegistryHolder::default(),
+            registries: Registries::default(),
         }
     }
 }

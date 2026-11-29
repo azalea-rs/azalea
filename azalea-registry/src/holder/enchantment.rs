@@ -8,7 +8,7 @@ use crate::{
     HolderSet,
     builtin::EnchantmentEffectComponentKind,
     data::Enchantment,
-    registry_holder::components::{EffectComponentTrait, EffectComponents},
+    holder::components::{EffectComponentTrait, EffectComponents},
 };
 
 #[derive(Codec, Clone, Debug)]

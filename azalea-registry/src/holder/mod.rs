@@ -32,9 +32,9 @@ use tracing::error;
 /// reduce memory usage, since registries are expected to be the same for every
 /// client in a world.
 #[derive(Clone, Debug, Default)]
-pub struct RegistryHolder {
+pub struct Registries {
     // if you add new fields here, don't forget to also update
-    // `RegistryHolder::append`, `protocol_id_to_identifier`, and
+    // `Registries::append`, `protocol_id_to_identifier`, and
     // `define_default_deserializes_to!` in `data_registry.rs`.
     #[rustfmt::skip] // allow empty line
 
@@ -56,7 +56,7 @@ mod registry_holder_macro {
     #[macro_export]
     macro_rules! registry_holder {
         ($($registry:ident),* $(,)?) => {
-            impl RegistryHolder {
+            impl Registries {
                 pub fn append(
                     &mut self,
                     id: Identifier,
@@ -79,7 +79,7 @@ mod registry_holder_macro {
                         .append_nbt(id, entries);
                 }
 
-                pub fn extend(&mut self, other: RegistryHolder) {
+                pub fn extend(&mut self, other: Registries) {
                     $(
                         self.$registry = other.$registry;
                     )*
@@ -146,13 +146,13 @@ mod registry_holder_macro {
     pub use registry_holder;
 }
 
-impl Default for &'static RegistryHolder {
+impl Default for &'static Registries {
     fn default() -> Self {
-        static DEFAULT: LazyLock<RegistryHolder> = LazyLock::new(RegistryHolder::default);
+        static DEFAULT: LazyLock<Registries> = LazyLock::new(Registries::default);
         &DEFAULT
     }
 }
-impl azalea_buf::ResolverTrait for RegistryHolder {}
+impl azalea_buf::ResolverTrait for Registries {}
 
 /// A collection of values for a certain type of registry data.
 #[derive(Clone, Debug, Codec)]
@@ -191,7 +191,7 @@ impl<T: Codec<NbtTag>> RegistryType<T> {
 
 pub trait RegistryDeserializesTo {
     fn get_for_registry<'a>(
-        registries: &'a RegistryHolder,
+        registries: &'a Registries,
         registry_name: &'static str,
         protocol_id: u32,
     ) -> Option<&'a Self>;
@@ -199,7 +199,7 @@ pub trait RegistryDeserializesTo {
 
 impl RegistryDeserializesTo for NbtCompound {
     fn get_for_registry<'a>(
-        registries: &'a RegistryHolder,
+        registries: &'a Registries,
         registry_name: &'static str,
         protocol_id: u32,
     ) -> Option<&'a Self> {
@@ -213,7 +213,7 @@ impl RegistryDeserializesTo for NbtCompound {
 }
 impl RegistryDeserializesTo for dimension_type::DimensionKindElement {
     fn get_for_registry<'a>(
-        registries: &'a RegistryHolder,
+        registries: &'a Registries,
         registry_name: &'static str,
         protocol_id: u32,
     ) -> Option<&'a Self> {
@@ -231,7 +231,7 @@ impl RegistryDeserializesTo for dimension_type::DimensionKindElement {
 }
 impl RegistryDeserializesTo for enchantment::EnchantmentData {
     fn get_for_registry<'a>(
-        registries: &'a RegistryHolder,
+        registries: &'a Registries,
         registry_name: &'static str,
         protocol_id: u32,
     ) -> Option<&'a Self> {
@@ -248,16 +248,16 @@ impl RegistryDeserializesTo for enchantment::EnchantmentData {
     }
 }
 
-impl<'a> From<azalea_buf::Ctx<'a>> for &'a RegistryHolder {
+impl<'a> From<azalea_buf::Ctx<'a>> for &'a Registries {
     fn from(ctx: azalea_buf::Ctx<'a>) -> Self {
         (ctx.resolver as &dyn Any)
-            .downcast_ref::<RegistryHolder>()
-            .expect("ctx was expected to have a RegistryHolder")
+            .downcast_ref::<Registries>()
+            .expect("ctx was expected to have `Registries`")
     }
 }
 
-impl<'a> From<&'a RegistryHolder> for azalea_buf::Ctx<'a> {
-    fn from(registries: &'a RegistryHolder) -> Self {
+impl<'a> From<&'a Registries> for azalea_buf::Ctx<'a> {
+    fn from(registries: &'a Registries) -> Self {
         azalea_buf::Ctx::new(registries)
     }
 }

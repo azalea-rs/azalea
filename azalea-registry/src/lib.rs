@@ -9,9 +9,15 @@
 pub use azalea_registry_builtin::*;
 pub mod data;
 pub mod data_registry;
+pub mod holder;
 pub mod item;
-pub mod registry_holder;
 pub mod tags;
+
+#[doc(hidden)]
+#[deprecated = "renamed to `holder`."]
+pub mod registry_holder {
+    pub use crate::holder::*;
+}
 
 use std::{
     fmt::{self, Debug},

@@ -14,7 +14,7 @@ use azalea_protocol_macros::ClientboundGamePacket;
 use azalea_registry::{
     Holder,
     data::ChatKind,
-    registry_holder::{RegistryHolder, RegistryType},
+    holder::{Registries, RegistryType},
 };
 use simdnbt::owned::NbtCompound;
 use uuid::Uuid;
@@ -94,13 +94,13 @@ pub struct MessageSignatureCache {
     pub entries: Vec<Option<MessageSignature>>,
 }
 
-/// A `RegistryHolder` that only has the `chat_type` registry (without values),
-/// with the keys being in the default order for vanilla servers.
+/// A `Registries` instance that only has the `chat_type` registry (without
+/// values), with the keys being in the default order for vanilla servers.
 ///
 /// This is used when we call [`ClientboundPlayerChat::message`] without also
 /// passing registries.
-pub static GUESSED_DEFAULT_REGISTRIES_FOR_CHAT: LazyLock<RegistryHolder> =
-    LazyLock::new(|| RegistryHolder {
+pub static GUESSED_DEFAULT_REGISTRIES_FOR_CHAT: LazyLock<Registries> =
+    LazyLock::new(|| Registries {
         extra: [(
             Identifier::new("chat_type"),
             RegistryType {
