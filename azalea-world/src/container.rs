@@ -5,7 +5,7 @@ use std::{
 };
 
 use azalea_core::identifier::Identifier;
-use azalea_registry::registry_holder::RegistryHolder;
+use azalea_registry::holder::Registries;
 use bevy_ecs::{component::Component, resource::Resource};
 use derive_more::{Deref, DerefMut};
 use nohash_hasher::IntMap;
@@ -56,7 +56,7 @@ impl Worlds {
         name: WorldName,
         height: u32,
         min_y: i32,
-        default_registries: &RegistryHolder,
+        default_registries: &Registries,
     ) -> Arc<RwLock<World>> {
         match self.map.get(&name).and_then(|world| world.upgrade()) {
             Some(existing_lock) => {

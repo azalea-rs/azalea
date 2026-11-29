@@ -64,15 +64,24 @@ pub type ResourceLocation = azalea_core::identifier::Identifier;
 // pub use azalea_chat as chat;
 pub mod chat {
     pub use azalea_chat::*;
+    #[doc(hidden)]
     #[deprecated = "moved to `azalea::client_chat`."]
     pub type ChatPacket = azalea_client::client_chat::ChatPacket;
+    #[doc(hidden)]
+    #[deprecated = "moved to `azalea::client_chat`."]
+    pub type SendChatEvent = azalea_client::client_chat::SendChatEvent;
+    #[doc(hidden)]
+    #[deprecated = "moved to `azalea::client_chat`."]
+    pub type ChatReceivedEvent = azalea_client::client_chat::ChatReceivedEvent;
 }
 
 // pub use azalea_inventory as inventory;
 pub mod inventory {
     pub use azalea_inventory::*;
+    #[doc(hidden)]
     #[deprecated = "moved to `azalea::client_inventory`."]
     pub type ContainerClickEvent = azalea_client::client_inventory::ContainerClickEvent;
+    #[doc(hidden)]
     #[deprecated = "moved to `azalea::client_inventory`."]
     pub type InventorySystems = azalea_client::client_inventory::InventorySystems;
 }
@@ -90,6 +99,10 @@ pub type Result<T> = error::AzaleaResult<T>;
 
 pub type BoxHandleFn<S, R> = Box<dyn Fn(Client, Event, S) -> BoxFuture<'static, R> + Send>;
 pub type HandleFn<S, Fut> = fn(Client, Event, S) -> Fut;
+
+#[doc(hidden)]
+#[deprecated = "moved to `player::GameProfileComponent`."]
+pub type GameProfileComponent = crate::player::GameProfileComponent;
 
 /// A marker that can be used in place of a State in [`ClientBuilder`] or
 /// [`SwarmBuilder`].

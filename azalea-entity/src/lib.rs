@@ -16,7 +16,7 @@ pub mod vec_delta_codec;
 #[doc(hidden)]
 pub mod particle {
     #[deprecated = "moved to `azalea_registry::registry_holder::particle::Particle`."]
-    pub type Particle = azalea_registry::registry_holder::particle::Particle;
+    pub type Particle = azalea_registry::holder::particle::Particle;
 }
 
 use std::{

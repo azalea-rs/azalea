@@ -7,11 +7,11 @@ use azalea_entity::{Attributes, inventory::Inventory};
 use azalea_registry::{
     builtin::Attribute,
     data_registry::DeserializableDataRegistry,
+    holder::value::AttributeEffect,
     item::{
         ItemStack,
         components::{self, AttributeModifier, EquipmentSlot},
     },
-    registry_holder::value::AttributeEffect,
 };
 use bevy_ecs::{
     component::Component,
@@ -167,9 +167,9 @@ fn collect_attribute_modifiers_from_item(
         .map(|e| e.levels.clone())
         .unwrap_or_default();
     if !enchants.is_empty() {
-        let registry_holder = &world_holder.shared.read().registries;
+        let registries = &world_holder.shared.read().registries;
         for (enchant, &level) in &enchants {
-            let Some(enchant_definition) = enchant.resolve(registry_holder) else {
+            let Some(enchant_definition) = enchant.resolve(registries) else {
                 warn!(
                     "Got equipment with an enchantment that wasn't in the registry, so it couldn't be resolved to an ID"
                 );

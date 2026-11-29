@@ -6,7 +6,7 @@ use azalea_registry_builtin::builtin::LootConditionKind;
 use crate::{
     HolderSet,
     builtin::{EnchantmentEffectComponentKind, SoundEvent},
-    registry_holder::{
+    holder::{
         entity_effect::EntityEffect,
         value::{AttributeEffect, ValueEffect},
     },

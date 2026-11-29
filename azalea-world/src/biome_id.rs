@@ -1,7 +1,7 @@
 use std::io;
 
 use azalea_buf::BufReadError;
-use azalea_registry::{Registry, data::Biome, registry_holder::RegistryHolder};
+use azalea_registry::{Registry, data::Biome, holder::Registries};
 
 /// An unresolved biome.
 ///
@@ -22,11 +22,11 @@ impl From<BiomeId> for u32 {
 
 impl BiomeId {
     /// Resolve this ID into a proper biome.
-    pub fn into_biome(&self, registries: &RegistryHolder) -> Result<Biome, BufReadError> {
+    pub fn into_biome(&self, registries: &Registries) -> Result<Biome, BufReadError> {
         Biome::from_id(registries.into(), self.0)
     }
     /// Convert a biome into its ID.
-    pub fn from_biome(registries: &RegistryHolder, biome: Biome) -> io::Result<BiomeId> {
+    pub fn from_biome(registries: &Registries, biome: Biome) -> io::Result<BiomeId> {
         biome.to_id(registries.into()).map(BiomeId)
     }
 }

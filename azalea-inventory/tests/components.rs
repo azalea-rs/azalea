@@ -60,7 +60,7 @@ fn test_rarity_checksum() {
 }
 // #[test]
 // fn test_enchantments_checksum() {
-//     let mut registry_holder = RegistryHolder::default();
+//     let mut registry_holder = Registries::default();
 //     registry_holder.append(
 //         "enchantment".into(),
 //         vec![

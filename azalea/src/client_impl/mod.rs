@@ -21,9 +21,7 @@ use azalea_protocol::{
     packets::{Packet, game::ServerboundGamePacket},
     resolve::ResolveError,
 };
-use azalea_registry::{
-    data::Biome, data_registry::DeserializableDataRegistry, registry_holder::RegistryHolder,
-};
+use azalea_registry::{data::Biome, data_registry::DeserializableDataRegistry, holder::Registries};
 use azalea_world::{PartialWorld, World, WorldName, biome_id::BiomeId};
 use bevy_app::{App, AppExit};
 use bevy_ecs::{entity::Entity, resource::Resource, world::Mut};
@@ -497,12 +495,17 @@ impl Client {
             .map(|e| EntityRef::new(self.clone(), e)))
     }
 
-    /// Call the given function with the client's [`RegistryHolder`].
+    #[doc(hidden)]
+    #[deprecated = "renamed to `with_registries`."]
+    pub fn with_registry_holder<R>(&self, f: impl FnOnce(&Registries) -> R) -> AzaleaResult<R> {
+        self.with_registries(f)
+    }
+    /// Call the given function with the client's [`Registries`].
     ///
     /// Note that the player's world will be locked during this time, which may
     /// result in a deadlock if you try to access the world again while
     /// in the function.
-    pub fn with_registry_holder<R>(&self, f: impl FnOnce(&RegistryHolder) -> R) -> AzaleaResult<R> {
+    pub fn with_registries<R>(&self, f: impl FnOnce(&Registries) -> R) -> AzaleaResult<R> {
         let world = self.world()?;
         let registries = &world.read().registries;
         Ok(f(registries))
@@ -520,7 +523,7 @@ impl Client {
         registry: R,
         f: impl FnOnce(&R::DeserializesTo) -> Ret,
     ) -> AzaleaResult<Option<Ret>> {
-        self.with_registry_holder(|registries| registry.resolve(registries).map(f))
+        self.with_registries(|registries| registry.resolve(registries).map(f))
     }
 
     #[doc(hidden)]
@@ -530,7 +533,7 @@ impl Client {
     /// If you're not resolving a [`BiomeId`], the registry is already resolved
     /// for you.
     pub fn resolve_registry_key(&self, biome: &BiomeId) -> Option<Biome> {
-        self.with_registry_holder(|registries| biome.into_biome(registries).ok())
+        self.with_registries(|registries| biome.into_biome(registries).ok())
             .ok()?
     }
 

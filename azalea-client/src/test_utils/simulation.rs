@@ -30,7 +30,7 @@ use azalea_protocol::{
 use azalea_registry::{
     builtin::EntityKind,
     data::DimensionKind,
-    registry_holder::{RegistryHolder, dimension_type::DimensionKindElement},
+    holder::{Registries, dimension_type::DimensionKindElement},
 };
 use azalea_world::{Chunk, Section, World, biome_id::BiomeId, palette::PalettedContainer};
 use bevy_app::App;
@@ -184,7 +184,7 @@ impl Simulation {
         let world_holder = self.component::<WorldHolder>();
         world_holder.shared.clone()
     }
-    pub fn with_registry_holder<R>(&self, f: impl FnOnce(&RegistryHolder) -> R) -> R {
+    pub fn with_registry_holder<R>(&self, f: impl FnOnce(&Registries) -> R) -> R {
         let world = self.world();
         let registries = &world.read().registries;
         f(registries)

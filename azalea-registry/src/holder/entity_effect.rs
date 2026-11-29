@@ -12,7 +12,7 @@ use crate::{
     Holder, HolderSet,
     builtin::{BlockKind, EntityKind, GameEvent, MobEffect, SoundEvent},
     data::DamageKind,
-    registry_holder::{
+    holder::{
         block_predicate::BlockPredicate, block_state_provider::BlockStateProvider,
         float_provider::FloatProvider, particle::Particle, value::LevelBasedValue,
     },

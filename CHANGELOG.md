@@ -30,6 +30,7 @@ is breaking anyways, semantic versioning is not followed.
 - Moved documentation from `azalea.matdoes.dev` to `azalea.rs`.
 - `LocalGameMode` was split into `GameMode` and `PreviousGameMode`.
 - Moved many types from `azalea_inventory` to `azalea_registry`.
+- `azalea_read` and `azalea_write` functions now require registry data to be passed, or `Default::default()`.
 
 ### Fixed
 

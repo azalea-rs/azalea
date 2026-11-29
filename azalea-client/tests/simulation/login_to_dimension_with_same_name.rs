@@ -6,7 +6,7 @@ use azalea_entity::LocalEntity;
 use azalea_protocol::packets::{
     ConnectionProtocol, config::ClientboundFinishConfiguration, game::ClientboundStartConfiguration,
 };
-use azalea_registry::{data::DimensionKind, registry_holder::dimension_type::DimensionKindElement};
+use azalea_registry::{data::DimensionKind, holder::dimension_type::DimensionKindElement};
 use azalea_world::WorldName;
 
 #[test]
