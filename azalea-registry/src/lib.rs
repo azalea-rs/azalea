@@ -22,7 +22,8 @@ use azalea_codec::Codec;
 use azalea_core::identifier::Identifier;
 pub use azalea_registry_macros as macros;
 
-pub trait Registry: AzBuf + Ord + Clone + Hash + Into<Identifier> + TryFrom<Identifier>
+pub trait Registry:
+    AzBuf + Ord + Clone + Hash + Into<Identifier> + TryFrom<Identifier> + 'static
 where
     Self: Sized,
 {
@@ -42,6 +43,13 @@ impl<T: BuiltinRegistry> Registry for T {
         Ok(self.builtin_into_id())
     }
 }
+
+#[doc(hidden)]
+#[deprecated = "merged into `Registry`."]
+pub trait DataRegistry: Registry {}
+#[doc(hidden)]
+#[deprecated = "merged into `Registry`."]
+pub trait DataRegistryKey: Registry {}
 
 /// A registry that might not be present.
 ///

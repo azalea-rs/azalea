@@ -16,6 +16,7 @@ azalea-entity = { workspace = true, features = ["bevy_ecs"] }
 azalea-inventory.workspace = true
 azalea-registry.workspace = true
 azalea-world.workspace = true
+azalea-physics-collision.workspace = true
 bevy_app.workspace = true
 bevy_ecs.workspace = true
 tracing.workspace = true

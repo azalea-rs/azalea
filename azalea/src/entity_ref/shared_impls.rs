@@ -35,7 +35,7 @@ impl_entity_functions! {
     /// Get the client's position in the world, which is the same as its feet
     /// position.
     ///
-    /// This is a shortcut for `**bot.component::<Position>()`.
+    /// This is a shortcut for `**bot.component::<Position>()?`.
     ///
     /// To get the client's eye position, use [`Self::eye_position`].
     ///

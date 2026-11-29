@@ -152,7 +152,9 @@ pub fn make_block_states(input: TokenStream) -> TokenStream {
     let mut block_structs = quote! {};
     let mut block_statics = quote! {};
 
-    let mut from_state_to_block_match = quote! {};
+    let mut from_state_to_block_table = quote! {};
+    let mut state_counts_per_block_table = quote! {};
+
     let mut from_kind_to_block_match = quote! {};
     let mut from_kind_to_state_match = quote! {};
     let mut from_kind_to_states_match = quote! {};
@@ -276,7 +278,7 @@ pub fn make_block_states(input: TokenStream) -> TokenStream {
                 static #static_name: #block_struct_name = #block_struct_name {};
             });
 
-            from_state_to_block_match.extend(quote! { &#static_name, });
+            from_state_to_block_table.extend(quote! { &#static_name, });
 
             state_id += 1;
         }
@@ -357,7 +359,7 @@ pub fn make_block_states(input: TokenStream) -> TokenStream {
                 };
             });
 
-            from_state_to_block_match.extend(quote! { &#static_name, });
+            from_state_to_block_table.extend(quote! { &#static_name, });
 
             state_id += 1;
         }
@@ -456,6 +458,9 @@ pub fn make_block_states(input: TokenStream) -> TokenStream {
             let block_kind_id = block_kind_id as u32;
             from_state_to_kind_table.extend(quote! { #block_kind_id, });
         }
+
+        let num_states = last_state_id - first_state_id + 1;
+        state_counts_per_block_table.extend(quote! { #num_states, });
 
         let mut property_map_inner = quote! {};
         let mut get_property_match_inner = quote! {};
@@ -627,24 +632,12 @@ pub fn make_block_states(input: TokenStream) -> TokenStream {
 
             #block_statics
 
-            static BLOCK_STATE_TABLE: &[&'static dyn BlockTrait; BlockState::MAX_STATE as usize + 1] = &[
-                #from_state_to_block_match
+            pub static BLOCK_STATE_TABLE: &[&'static dyn BlockTrait; BlockState::MAX_STATE as usize + 1] = &[
+                #from_state_to_block_table
             ];
 
-
-            /// Convert a [`BlockState`] to a [`&'static dyn BlockTrait`].
-            #[inline]
-            #[must_use]
-            pub const fn blockstate_to_blocktrait(state: BlockState) -> &'static dyn BlockTrait {
-                BLOCK_STATE_TABLE[state.id() as usize]
-            }
-
-            impl From<BlockState> for &'static dyn BlockTrait {
-                #[inline]
-                fn from(block_state: BlockState) -> Self {
-                    blockstate_to_blocktrait(block_state)
-                }
-            }
+            /// Map of [`BlockKind`] IDs to unique state counts.
+            pub static STATE_COUNT_TABLE: [BlockStateIntegerRepr; BlockKind::MAX_ID as usize + 1] = [#state_counts_per_block_table];
 
             impl From<BlockKind> for Box<dyn BlockTrait> {
                 fn from(block: BlockKind) -> Self {

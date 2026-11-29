@@ -1,14 +1,17 @@
 use std::{cmp, num::NonZeroU32, sync::LazyLock};
 
 use azalea_core::{
+    aabb::Aabb,
     direction::{Axis, AxisCycle, Direction},
     hit_result::BlockHitResult,
     math::{EPSILON, binary_search},
     position::{BlockPos, Vec3, Vec3i},
 };
 
-use super::mergers::IndexMerger;
-use crate::collision::{Aabb, BitSetDiscreteVoxelShape, DiscreteVoxelShape};
+use crate::{
+    discrete_voxel_shape::{BitSetDiscreteVoxelShape, DiscreteVoxelShape},
+    mergers::IndexMerger,
+};
 
 pub struct Shapes;
 
@@ -311,6 +314,11 @@ impl Shapes {
 pub enum VoxelShape {
     Array(ArrayVoxelShape),
     Cube(CubeVoxelShape),
+}
+impl Default for VoxelShape {
+    fn default() -> Self {
+        EMPTY_SHAPE.clone()
+    }
 }
 
 impl VoxelShape {

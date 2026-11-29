@@ -21,8 +21,10 @@ use azalea_protocol::{
     packets::{Packet, game::ServerboundGamePacket},
     resolve::ResolveError,
 };
-use azalea_registry::{data_registry::DeserializableDataRegistry, registry_holder::RegistryHolder};
-use azalea_world::{PartialWorld, World, WorldName};
+use azalea_registry::{
+    data::Biome, data_registry::DeserializableDataRegistry, registry_holder::RegistryHolder,
+};
+use azalea_world::{PartialWorld, World, WorldName, biome_id::BiomeId};
 use bevy_app::{App, AppExit};
 use bevy_ecs::{entity::Entity, resource::Resource, world::Mut};
 use parking_lot::RwLock;
@@ -511,12 +513,25 @@ impl Client {
     ///
     /// To get the registry's [`Identifier`] name, you may simply use its
     /// `Identifier::from` implementation.
+    ///
+    /// [`Identifier`]: azalea_core::identifier::Identifier
     pub fn with_resolved_registry<R: DeserializableDataRegistry, Ret>(
         &self,
         registry: R,
         f: impl FnOnce(&R::DeserializesTo) -> Ret,
     ) -> AzaleaResult<Option<Ret>> {
         self.with_registry_holder(|registries| registry.resolve(registries).map(f))
+    }
+
+    #[doc(hidden)]
+    #[deprecated = "Refactored to `BiomeId::into_biome`."]
+    /// Deprecated alias for [`BiomeId::into_biome`].
+    ///
+    /// If you're not resolving a [`BiomeId`], the registry is already resolved
+    /// for you.
+    pub fn resolve_registry_key(&self, biome: &BiomeId) -> Option<Biome> {
+        self.with_registry_holder(|registries| biome.into_biome(registries).ok())
+            .ok()?
     }
 
     /// Returns the number of ticks since the `login` packet was received, or 0

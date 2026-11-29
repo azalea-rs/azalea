@@ -18,6 +18,10 @@ pub trait AzBuf
 where
     Self: Sized,
 {
+    /// Read some Minecraft protocol data with the given registries.
+    ///
+    /// Passing `Default::default()` as the ctx is fine if you know that your
+    /// data won't involve data-driven registries.
     fn azalea_read(ctx: Ctx, buf: &mut Cursor<&[u8]>) -> Result<Self, BufReadError>;
     fn azalea_write(&self, ctx: crate::Ctx, buf: &mut impl Write) -> io::Result<()>;
 }

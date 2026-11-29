@@ -217,12 +217,12 @@ impl ContainerHandleRef {
     /// Note that any modifications you make to the `Menu` you're given will not
     /// actually cause any packets to be sent. If you're trying to modify your
     /// inventory, use [`Self::click`] instead
-    pub fn menu(&self) -> AzaleaResult<Option<Box<Menu>>> {
+    pub fn menu(&self) -> AzaleaResult<Option<Menu>> {
         self.map_inventory(|inv| {
             if self.id == 0 {
-                inv.inventory_menu.clone()
+                *inv.inventory_menu.clone()
             } else {
-                inv.container_menu.clone().unwrap()
+                *inv.container_menu.clone().unwrap()
             }
         })
     }

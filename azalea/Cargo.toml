@@ -18,6 +18,7 @@ azalea-brigadier.workspace = true
 azalea-buf.workspace = true
 azalea-chat.workspace = true
 azalea-client.workspace = true
+azalea-codec.workspace = true
 azalea-core = { workspace = true, features = ["serde"] }
 azalea-entity.workspace = true
 azalea-inventory.workspace = true

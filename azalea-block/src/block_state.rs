@@ -52,11 +52,11 @@ impl BlockState {
         Self { id }
     }
 
-    /// Convert the [`BlockState`] into a [`&'static dyn BlockTrait`].
+    /// Convert the [`BlockState`] into a `&'static dyn BlockTrait`.
     #[inline]
     #[must_use]
     pub const fn to_trait(self) -> &'static dyn BlockTrait {
-        crate::generated::blocks::blockstate_to_blocktrait(self)
+        crate::generated::blocks::BLOCK_STATE_TABLE[self.id() as usize]
     }
 
     /// Whether the block state is possible to exist in vanilla Minecraft.
@@ -72,8 +72,8 @@ impl BlockState {
     ///
     /// This only checks for normal air, not other types like cave air.
     #[inline]
-    pub fn is_air(&self) -> bool {
-        *self == Self::AIR
+    pub const fn is_air(&self) -> bool {
+        self.id == Self::AIR.id
     }
 
     /// Returns the protocol ID for the block state.
@@ -89,6 +89,19 @@ impl BlockState {
         unsafe { assert_unchecked(Self::is_valid_state(self.id)) };
 
         self.id
+    }
+
+    /// Return the number of unique possible state combinations for this block
+    /// kind.
+    pub const fn count_states(b: BlockKind) -> usize {
+        crate::generated::blocks::STATE_COUNT_TABLE[b as usize] as usize
+    }
+    pub fn from_block_kind(b: BlockKind) -> impl Iterator<Item = Self> {
+        let num_states = Self::count_states(b) as BlockStateIntegerRepr;
+        let min_id = BlockState::from(b).id;
+        let max_id = min_id + num_states - 1;
+
+        (min_id..=max_id).map(BlockState::new_const)
     }
 }
 

@@ -11,7 +11,7 @@ pub mod items;
 
 /// A set of registry items.
 #[derive(Clone, Debug)]
-pub struct RegistryTag<R: Registry + 'static> {
+pub struct RegistryTag<R: Registry> {
     // yes, this *could* be a Box<[R]>, but there are cases in which the user
     // may want to cheaply mutate this.
     // yes, it could also be a [R; N] using a const generic, but that makes
@@ -21,7 +21,7 @@ pub struct RegistryTag<R: Registry + 'static> {
     // memory for unused tags. having it be a vec is fine.
     entries: Vec<R>,
 }
-impl<R: Registry + 'static> RegistryTag<R> {
+impl<R: Registry> RegistryTag<R> {
     pub(crate) fn new(entries: Vec<R>) -> Self {
         // must be sorted for binary search
         debug_assert!(entries.is_sorted());
@@ -29,7 +29,7 @@ impl<R: Registry + 'static> RegistryTag<R> {
         Self { entries }
     }
 }
-impl<R: Registry + 'static> RegistryTag<R> {
+impl<R: Registry> RegistryTag<R> {
     /// Returns whether the given item is contained in this registry.
     pub fn contains(&self, value: &R) -> bool {
         self.find(value).is_some()

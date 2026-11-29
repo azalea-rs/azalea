@@ -1,0 +1,17 @@
+[package]
+name = "azalea-physics-collision"
+description = "Some primitive types from `azalea-physics`."
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+repository.workspace = true
+
+[dev-dependencies]
+
+[dependencies]
+azalea-block.workspace = true
+azalea-core.workspace = true
+azalea-registry.workspace = true
+
+[lints]
+workspace = true

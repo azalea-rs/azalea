@@ -1,9 +1,4 @@
-mod blocks;
-mod discrete_voxel_shape;
 pub mod entity_collisions;
-mod mergers;
-mod shape;
-mod shape_offset;
 pub mod world_collisions;
 
 use std::{ops::Add, sync::LazyLock};
@@ -19,18 +14,19 @@ use azalea_entity::{
     Attributes, Jumping, LookDirection, OnClimbable, Physics, PlayerAbilities, Pose, Position,
     metadata::Sprinting,
 };
+use azalea_physics_collision::{
+    BlockWithShape,
+    shape::{BLOCK_SHAPE, EMPTY_SHAPE, Shapes, VoxelShape, box_shape},
+};
 use azalea_registry::builtin::BlockKind;
 use azalea_world::{ChunkStorage, World};
 use bevy_ecs::{entity::Entity, world::Mut};
-pub use blocks::BlockWithShape;
-pub use discrete_voxel_shape::*;
 use entity_collisions::{CollidableEntityQuery, get_entity_collisions};
-pub use shape::*;
 use tracing::warn;
 
 use self::world_collisions::get_block_collisions;
 use crate::{
-    client_movement::ClientMovementState, collision::entity_collisions::AabbQuery,
+    client_movement::ClientMovementState, collision_impl::entity_collisions::AabbQuery,
     travel::no_collision,
 };
 

@@ -1,5 +1,27 @@
 # `azalea-codec`
 
-A port of [Mojang's serialization library](https://github.com/Mojang/DataFixerUpper/tree/master/src/main/java/com/mojang/serialization) but with really cool macros.
+A flexible library for handling serialization/deserialization of Minecraft data
+structures.
 
-The library comes with optional support for NBT (through `simdnbt`) and JSON (through `serde_json` or `simd-json`). More serialization formats can be implemented through the [`Ops`] trait.
+Despite being part of the [Azalea](https://azalea.rs) project, it does not have
+mandatory dependencies on other Azalea crates, and you are not required to
+interact with the rest of the Azalea ecosystem to use this crate. Thus, this
+library should be possible to integrate into other protocol implementations
+without too much difficulty.
+
+This crate is effectively a port of
+[Mojang's serialization library](https://github.com/Mojang/DataFixerUpper/tree/master/src/main/java/com/mojang/serialization),
+but with really cool macros.
+
+You can implement arbitrary data types with the [`Codec`] trait/macro, and
+arbitrary serialization formats with the [`Ops`] trait. A few
+serialization formats come built-in as optional features.
+
+## Features
+
+- `serde_json`: support for `serve_json::Value` as a serialization format.
+- `simd-json`: support for `simd_json::OwnedValue` as a serialization format.
+- `simdnbt`: support for `simdnbt::owned::NbtTag` as a serialization format.
+- `uuid`: support for `uuid::Uuid` as a data type.
+- `indexmap`: support for `index_map::IndexMap` as a data type.
+

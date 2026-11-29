@@ -3,6 +3,7 @@ use azalea_entity::{
     Physics,
     metadata::{AbstractBoat, Shulker},
 };
+use azalea_physics_collision::shape::VoxelShape;
 use azalea_world::World;
 use bevy_ecs::{
     component::Component,
@@ -11,8 +12,6 @@ use bevy_ecs::{
     system::{Commands, Query},
 };
 use tracing::error;
-
-use super::VoxelShape;
 
 /// This query matches on entities that we can collide with (boats and
 /// shulkers).

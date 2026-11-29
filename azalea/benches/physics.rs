@@ -6,7 +6,7 @@ use azalea::{
 };
 use azalea_block::BlockState;
 use azalea_core::position::{ChunkBlockPos, ChunkPos};
-use azalea_physics::collision::BlockWithShape;
+use azalea_physics::collision_impl::BlockWithShape;
 use azalea_registry::builtin::BlockKind;
 use azalea_world::{Chunk, ChunkStorage, PartialChunkStorage};
 use criterion::{BatchSize, Bencher, Criterion, criterion_group, criterion_main};

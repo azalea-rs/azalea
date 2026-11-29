@@ -11,7 +11,7 @@ use azalea_registry::builtin::{BlockKind, EnvironmentAttribute};
 use azalea_world::{World, WorldName, Worlds};
 use bevy_ecs::prelude::*;
 
-use crate::collision::legacy_blocks_motion;
+use crate::collision_impl::legacy_blocks_motion;
 
 #[allow(clippy::type_complexity)]
 pub fn update_in_water_state_and_do_fluid_pushing(

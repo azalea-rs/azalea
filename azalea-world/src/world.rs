@@ -1,11 +1,13 @@
 use std::{
+    borrow::Cow,
     collections::{HashMap, HashSet},
     fmt::{self, Debug},
 };
 
 use azalea_block::{BlockState, fluid_state::FluidState};
 use azalea_core::position::{BlockPos, ChunkPos};
-use azalea_registry::registry_holder::RegistryHolder;
+use azalea_physics_collision::{BlockWithShape, shape::VoxelShape};
+use azalea_registry::{data::Biome, registry_holder::RegistryHolder};
 use bevy_ecs::entity::Entity;
 use nohash_hasher::IntMap;
 
@@ -112,6 +114,9 @@ impl World {
     pub fn get_block_state(&self, pos: BlockPos) -> Option<BlockState> {
         self.chunks.get_block_state(pos)
     }
+    pub fn get_block_outline_shape(&self, pos: BlockPos) -> Option<Cow<'static, VoxelShape>> {
+        self.get_block_state(pos).map(|s| s.outline_shape(pos))
+    }
 
     /// Similar to [`Self::get_block_state`], but returns data about the fluid
     /// at the position, including for waterlogged blocks.
@@ -121,14 +126,22 @@ impl World {
 
     /// Get the [`BiomeId`] at the given position.
     ///
-    /// You can then use [`BiomeId::into_biome`] or
-    /// `Client::with_resolved_registry` to get data from this biome.
+    /// Also see [`Self::get_biome`].
     ///
     /// Note that biomes are internally stored as 4x4x4 blocks, so if you're
     /// writing code that searches for a specific biome it'll probably be more
     /// efficient to avoid scanning every single block.
     pub fn get_biome_id(&self, pos: BlockPos) -> Option<BiomeId> {
         self.chunks.get_biome_id(pos)
+    }
+    /// Get the [`Biome`] at the given position.
+    ///
+    /// Note that biomes are internally stored as 4x4x4 blocks, so if you're
+    /// writing code that searches for a specific biome it'll probably be more
+    /// efficient to avoid scanning every single block.
+    pub fn get_biome(&self, pos: BlockPos) -> Option<Biome> {
+        self.get_biome_id(pos)
+            .and_then(|b| b.into_biome(&self.registries).ok())
     }
 
     pub fn set_block_state(&self, pos: BlockPos, state: BlockState) -> Option<BlockState> {

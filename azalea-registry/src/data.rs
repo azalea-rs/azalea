@@ -1,5 +1,4 @@
-//! Definitions for data-driven registries that implement
-//! [`DataRegistry`].
+//! Definitions for data-driven registries.
 //!
 //! These registries are sent to us by the server on join.
 
@@ -34,6 +33,11 @@ macro_rules! data_registry {
                     Self::$variant
                 ),*
             ];
+
+            /// Convert this registry into an identifier.
+            pub fn into_ident(&self) -> Identifier {
+                self.clone().into()
+            }
         }
 
         impl crate::Registry for $enum_name {
@@ -99,6 +103,10 @@ macro_rules! data_registry {
         }
     };
 }
+
+#[doc(hidden)]
+#[deprecated = "merged into `Biome`."]
+pub type BiomeKey = Biome;
 
 data_registry! {
 enum Enchantment => "enchantment" {
