@@ -22,5 +22,7 @@ pub static SUPPORTS_LILY_PAD: LazyLock<RegistryTag<Fluid>> =
     LazyLock::new(|| RegistryTag::new(vec![Fluid::Water]));
 pub static SUPPORTS_SUGAR_CANE_ADJACENTLY: LazyLock<RegistryTag<Fluid>> =
     LazyLock::new(|| RegistryTag::new(vec![Fluid::Water]));
+pub static SWIMMABLE: LazyLock<RegistryTag<Fluid>> =
+    LazyLock::new(|| RegistryTag::new(vec![Fluid::Water]));
 pub static WATER: LazyLock<RegistryTag<Fluid>> =
     LazyLock::new(|| RegistryTag::new(vec![Fluid::Water]));

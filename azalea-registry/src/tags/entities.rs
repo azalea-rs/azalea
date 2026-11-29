@@ -204,7 +204,7 @@ pub static DISMOUNTS_UNDERWATER: LazyLock<RegistryTag<EntityKind>> = LazyLock::n
     ])
 });
 pub static DOES_NOT_BREAK_BRITTLE_ICE: LazyLock<RegistryTag<EntityKind>> =
-    LazyLock::new(|| RegistryTag::new(vec![EntityKind::Frostbite]));
+    LazyLock::new(|| RegistryTag::new(vec![EntityKind::Frostbite, EntityKind::Stray]));
 pub static FALL_DAMAGE_IMMUNE: LazyLock<RegistryTag<EntityKind>> = LazyLock::new(|| {
     RegistryTag::new(vec![
         EntityKind::Allay,
@@ -224,6 +224,21 @@ pub static FALL_DAMAGE_IMMUNE: LazyLock<RegistryTag<EntityKind>> = LazyLock::new
         EntityKind::Phantom,
         EntityKind::Shulker,
         EntityKind::SnowGolem,
+        EntityKind::Wither,
+    ])
+});
+pub static FLYING: LazyLock<RegistryTag<EntityKind>> = LazyLock::new(|| {
+    RegistryTag::new(vec![
+        EntityKind::Allay,
+        EntityKind::Bat,
+        EntityKind::Bee,
+        EntityKind::Blaze,
+        EntityKind::EnderDragon,
+        EntityKind::Ghast,
+        EntityKind::HappyGhast,
+        EntityKind::Parrot,
+        EntityKind::Phantom,
+        EntityKind::Vex,
         EntityKind::Wither,
     ])
 });
@@ -515,6 +530,25 @@ pub static SKELETONS: LazyLock<RegistryTag<EntityKind>> = LazyLock::new(|| {
         EntityKind::SkeletonHorse,
         EntityKind::Stray,
         EntityKind::WitherSkeleton,
+    ])
+});
+pub static SWIMMING: LazyLock<RegistryTag<EntityKind>> = LazyLock::new(|| {
+    RegistryTag::new(vec![
+        EntityKind::Axolotl,
+        EntityKind::Cod,
+        EntityKind::Dolphin,
+        EntityKind::ElderGuardian,
+        EntityKind::Frog,
+        EntityKind::GlowSquid,
+        EntityKind::Guardian,
+        EntityKind::Nautilus,
+        EntityKind::Pufferfish,
+        EntityKind::Salmon,
+        EntityKind::Squid,
+        EntityKind::Tadpole,
+        EntityKind::TropicalFish,
+        EntityKind::Turtle,
+        EntityKind::ZombieNautilus,
     ])
 });
 pub static UNDEAD: LazyLock<RegistryTag<EntityKind>> = LazyLock::new(|| {

@@ -2308,6 +2308,7 @@ pub static SLABS: LazyLock<RegistryTag<ItemKind>> = LazyLock::new(|| {
         ItemKind::PrismarineSlab,
         ItemKind::PrismarineBrickSlab,
         ItemKind::DarkPrismarineSlab,
+        ItemKind::SnowBrickSlab,
         ItemKind::ResinBrickSlab,
         ItemKind::PackedIceBrickSlab,
         ItemKind::WhiteConcreteSlab,
@@ -2431,6 +2432,7 @@ pub static STAIRS: LazyLock<RegistryTag<ItemKind>> = LazyLock::new(|| {
         ItemKind::BlackWoolStairs,
         ItemKind::PurpurStairs,
         ItemKind::CobblestoneStairs,
+        ItemKind::SnowBrickStairs,
         ItemKind::ResinBrickStairs,
         ItemKind::BrickStairs,
         ItemKind::StoneBrickStairs,
@@ -2597,6 +2599,8 @@ pub static SULFUR_CUBE_ARCHETYPE_BOUNCY: LazyLock<RegistryTag<ItemKind>> = LazyL
         ItemKind::WarpedHyphae,
     ])
 });
+pub static SULFUR_CUBE_ARCHETYPE_COLD: LazyLock<RegistryTag<ItemKind>> =
+    LazyLock::new(|| RegistryTag::new(vec![ItemKind::BlueIce]));
 pub static SULFUR_CUBE_ARCHETYPE_EXPLOSIVE: LazyLock<RegistryTag<ItemKind>> =
     LazyLock::new(|| RegistryTag::new(vec![ItemKind::Tnt]));
 pub static SULFUR_CUBE_ARCHETYPE_FAST_FLAT: LazyLock<RegistryTag<ItemKind>> = LazyLock::new(|| {
@@ -2633,10 +2637,10 @@ pub static SULFUR_CUBE_ARCHETYPE_FAST_SLIDING: LazyLock<RegistryTag<ItemKind>> =
     LazyLock::new(|| {
         RegistryTag::new(vec![
             ItemKind::SnowBlock,
+            ItemKind::SnowBricks,
             ItemKind::PackedIce,
             ItemKind::PackedIceBricks,
             ItemKind::ChiseledPackedIce,
-            ItemKind::BlueIce,
         ])
     });
 pub static SULFUR_CUBE_ARCHETYPE_HIGH_RESISTANCE: LazyLock<RegistryTag<ItemKind>> =
@@ -3097,6 +3101,7 @@ pub static SULFUR_CUBE_SWALLOWABLE: LazyLock<RegistryTag<ItemKind>> = LazyLock::
         ItemKind::PurpurBlock,
         ItemKind::PurpurPillar,
         ItemKind::SnowBlock,
+        ItemKind::SnowBricks,
         ItemKind::Clay,
         ItemKind::Pumpkin,
         ItemKind::CarvedPumpkin,
@@ -3397,6 +3402,7 @@ pub static WALLS: LazyLock<RegistryTag<ItemKind>> = LazyLock::new(|| {
         ItemKind::CinnabarWall,
         ItemKind::PolishedCinnabarWall,
         ItemKind::CinnabarBrickWall,
+        ItemKind::SnowBrickWall,
         ItemKind::ResinBrickWall,
         ItemKind::CobblestoneWall,
         ItemKind::MossyCobblestoneWall,
