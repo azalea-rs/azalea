@@ -9,11 +9,11 @@ use crate::builtin::{Attribute, EnchantmentLevelBasedValueKind, EnchantmentValue
 #[codec(tag = "type", tag_as = EnchantmentValueEffectKind)]
 #[codec(default_snake_case_key)]
 pub enum ValueEffect {
-    Set {
-        value: LevelBasedValue,
-    },
     Add {
         value: LevelBasedValue,
+    },
+    AllOf {
+        effects: Vec<ValueEffect>,
     },
     Multiply {
         factor: LevelBasedValue,
@@ -21,12 +21,12 @@ pub enum ValueEffect {
     RemoveBinomial {
         chance: LevelBasedValue,
     },
-    AllOf {
-        effects: Vec<ValueEffect>,
-    },
     Exponential {
         base: LevelBasedValue,
         exponent: LevelBasedValue,
+    },
+    Set {
+        value: LevelBasedValue,
     },
 }
 

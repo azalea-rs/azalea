@@ -16,6 +16,9 @@ use crate::{
 
 /// An update to an item's data components.
 ///
+/// This is represented as a map of data component kinds to, optionally, the
+/// value of that component.
+///
 /// Note that in vanilla items come with their own set of default components,
 /// and Azalea does not implement that yet.
 #[derive(Default, Clone, Debug, PartialEq)]
@@ -98,56 +101,55 @@ impl DataComponentPatch {
 
 impl AzBuf for DataComponentPatch {
     fn azalea_read(ctx: azalea_buf::Ctx, buf: &mut Cursor<&[u8]>) -> Result<Self, BufReadError> {
-        let components_with_data_count = u32::azalea_read_var(ctx, buf)?;
-        let components_without_data_count = u32::azalea_read_var(ctx, buf)?;
+        let num_with_data = u32::azalea_read_var(ctx, buf)?;
+        let num_without_data = u32::azalea_read_var(ctx, buf)?;
 
-        if components_without_data_count == 0 && components_with_data_count == 0 {
+        if num_without_data == 0 && num_with_data == 0 {
             return Ok(DataComponentPatch::default());
         }
 
-        let mut components = DataComponentPatch::new();
-        for _ in 0..components_with_data_count {
-            let component_kind = DataComponentKind::azalea_read(ctx, buf)?;
-            let component_data = DataComponent::azalea_read_as(component_kind, ctx, buf)?;
-            components.insert_component(component_kind, Some(component_data));
+        let mut c = DataComponentPatch::new();
+        for _ in 0..num_with_data {
+            let k = DataComponentKind::azalea_read(ctx, buf)?;
+            let v = DataComponent::azalea_read_as(k, ctx, buf)?;
+            c.insert_component(k, Some(v));
         }
 
-        for _ in 0..components_without_data_count {
-            let component_kind = DataComponentKind::azalea_read(ctx, buf)?;
-            components.insert_component(component_kind, None);
+        for _ in 0..num_without_data {
+            let k = DataComponentKind::azalea_read(ctx, buf)?;
+            c.insert_component(k, None);
         }
 
-        Ok(components)
+        Ok(c)
     }
     fn azalea_write(&self, ctx: azalea_buf::Ctx, buf: &mut impl Write) -> io::Result<()> {
-        let mut components_with_data_count: u32 = 0;
-        let mut components_without_data_count: u32 = 0;
-        for component in self.0.values() {
-            if component.is_some() {
-                components_with_data_count += 1;
+        let mut num_with_data: u32 = 0;
+        let mut num_without_data: u32 = 0;
+        for c in self.0.values() {
+            if c.is_some() {
+                num_with_data += 1;
             } else {
-                components_without_data_count += 1;
+                num_without_data += 1;
             }
         }
-
-        components_with_data_count.azalea_write_var(ctx, buf)?;
-        components_without_data_count.azalea_write_var(ctx, buf)?;
+        num_with_data.azalea_write_var(ctx, buf)?;
+        num_without_data.azalea_write_var(ctx, buf)?;
 
         let mut component_buf = Vec::new();
-        for (&kind, component) in self.0.iter() {
-            if let Some(component) = component {
-                kind.azalea_write(ctx, buf)?;
+        for (&k, component) in self.0.iter() {
+            if let Some(v) = component {
+                assert_eq!(v.kind(), k);
 
+                k.azalea_write(ctx, buf)?;
                 component_buf.clear();
-                assert_eq!(component.kind(), kind);
-                component.azalea_write_value(ctx, &mut component_buf)?;
+                v.azalea_write_value(ctx, &mut component_buf)?;
                 buf.write_all(&component_buf)?;
             }
         }
 
-        for (kind, component) in self.0.iter() {
-            if component.is_none() {
-                kind.azalea_write(ctx, buf)?;
+        for (k, v) in self.0.iter() {
+            if v.is_none() {
+                k.azalea_write(ctx, buf)?;
             }
         }
 
@@ -160,15 +162,15 @@ impl<O: azalea_codec::Ops> Codec<O> for DataComponentPatch {
         let map = ops.get_map()?;
         let mut patch = DataComponentPatch::new();
 
-        for (kind, value) in map.to_values() {
-            let kind = InvertableDataComponentKind::codec_read(&kind)?;
-            match kind {
-                InvertableDataComponentKind::Present(kind) => {
-                    let value = DataComponent::codec_read_as(kind, &value)
+        for (k, v) in map.to_values() {
+            let k = InvertibleDataComponentKind::codec_read(&k)?;
+            match k {
+                InvertibleDataComponentKind::Present(kind) => {
+                    let value = DataComponent::codec_read_as(kind, &v)
                         .map_err(|e| e.while_reading_key(kind.to_str()))?;
                     patch.insert_component(kind, Some(value));
                 }
-                InvertableDataComponentKind::Removed(kind) => patch.insert_component(kind, None),
+                InvertibleDataComponentKind::Removed(kind) => patch.insert_component(kind, None),
             }
         }
 
@@ -179,11 +181,11 @@ impl<O: azalea_codec::Ops> Codec<O> for DataComponentPatch {
         for (&kind, component) in self.0.iter() {
             if let Some(component) = component {
                 assert_eq!(component.kind(), kind);
-                let k = InvertableDataComponentKind::Present(kind).codec_write()?;
+                let k = InvertibleDataComponentKind::Present(kind).codec_write()?;
                 let v = component.codec_write_value::<O>()?;
                 entries.push((k, v));
             } else {
-                let k = InvertableDataComponentKind::Removed(kind).codec_write()?;
+                let k = InvertibleDataComponentKind::Removed(kind).codec_write()?;
                 let v = ().codec_write()?;
                 entries.push((k, v))
             }
@@ -193,11 +195,11 @@ impl<O: azalea_codec::Ops> Codec<O> for DataComponentPatch {
 }
 azalea_codec::impl_defaultable!(DataComponentPatch, self, self.0.is_empty());
 
-enum InvertableDataComponentKind {
+enum InvertibleDataComponentKind {
     Present(DataComponentKind),
     Removed(DataComponentKind),
 }
-impl<O: azalea_codec::Ops> Codec<O> for InvertableDataComponentKind {
+impl<O: azalea_codec::Ops> Codec<O> for InvertibleDataComponentKind {
     fn codec_read(ops: &O) -> azalea_codec::error::ReadResult<Self> {
         let ident = Identifier::codec_read(ops)?;
         if ident.namespace().starts_with('!') {
@@ -211,9 +213,61 @@ impl<O: azalea_codec::Ops> Codec<O> for InvertableDataComponentKind {
     }
     fn codec_write(&self) -> azalea_codec::error::WriteResult<O> {
         match self {
-            InvertableDataComponentKind::Present(k) => k.codec_write(),
-            InvertableDataComponentKind::Removed(k) => format!("!{k}").codec_write(),
+            InvertibleDataComponentKind::Present(k) => k.codec_write(),
+            InvertibleDataComponentKind::Removed(k) => format!("!{k}").codec_write(),
         }
+    }
+}
+
+/// A set of data components, all with data.
+///
+/// Also see [`DataComponentPatch`].
+#[derive(Default, Clone, Debug, PartialEq)]
+pub struct DataComponents(Box<IndexMap<DataComponentKind, DataComponent>>);
+impl From<Box<[DataComponent]>> for DataComponents {
+    fn from(list: Box<[DataComponent]>) -> Self {
+        let mut map = IndexMap::new();
+        for c in list.into_iter() {
+            map.insert(c.kind(), c);
+        }
+        Self(Box::new(map))
+    }
+}
+impl From<&DataComponents> for Box<[DataComponent]> {
+    fn from(c: &DataComponents) -> Self {
+        c.0.values().cloned().collect::<Box<_>>()
+    }
+}
+impl AzBuf for DataComponents {
+    fn azalea_read(ctx: azalea_buf::Ctx, buf: &mut Cursor<&[u8]>) -> Result<Self, BufReadError> {
+        let list = Box::<[DataComponent]>::azalea_read(ctx, buf)?;
+        Ok(list.into())
+    }
+    fn azalea_write(&self, ctx: azalea_buf::Ctx, buf: &mut impl Write) -> io::Result<()> {
+        Box::<[DataComponent]>::from(self).azalea_write(ctx, buf)
+    }
+}
+impl<O: azalea_codec::Ops> Codec<O> for DataComponents {
+    fn codec_read(ops: &O) -> azalea_codec::error::ReadResult<Self> {
+        let p = DataComponentPatch::codec_read(ops)?;
+        let mut map = IndexMap::new();
+        for (k, v) in p.0.into_iter() {
+            let Some(v) = v else {
+                return Err(azalea_codec::error::ReadError::custom(
+                    "data components are required to have data",
+                ));
+            };
+            map.insert(k, v);
+        }
+
+        Ok(Self(Box::new(map)))
+    }
+    fn codec_write(&self) -> azalea_codec::error::WriteResult<O> {
+        let mut map = IndexMap::new();
+        for (&k, v) in self.0.iter() {
+            map.insert(k, Some(v.clone()));
+        }
+        DataComponentPatch(Box::new(map)).codec_write()
     }
 }
 

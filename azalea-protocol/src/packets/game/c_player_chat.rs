@@ -1,21 +1,14 @@
-use std::{
-    io::{self, Cursor, Write},
-    sync::LazyLock,
-};
+use std::io::{self, Cursor, Write};
 
 use azalea_buf::{AzBuf, AzBufVar, BufReadError};
 use azalea_chat::{
     FormattedText,
     component::translatable::{PrimitiveOrComponent, TranslatableComponent},
 };
-use azalea_core::{bitset::JavaBitSet, identifier::Identifier};
+use azalea_core::bitset::JavaBitSet;
 use azalea_crypto::signing::MessageSignature;
 use azalea_protocol_macros::ClientboundGamePacket;
-use azalea_registry::{
-    Holder,
-    data::ChatKind,
-    holder::{Registries, RegistryType},
-};
+use azalea_registry::{Holder, data::ChatKind};
 use simdnbt::owned::NbtCompound;
 use uuid::Uuid;
 
@@ -93,27 +86,6 @@ pub enum ChatTypeDecorationParameter {
 pub struct MessageSignatureCache {
     pub entries: Vec<Option<MessageSignature>>,
 }
-
-/// A `Registries` instance that only has the `chat_type` registry (without
-/// values), with the keys being in the default order for vanilla servers.
-///
-/// This is used when we call [`ClientboundPlayerChat::message`] without also
-/// passing registries.
-pub static GUESSED_DEFAULT_REGISTRIES_FOR_CHAT: LazyLock<Registries> =
-    LazyLock::new(|| Registries {
-        extra: [(
-            Identifier::new("chat_type"),
-            RegistryType {
-                map: ChatKind::ALL
-                    .iter()
-                    .map(|k| (Identifier::from(k.clone()), NbtCompound::new()))
-                    .collect(),
-            },
-        )]
-        .into_iter()
-        .collect(),
-        ..Default::default()
-    });
 
 impl ClientboundPlayerChat {
     /// Returns the content of the message.

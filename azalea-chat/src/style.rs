@@ -1,3 +1,5 @@
+#[cfg(all(feature = "azalea-buf", feature = "simdnbt"))]
+use std::io::{self, Cursor, Write};
 use std::{
     collections::HashMap,
     fmt::{self, Debug, Display},
@@ -6,7 +8,11 @@ use std::{
 
 #[cfg(feature = "azalea-buf")]
 use azalea_buf::AzBuf;
+#[cfg(all(feature = "azalea-buf", feature = "simdnbt"))]
+use azalea_buf::BufReadError;
 use azalea_codec::Codec;
+#[cfg(all(feature = "azalea-buf", feature = "simdnbt"))]
+use simdnbt::owned::NbtTag;
 
 use crate::{click_event::ClickEvent, hover_event::HoverEvent};
 
@@ -531,6 +537,21 @@ impl Style {
         }
 
         style
+    }
+}
+
+#[cfg(all(feature = "azalea-buf", feature = "simdnbt"))]
+impl AzBuf for Style {
+    fn azalea_read(_ctx: azalea_buf::Ctx, buf: &mut Cursor<&[u8]>) -> Result<Self, BufReadError> {
+        let Some(nbt) = simdnbt::borrow::read_optional_tag(buf)? else {
+            return Ok(Self::default());
+        };
+        Self::codec_read(&nbt.as_tag().to_owned()).map_err(|e| BufReadError::custom(e.to_string()))
+    }
+    fn azalea_write(&self, ctx: azalea_buf::Ctx, buf: &mut impl Write) -> io::Result<()> {
+        let nbt: NbtTag = self.codec_write().map_err(io::Error::other)?;
+        nbt.azalea_write(ctx, buf)?;
+        Ok(())
     }
 }
 

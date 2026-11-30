@@ -6,6 +6,7 @@ use std::{
 use azalea_block::BlockState;
 use azalea_buf::{AzBuf, BufReadError};
 use azalea_core::position::{ChunkSectionBiomePos, ChunkSectionBlockPos};
+use azalea_registry::holder::Registries;
 use tracing::{debug, warn};
 
 use super::{Palette, PaletteKind};
@@ -34,6 +35,11 @@ pub trait PalletedContainerKind: Copy + Clone + Debug + Default + TryFrom<u32> +
     }
 
     fn bits_per_entry_to_palette_kind(bits_per_entry: u8) -> PaletteKind;
+    fn palette_kind_to_bits_per_entry(
+        registries: &Registries,
+        palette_kind: PaletteKind,
+        bits_per_entry: u8,
+    ) -> u8;
 }
 impl PalletedContainerKind for BlockState {
     type SectionPos = ChunkSectionBlockPos;
@@ -50,6 +56,17 @@ impl PalletedContainerKind for BlockState {
             _ => PaletteKind::Global,
         }
     }
+    fn palette_kind_to_bits_per_entry(
+        _registries: &Registries,
+        palette_kind: PaletteKind,
+        bits_per_entry: u8,
+    ) -> u8 {
+        if let PaletteKind::Global = palette_kind {
+            let count = Self::MAX_STATE;
+            return (u32::BITS - (count as u32).leading_zeros()) as u8;
+        }
+        bits_per_entry
+    }
 }
 
 impl PalletedContainerKind for BiomeId {
@@ -63,6 +80,17 @@ impl PalletedContainerKind for BiomeId {
             1..=3 => PaletteKind::Linear,
             _ => PaletteKind::Global,
         }
+    }
+    fn palette_kind_to_bits_per_entry(
+        registries: &Registries,
+        palette_kind: PaletteKind,
+        bits_per_entry: u8,
+    ) -> u8 {
+        if let PaletteKind::Global = palette_kind {
+            let count = registries.biome.map.len();
+            return (u32::BITS - (count as u32).leading_zeros()) as u8;
+        }
+        bits_per_entry
     }
 }
 
@@ -185,8 +213,8 @@ impl<S: PalletedContainerKind> PalettedContainer<S> {
     }
 
     /// Sets the ID at the given position and return the previous ID.
-    pub fn get_and_set(&mut self, pos: S::SectionPos, value: S) -> S {
-        let paletted_value = self.id_for(value);
+    pub fn get_and_set(&mut self, registries: &Registries, pos: S::SectionPos, value: S) -> S {
+        let paletted_value = self.id_for(registries, value);
         let old_paletted_value = self
             .storage
             .get_and_set(self.index_from_pos(pos), paletted_value as u64);
@@ -195,23 +223,34 @@ impl<S: PalletedContainerKind> PalettedContainer<S> {
 
     /// Sets the ID at the given index and return the previous ID. You probably
     /// want `.set` instead.
-    pub fn set_at_index(&mut self, index: usize, value: S) {
-        let paletted_value = self.id_for(value);
+    ///
+    /// The registries are only required for biomes, for setting the correct
+    /// bits per entry for the global palette.
+    pub fn set_at_index(&mut self, registries: &Registries, index: usize, value: S) {
+        let paletted_value = self.id_for(registries, value);
         self.storage.set(index, paletted_value as u64);
     }
 
     /// Sets the ID at the given position and return the previous ID.
-    pub fn set(&mut self, pos: S::SectionPos, value: S) {
-        self.set_at_index(self.index_from_pos(pos), value);
+    pub fn set(&mut self, registries: &Registries, pos: S::SectionPos, value: S) {
+        self.set_at_index(registries, self.index_from_pos(pos), value);
     }
 
-    fn create_or_reuse_data(&self, bits_per_entry: u8) -> PalettedContainer<S> {
-        let new_palette_type = S::bits_per_entry_to_palette_kind(bits_per_entry);
+    fn create_or_reuse_data(
+        &self,
+        registries: &Registries,
+        target_bits_per_entry: u8,
+    ) -> PalettedContainer<S> {
+        let new_palette_kind = S::bits_per_entry_to_palette_kind(target_bits_per_entry);
+        let old_palette_kind = (&self.palette).into();
 
-        let old_palette_type = (&self.palette).into();
-        if bits_per_entry == self.bits_per_entry && new_palette_type == old_palette_type {
+        if target_bits_per_entry == self.bits_per_entry && new_palette_kind == old_palette_kind {
             return self.clone();
         }
+
+        let bits_per_entry =
+            S::palette_kind_to_bits_per_entry(registries, new_palette_kind, target_bits_per_entry);
+
         let storage = BitStorage::new(bits_per_entry as usize, S::size(), None).unwrap();
 
         // sanity check
@@ -219,7 +258,7 @@ impl<S: PalletedContainerKind> PalettedContainer<S> {
 
         // let palette = new_palette_type.as_empty_palette(1usize <<
         // (bits_per_entry as usize));
-        let palette = new_palette_type.as_empty_palette();
+        let palette = new_palette_kind.as_empty_palette();
         PalettedContainer {
             bits_per_entry,
             palette,
@@ -227,7 +266,7 @@ impl<S: PalletedContainerKind> PalettedContainer<S> {
         }
     }
 
-    fn on_resize(&mut self, bits_per_entry: u8, value: S) -> usize {
+    fn on_resize(&mut self, registries: &Registries, bits_per_entry: u8, value: S) -> usize {
         debug!(
             "Resizing PalettedContainer from {} bpe to {bits_per_entry} for {value:?} with palette={:?}",
             self.bits_per_entry, self.palette
@@ -237,40 +276,42 @@ impl<S: PalletedContainerKind> PalettedContainer<S> {
         // ```
         // assert!(bits_per_entry <= 5, "bits_per_entry must be <= 5");
         // ```
-        let mut new_data = self.create_or_reuse_data(bits_per_entry);
-        new_data.copy_from(&self.palette, &self.storage);
+        let mut new_data = self.create_or_reuse_data(registries, bits_per_entry);
+        new_data.copy_from(registries, &self.palette, &self.storage);
         *self = new_data;
-        self.id_for(value)
+        self.id_for(registries, value)
     }
 
-    fn copy_from(&mut self, palette: &Palette<S>, storage: &BitStorage) {
+    fn copy_from(&mut self, registries: &Registries, palette: &Palette<S>, storage: &BitStorage) {
         for i in 0..storage.size() {
             let value = palette.value_for(storage.get(i) as usize);
-            let id = self.id_for(value) as u64;
+            let id = self.id_for(registries, value) as u64;
             self.storage.set(i, id);
         }
     }
 
-    pub fn id_for(&mut self, value: S) -> usize {
+    pub fn id_for(&mut self, registries: &Registries, value: S) -> usize {
         match &mut self.palette {
             Palette::SingleValue(v) => {
-                if (*v).into() != value.into() {
-                    self.on_resize(1, value)
-                } else {
-                    0
+                if (*v).into() == value.into() {
+                    return 0;
                 }
+
+                self.on_resize(registries, 1, value)
             }
             Palette::Linear(palette) => {
+                // our value is already in the palette
                 if let Some(index) = palette.iter().position(|&v| v.into() == value.into()) {
                     return index;
                 }
-                let capacity = 2usize.pow(self.bits_per_entry.into());
-                if capacity > palette.len() {
+
+                let capacity = 1 << self.bits_per_entry;
+                if palette.len() < capacity {
                     palette.push(value);
-                    palette.len() - 1
-                } else {
-                    self.on_resize(self.bits_per_entry + 1, value)
+                    return palette.len() - 1;
                 }
+
+                self.on_resize(registries, self.bits_per_entry + 1, value)
             }
             Palette::Hashmap(palette) => {
                 // TODO? vanilla keeps this in memory as a hashmap, but it
@@ -278,13 +319,14 @@ impl<S: PalletedContainerKind> PalettedContainer<S> {
                 if let Some(index) = palette.iter().position(|v| (*v).into() == value.into()) {
                     return index;
                 }
-                let capacity = 2usize.pow(self.bits_per_entry.into());
-                if capacity > palette.len() {
+
+                let capacity = 1 << self.bits_per_entry;
+                if palette.len() < capacity {
                     palette.push(value);
-                    palette.len() - 1
-                } else {
-                    self.on_resize(self.bits_per_entry + 1, value)
+                    return palette.len() - 1;
                 }
+
+                self.on_resize(registries, self.bits_per_entry + 1, value)
             }
             Palette::Global => value.into() as usize,
         }

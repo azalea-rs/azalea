@@ -296,7 +296,7 @@ pub fn register(commands: &mut Dispatcher) {
 
     commands.register(literal("enchants").executes(|ctx: &Ctx| {
         let source = ctx.source.lock();
-        source.bot.with_registry_holder(|r| {
+        source.bot.with_registries(|r| {
             let enchants = &r.enchantment;
             println!("enchants: {enchants:?}");
         })?;

@@ -14,8 +14,9 @@ use azalea_registry::{
         components::{
             AdventureModePredicate, AttributeModifier, AttributeModifierDisplay,
             AttributeModifiers, AttributeModifiersEntry, BlockPredicate, CanPlaceOn,
-            ChargedProjectiles, CustomData, CustomName, DataComponentTrait, EquipmentSlotGroup,
-            Glider, JukeboxPlayable, LodestoneTracker, Lore, PotDecorations, Rarity,
+            ChargedProjectiles, CustomData, CustomName, DataComponentMatchers, DataComponentTrait,
+            EquipmentSlotGroup, Glider, JukeboxPlayable, LodestoneTracker, Lore, PotDecorations,
+            Rarity,
         },
     },
 };
@@ -82,6 +83,7 @@ fn test_can_place_on_checksum() {
                 blocks: Some(vec![BlockKind::GrassBlock].into()),
                 properties: None,
                 nbt: None,
+                components: DataComponentMatchers::default(),
             }],
         },
     };

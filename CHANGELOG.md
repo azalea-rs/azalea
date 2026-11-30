@@ -34,18 +34,18 @@ is breaking anyways, semantic versioning is not followed.
 
 ### Fixed
 
-- Fix several DoS vectors, including memory leaks, related to parsing and handling packets. (with help from @Rizzener)
+- Several DoS vectors related to parsing and handling packets. (with help from @Rizzener)
+- Incorrect protocol implementations for various types. (@patyhank, @etz, @xpncvr, @Nuulz, @vaperion, @l-koehler)
 - Improved performance for `BlockTrait`. (@urisinger)
 - Optimize reading some byte arrays. (@Hexay)
 - `WalkDirection::Left` and `WalkDirection::Right` were swapped.
-- Fix repeated warnings when attacking an invalid entity.
+- No more repeated warnings when attacking an invalid entity.
 - Seagrass and kelp were not being treated as water source blocks. (@Saintliy)
 - Piston and chest blocks had incorrect properties. (@Saintliy)
-- Fix compiling on new Rust nightly versions. (@EightFactorial)
+- Compiling on new Rust nightly versions. (@EightFactorial)
 - The `AirSupply` metadata component was defaulting to `0` instead of `300`. (@wbbradley)
-- Incorrect protocol implementations for the `damage_kind` component, `set_objective`, and `click_action` (@patyhank, @etz).
 - Codecs, such as chat and registries, are now parsed more consistently.
-- Fix `FormattedText` failing to parse translation strings containing longs. (@JunkyDeveloper)
+- `FormattedText` was failing to parse translation strings containing longs. (@JunkyDeveloper)
 - `find_blocks` would sometimes miss blocks.
 
 ## [0.16.0+mc26.1] - 2026-03-27
