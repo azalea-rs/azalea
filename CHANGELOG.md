@@ -39,6 +39,7 @@ is breaking anyways, semantic versioning is not followed.
 - Improved performance for `BlockTrait`. (@urisinger)
 - Optimize reading some byte arrays. (@Hexay)
 - `WalkDirection::Left` and `WalkDirection::Right` were swapped.
+- The hunger threshold for sprinting was off by one.
 - No more repeated warnings when attacking an invalid entity.
 - Seagrass and kelp were not being treated as water source blocks. (@Saintliy)
 - Piston and chest blocks had incorrect properties. (@Saintliy)
