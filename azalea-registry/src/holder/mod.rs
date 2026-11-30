@@ -42,14 +42,15 @@ pub struct Registries {
     pub dimension_type: RegistryType<dimension_type::DimensionKindElement>,
     pub enchantment: RegistryType<enchantment::EnchantmentData>,
     pub world_clock: RegistryType<()>,
+    pub biome: RegistryType<()>,
 
     /// Registries that we haven't implemented deserializable types for.
     ///
     /// You can still access these just fine, but they'll be NBT instead of
     /// nicer structs.
-    pub extra: HashMap<Identifier, RegistryType<NbtCompound>>,
+    pub extra: Box<HashMap<Identifier, RegistryType<NbtCompound>>>,
 }
-registry_holder_macro::registry_holder!(dimension_type, enchantment, world_clock);
+registry_holder_macro::registry_holder!(dimension_type, enchantment, world_clock, biome);
 
 // declared like this so we can use the macro before this block :>
 mod registry_holder_macro {
@@ -83,7 +84,7 @@ mod registry_holder_macro {
                     $(
                         self.$registry = other.$registry;
                     )*
-                    self.extra.extend(other.extra);
+                    self.extra.extend(*other.extra);
                 }
 
                 /// Convert a protocol ID for a registry key (like the protocol_id for
@@ -157,13 +158,13 @@ impl azalea_buf::ResolverTrait for Registries {}
 /// A collection of values for a certain type of registry data.
 #[derive(Clone, Debug, Codec)]
 pub struct RegistryType<T: Codec<NbtTag>> {
-    pub map: IndexMap<Identifier, T>,
+    pub map: Box<IndexMap<Identifier, T>>,
 }
 
 impl<T: Codec<NbtTag>> Default for RegistryType<T> {
     fn default() -> Self {
         Self {
-            map: IndexMap::new(),
+            map: Box::new(IndexMap::new()),
         }
     }
 }

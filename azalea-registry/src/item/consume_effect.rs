@@ -1,4 +1,4 @@
-use azalea_buf::AzBuf;
+use azalea_buf::{AzBuf, assert_same_variants};
 use azalea_codec::Codec;
 
 use crate::{
@@ -30,6 +30,7 @@ pub enum ConsumeEffect {
         sound: SoundEvent,
     },
 }
+const _: () = assert_same_variants::<ConsumeEffect, ConsumeEffectKind>();
 
 impl From<ConsumeEffect> for ConsumeEffectKind {
     fn from(effect: ConsumeEffect) -> Self {

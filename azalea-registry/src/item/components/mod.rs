@@ -8,16 +8,17 @@ use std::{
     io::{self, Cursor, Write},
 };
 
-use azalea_buf::{AzBuf, BufReadError};
+use azalea_buf::{AzBuf, BufReadError, assert_same_variants};
 use azalea_chat::FormattedText;
 use azalea_codec::{Codec, types::CompactListCodec};
 use azalea_core::{
     attribute_modifier_operation::AttributeModifierOperation, filterable::Filterable,
     identifier::Identifier, position::GlobalPos, sound::CustomSound,
 };
+use azalea_registry_builtin::builtin::DataComponentPredicateKind;
 use azalea_registry_macros::registry;
 pub use profile::*;
-use simdnbt::owned::NbtCompound;
+use simdnbt::owned::{NbtCompound, NbtTag};
 use tracing::trace;
 
 use crate::{
@@ -30,6 +31,7 @@ use crate::{
     item::{
         ItemStack, ItemStackTemplate,
         checksum::{Checksum, ChecksumOps},
+        components::patch::DataComponents,
         consume_effect::ConsumeEffect,
     },
 };
@@ -167,7 +169,10 @@ define_data_components!(
     MaxDamage,
     Damage,
     Unbreakable,
+    UseEffects,
     CustomName,
+    MinimumAttackCharge,
+    DamageType,
     ItemName,
     ItemModel,
     Lore,
@@ -189,6 +194,7 @@ define_data_components!(
     DamageResistant,
     Tool,
     Weapon,
+    AttackRange,
     Enchantable,
     Equippable,
     Repairable,
@@ -196,7 +202,15 @@ define_data_components!(
     TooltipStyle,
     DeathProtection,
     BlocksAttacks,
+    PiercingWeapon,
+    KineticWeapon,
+    AttackAnimation,
+    InteractAnimation,
+    AdditionalTradeCost,
+    BlockTransformer,
+    VillagerFood,
     StoredEnchantments,
+    Dye,
     DyedColor,
     MapId,
     MapDecorations,
@@ -230,9 +244,14 @@ define_data_components!(
     Container,
     BlockState,
     Bees,
+    SulfurCubeContent,
     Lock,
     ContainerLoot,
     BreakSound,
+    Compostable,
+    CookingFuel,
+    BrewingFuel,
+    MobVisibility,
     VillagerVariant,
     WolfVariant,
     WolfSoundVariant,
@@ -246,45 +265,30 @@ define_data_components!(
     MooshroomVariant,
     RabbitVariant,
     PigVariant,
+    PigSoundVariant,
     CowVariant,
+    CowSoundVariant,
     ChickenVariant,
+    ChickenSoundVariant,
+    ZombieNautilusVariant,
     FrogVariant,
     HorseVariant,
     PaintingVariant,
     LlamaVariant,
     AxolotlVariant,
     CatVariant,
+    CatSoundVariant,
     CatCollar,
     SheepColor,
     ShulkerColor,
-    UseEffects,
-    MinimumAttackCharge,
-    DamageType,
-    PiercingWeapon,
-    KineticWeapon,
-    ZombieNautilusVariant,
-    AttackRange,
-    AdditionalTradeCost,
-    Dye,
-    PigSoundVariant,
-    CowSoundVariant,
-    ChickenSoundVariant,
-    CatSoundVariant,
-    SulfurCubeContent,
-    BlockTransformer,
     ProvidesPotteryPattern,
-    AttackAnimation,
-    InteractAnimation,
-    VillagerFood,
-    Compostable,
-    CookingFuel,
-    BrewingFuel,
-    MobVisibility,
     SignTextFront,
     SignTextBack,
     Waxed,
     CushionColor,
 );
+
+const _: () = assert_same_variants::<DataComponent, DataComponentKind>();
 
 #[derive(AzBuf, Clone, Debug, PartialEq, Codec)]
 pub struct CustomData(pub NbtCompound);
@@ -374,6 +378,31 @@ pub struct BlockPredicate {
     pub properties: Option<Vec<BlockStatePropertyMatcher>>,
     #[codec(optional)]
     pub nbt: Option<NbtCompound>,
+    #[codec(flatten)]
+    pub components: DataComponentMatchers,
+}
+#[derive(AzBuf, Clone, Debug, PartialEq, Codec, Default)]
+pub struct DataComponentMatchers {
+    #[codec(rename = "components", optional)]
+    pub exact: Vec<DataComponents>,
+    #[codec(rename = "predicates", optional)]
+    #[limit(64)]
+    pub partial: Vec<DataComponentPartialPredicate>,
+}
+
+#[derive(AzBuf, Clone, Debug, PartialEq, Codec)]
+#[repr(u8)]
+pub enum DataComponentPartialPredicateKind {
+    Predicate(DataComponentPredicateKind) = 1,
+    /// Matches if the component is present, regardless of its value.
+    Any(DataComponentKind) = 0,
+}
+#[derive(AzBuf, Clone, Debug, PartialEq, Codec)]
+pub struct DataComponentPartialPredicate {
+    #[codec(rename = "type")]
+    pub kind: DataComponentPredicateKind,
+    #[codec(optional, default = NbtTag::Compound(Default::default()))]
+    pub value: NbtTag,
 }
 
 #[derive(AzBuf, Clone, Debug, PartialEq, Codec)]
@@ -813,8 +842,7 @@ pub struct BlockState {
 
 #[derive(AzBuf, Clone, Debug, PartialEq, Codec)]
 pub struct BeehiveOccupant {
-    #[codec(optional)]
-    pub entity_data: NbtCompound,
+    pub entity_data: EntityData,
     #[var]
     pub ticks_in_hive: i32,
     #[var]

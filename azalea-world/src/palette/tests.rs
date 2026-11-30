@@ -1,11 +1,13 @@
 use azalea_block::BlockState;
 use azalea_core::position::ChunkSectionBlockPos;
+use azalea_registry::holder::Registries;
 
 use super::*;
 
 #[test]
 fn test_resize_0_bits_to_1() {
     let mut palette_container = PalettedContainer::<BlockState>::new();
+    let registries = Registries::default();
 
     assert_eq!(palette_container.bits_per_entry, 0);
     assert_eq!(palette_container.get_at_index(0), BlockState::AIR);
@@ -14,7 +16,7 @@ fn test_resize_0_bits_to_1() {
         PaletteKind::SingleValue
     );
     let block_state_1 = BlockState::try_from(1_u32).unwrap();
-    palette_container.set_at_index(0, block_state_1);
+    palette_container.set_at_index(&registries, 0, block_state_1);
     assert_eq!(palette_container.get_at_index(0), block_state_1);
     assert_eq!(
         PaletteKind::from(&palette_container.palette),
@@ -25,9 +27,10 @@ fn test_resize_0_bits_to_1() {
 #[test]
 fn test_resize_0_bits_to_5() {
     let mut palette_container = PalettedContainer::<BlockState>::new();
+    let registries = Registries::default();
 
     let set = |pc: &mut PalettedContainer<BlockState>, i, v: u32| {
-        pc.set_at_index(i, BlockState::try_from(v).unwrap());
+        pc.set_at_index(&registries, i, BlockState::try_from(v).unwrap());
     };
 
     set(&mut palette_container, 0, 0); // 0 bits

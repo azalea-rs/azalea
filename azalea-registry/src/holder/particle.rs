@@ -1,5 +1,5 @@
 use azalea_block::BlockState;
-use azalea_buf::AzBuf;
+use azalea_buf::{AzBuf, assert_same_variants};
 use azalea_codec::Codec;
 use azalea_core::{
     color::RgbColor,
@@ -148,6 +148,7 @@ pub enum Particle {
     SulfurCubeGoo,
 }
 const _: () = assert!(size_of::<Particle>() == 16);
+const _: () = assert_same_variants::<Particle, ParticleKind>();
 
 impl Default for Particle {
     fn default() -> Self {
