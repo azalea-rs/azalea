@@ -113,13 +113,10 @@ pub const fn assert_same_variants<A: Any, B: Any>() {
                     msg_idx += 1;
                 }
                 msg[msg_idx] = b' ';
-                msg_idx += 1;
-                msg[msg_idx] = b'!';
-                msg_idx += 1;
-                msg[msg_idx] = b'=';
-                msg_idx += 1;
-                msg[msg_idx] = b' ';
-                msg_idx += 1;
+                msg[msg_idx + 1] = b'!';
+                msg[msg_idx + 2] = b'=';
+                msg[msg_idx + 3] = b' ';
+                msg_idx += 4;
                 let mut b_idx = 0;
                 while b_idx < b_bytes.len() {
                     msg[msg_idx] = b_bytes[b_idx];
@@ -129,9 +126,8 @@ pub const fn assert_same_variants<A: Any, B: Any>() {
 
                 if let Ok(msg) = str::from_utf8(msg.split_at(msg_idx).0) {
                     panic!("{}", msg);
-                } else {
-                    unreachable!();
                 }
+                unreachable!();
             }
             idx += 1;
         }
