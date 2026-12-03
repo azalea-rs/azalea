@@ -675,6 +675,7 @@ pub fn continue_mining_block(
                 // loop that repeatedly inserts MiningQueued
                 commands.entity(entity).remove::<(Mining, MiningQueued)>();
                 trace!("finished mining block at {:?}", mining.pos);
+                let seq = prediction_handler.start_predicting();
                 commands.trigger(FinishMiningBlockEvent {
                     entity,
                     position: mining.pos,
@@ -685,7 +686,7 @@ pub fn continue_mining_block(
                         action: s_player_action::Action::StopDestroyBlock,
                         pos: mining.pos,
                         direction: mining.dir,
-                        seq: prediction_handler.start_predicting(),
+                        seq,
                     },
                 ));
                 **mine_progress = 0.;
