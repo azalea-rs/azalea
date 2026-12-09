@@ -4,7 +4,7 @@ import requests
 import json
 import os
 
-PUMPKIN_EXTRACTOR_COMMIT = "ba6c2b318adb8dec32ff3a24a0abf8dc86a29c74"
+PUMPKIN_EXTRACTOR_COMMIT = "f7e064521b9e118cc4e0d7d27f93c84ba70da446"
 BURGER_COMMIT = "2f94a1610966de7188ba35d8a2d5619a76b2e04a"
 
 
@@ -30,7 +30,7 @@ def get_burger():
 
 def get_pumpkin_extractor():
     if not os.path.exists(get_dir_location("__cache__/azalea-pumpkin-extractor")):
-        print("\033[92mDownloading mat-1/azalea-pumpkin-extractor...\033[m")
+        print("\033[92mDownloading azalea-rs/azalea-pumpkin-extractor...\033[m")
         os.system(
             f"cd {get_dir_location('__cache__')} && git clone https://github.com/azalea-rs/azalea-pumpkin-extractor"
         )
