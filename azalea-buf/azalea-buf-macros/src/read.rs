@@ -135,7 +135,16 @@ pub fn create_fn_azalea_read(data: &Data, attrs: &[Attribute]) -> proc_macro2::T
                                 });
                             }
                         }
-                        reader = quote! { Ok(#reader_code) };
+
+                        let tracing_code = if should_log_all_packet_fields() {
+                            quote! {
+                                azalea_buf::internal::tracing::trace!("Reading variant {}", stringify!(#variant_name));
+                            }
+                        } else {
+                            quote! {}
+                        };
+
+                        reader = quote! { #tracing_code Ok(#reader_code) };
                     }
                     syn::Fields::Unit => reader = quote! { Ok(Self::#variant_name) },
                 };
@@ -183,6 +192,13 @@ pub fn create_fn_azalea_read(data: &Data, attrs: &[Attribute]) -> proc_macro2::T
     }
 }
 
+fn should_log_all_packet_fields() -> bool {
+    // updated by the build.rs. it's done this way so the user
+    // doesn't have to force a recompile themselves if they change
+    // the env variable.
+    env!("__INTERNAL_AZALEA_LOG_ALL_PACKET_FIELDS") == "true"
+}
+
 fn read_named_fields(
     named: &Punctuated<Field, Comma>,
 ) -> (Vec<proc_macro2::TokenStream>, Vec<&Option<Ident>>) {
@@ -198,13 +214,7 @@ fn read_named_fields(
             if cfg!(debug_assertions) {
                 let span_message = field_name.to_string();
 
-                // updated by the build.rs. it's done this way so the user
-                // doesn't have to force a recompile themselves if they change
-                // the env variable.
-                let log_all_packet_fields =
-                    env!("__INTERNAL_AZALEA_LOG_ALL_PACKET_FIELDS") == "true";
-
-                let trace_field_value_code = if log_all_packet_fields {
+                let trace_field_value_code = if should_log_all_packet_fields() {
                     quote! {
                         let __internal_debug = azalea_buf::internal::debug_format_any!(#field_name);
                         azalea_buf::internal::tracing::trace!("{__internal_debug}");

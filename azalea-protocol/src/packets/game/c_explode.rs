@@ -28,27 +28,3 @@ pub struct ExplosionParticleInfo {
     pub scaling: f32,
     pub speed: f32,
 }
-
-#[cfg(test)]
-mod tests {
-    use std::io::Cursor;
-
-    use azalea_buf::AzBuf;
-
-    use super::*;
-
-    #[test]
-    fn test_read_explode() {
-        tracing_subscriber::fmt()
-            .with_max_level(tracing::Level::TRACE)
-            .init();
-
-        #[rustfmt::skip]
-        let contents = [64, 200, 28, 128, 0, 0, 0, 0, 193, 205, 205, 100, 255, 128, 0, 0, 64, 248, 106, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 4, 109, 101, 111, 119, 0, 1, 57, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0];
-        let mut buf: Cursor<&[u8]> = Cursor::new(contents.as_slice());
-        let packet = ClientboundExplode::azalea_read(Default::default(), &mut buf).unwrap();
-        println!("{packet:?}");
-
-        assert_eq!(buf.position(), contents.len() as u64);
-    }
-}

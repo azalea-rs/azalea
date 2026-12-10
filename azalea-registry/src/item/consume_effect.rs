@@ -1,8 +1,9 @@
 use azalea_buf::{AzBuf, assert_same_variants};
 use azalea_codec::Codec;
+use azalea_core::sound::CustomSound;
 
 use crate::{
-    HolderSet,
+    Holder, HolderSet,
     builtin::{ConsumeEffectKind, MobEffect, SoundEvent},
     item::components::MobEffectInstance,
 };
@@ -25,9 +26,10 @@ pub enum ConsumeEffect {
     TeleportRandomly {
         #[codec(optional)]
         diameter: f32,
+        directional_particles: bool,
     },
     PlaySound {
-        sound: SoundEvent,
+        sound: Holder<SoundEvent, CustomSound>,
     },
 }
 const _: () = assert_same_variants::<ConsumeEffect, ConsumeEffectKind>();

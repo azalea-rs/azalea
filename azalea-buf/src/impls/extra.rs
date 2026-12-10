@@ -6,6 +6,7 @@ use std::{
 };
 
 use indexmap::IndexMap;
+use simdnbt::owned::{NbtCompound, NbtTag};
 
 use crate::{
     AzBuf, AzBufLimited, AzBufVar, BufReadError, BufReadErrorRepr, MAX_STRING_LENGTH,
@@ -283,7 +284,7 @@ impl<T: AzBuf, const N: usize> AzBuf for [T; N] {
     }
 }
 
-impl AzBuf for simdnbt::owned::NbtTag {
+impl AzBuf for NbtTag {
     fn azalea_read(_ctx: crate::Ctx, buf: &mut Cursor<&[u8]>) -> Result<Self, BufReadError> {
         Ok(simdnbt::owned::read_tag(buf).map_err(simdnbt::Error::from)?)
     }
@@ -294,17 +295,15 @@ impl AzBuf for simdnbt::owned::NbtTag {
     }
 }
 
-impl AzBuf for simdnbt::owned::NbtCompound {
-    fn azalea_read(_ctx: crate::Ctx, buf: &mut Cursor<&[u8]>) -> Result<Self, BufReadError> {
-        match simdnbt::owned::read_tag(buf).map_err(simdnbt::Error::from)? {
+impl AzBuf for NbtCompound {
+    fn azalea_read(ctx: crate::Ctx, buf: &mut Cursor<&[u8]>) -> Result<Self, BufReadError> {
+        match NbtTag::azalea_read(ctx, buf)? {
             simdnbt::owned::NbtTag::Compound(compound) => Ok(compound),
             _ => Err(BufReadError::custom("Expected compound tag")),
         }
     }
-    fn azalea_write(&self, _ctx: crate::Ctx, buf: &mut impl Write) -> io::Result<()> {
-        let mut data = Vec::new();
-        simdnbt::owned::NbtTag::Compound(self.clone()).write(&mut data);
-        buf.write_all(&data)
+    fn azalea_write(&self, ctx: crate::Ctx, buf: &mut impl Write) -> io::Result<()> {
+        NbtTag::Compound(self.clone()).azalea_write(ctx, buf)
     }
 }
 

@@ -545,9 +545,549 @@
   "net.minecraft.core.component.DataComponentType::STREAM_CODEC": {
     "method": "recursive",
     "inner": "unknown class: com.google.common.base.Suppliers$NonSerializableMemoizingSupplier",
-    "factory": "unknown class: net.minecraft.core.component.DataComponentType$$Lambda"
+    "factory": {
+      "method": "registry",
+      "registryKey": "minecraft:data_component_type"
+    }
   },
-  "net.minecraft.core.component.TypedDataComponent::STREAM_CODEC": "unknown class: net.minecraft.core.component.TypedDataComponent$1",
+  "net.minecraft.core.component.TypedDataComponent::STREAM_CODEC": {
+    "method": "dispatch",
+    "variants": [
+      {
+        "id": "minecraft:custom_data",
+        "codec": {
+          "method": "fromCodecWithRegistries"
+        }
+      },
+      {
+        "id": "minecraft:max_stack_size",
+        "codec": "net.minecraft.network.codec.ByteBufCodecs::VAR_INT"
+      },
+      {
+        "id": "minecraft:max_damage",
+        "codec": "net.minecraft.network.codec.ByteBufCodecs::VAR_INT"
+      },
+      {
+        "id": "minecraft:damage",
+        "codec": "net.minecraft.network.codec.ByteBufCodecs::VAR_INT"
+      },
+      {
+        "id": "minecraft:unbreakable",
+        "codec": "net.minecraft.util.Unit::STREAM_CODEC"
+      },
+      {
+        "id": "minecraft:use_effects",
+        "codec": "net.minecraft.world.item.component.UseEffects::STREAM_CODEC"
+      },
+      {
+        "id": "minecraft:custom_name",
+        "codec": "net.minecraft.network.chat.ComponentSerialization::STREAM_CODEC"
+      },
+      {
+        "id": "minecraft:minimum_attack_charge",
+        "codec": "net.minecraft.network.codec.ByteBufCodecs::FLOAT"
+      },
+      {
+        "id": "minecraft:damage_type",
+        "codec": "net.minecraft.world.damagesource.DamageType::STREAM_CODEC"
+      },
+      {
+        "id": "minecraft:item_name",
+        "codec": "net.minecraft.network.chat.ComponentSerialization::STREAM_CODEC"
+      },
+      {
+        "id": "minecraft:item_model",
+        "codec": "net.minecraft.resources.Identifier::STREAM_CODEC"
+      },
+      {
+        "id": "minecraft:lore",
+        "codec": "net.minecraft.world.item.component.ItemLore::STREAM_CODEC"
+      },
+      {
+        "id": "minecraft:rarity",
+        "codec": "net.minecraft.world.item.Rarity::STREAM_CODEC"
+      },
+      {
+        "id": "minecraft:enchantments",
+        "codec": "net.minecraft.world.item.enchantment.ItemEnchantments::STREAM_CODEC"
+      },
+      {
+        "id": "minecraft:can_place_on",
+        "codec": "net.minecraft.world.item.AdventureModePredicate::STREAM_CODEC"
+      },
+      {
+        "id": "minecraft:can_break",
+        "codec": "net.minecraft.world.item.AdventureModePredicate::STREAM_CODEC"
+      },
+      {
+        "id": "minecraft:attribute_modifiers",
+        "codec": "net.minecraft.world.item.component.ItemAttributeModifiers::STREAM_CODEC"
+      },
+      {
+        "id": "minecraft:custom_model_data",
+        "codec": "net.minecraft.world.item.component.CustomModelData::STREAM_CODEC"
+      },
+      {
+        "id": "minecraft:tooltip_display",
+        "codec": "net.minecraft.world.item.component.TooltipDisplay::STREAM_CODEC"
+      },
+      {
+        "id": "minecraft:repair_cost",
+        "codec": "net.minecraft.network.codec.ByteBufCodecs::VAR_INT"
+      },
+      {
+        "id": "minecraft:creative_slot_lock",
+        "codec": "net.minecraft.util.Unit::STREAM_CODEC"
+      },
+      {
+        "id": "minecraft:enchantment_glint_override",
+        "codec": "net.minecraft.network.codec.ByteBufCodecs::BOOL"
+      },
+      {
+        "id": "minecraft:intangible_projectile",
+        "codec": {
+          "method": "fromCodecWithRegistries"
+        }
+      },
+      {
+        "id": "minecraft:food",
+        "codec": "net.minecraft.world.food.FoodProperties::DIRECT_STREAM_CODEC"
+      },
+      {
+        "id": "minecraft:consumable",
+        "codec": "net.minecraft.world.item.component.Consumable::STREAM_CODEC"
+      },
+      {
+        "id": "minecraft:use_remainder",
+        "codec": "net.minecraft.world.item.component.UseRemainder::STREAM_CODEC"
+      },
+      {
+        "id": "minecraft:use_cooldown",
+        "codec": "net.minecraft.world.item.component.UseCooldown::STREAM_CODEC"
+      },
+      {
+        "id": "minecraft:damage_resistant",
+        "codec": "net.minecraft.world.item.component.DamageResistant::STREAM_CODEC"
+      },
+      {
+        "id": "minecraft:tool",
+        "codec": "net.minecraft.world.item.component.Tool::STREAM_CODEC"
+      },
+      {
+        "id": "minecraft:weapon",
+        "codec": "net.minecraft.world.item.component.Weapon::STREAM_CODEC"
+      },
+      {
+        "id": "minecraft:attack_range",
+        "codec": "net.minecraft.world.item.component.AttackRange::STREAM_CODEC"
+      },
+      {
+        "id": "minecraft:enchantable",
+        "codec": "net.minecraft.world.item.enchantment.Enchantable::STREAM_CODEC"
+      },
+      {
+        "id": "minecraft:equippable",
+        "codec": "net.minecraft.world.item.equipment.Equippable::STREAM_CODEC"
+      },
+      {
+        "id": "minecraft:repairable",
+        "codec": "net.minecraft.world.item.enchantment.Repairable::STREAM_CODEC"
+      },
+      {
+        "id": "minecraft:glider",
+        "codec": "net.minecraft.util.Unit::STREAM_CODEC"
+      },
+      {
+        "id": "minecraft:tooltip_style",
+        "codec": "net.minecraft.resources.Identifier::STREAM_CODEC"
+      },
+      {
+        "id": "minecraft:death_protection",
+        "codec": "net.minecraft.world.item.component.DeathProtection::STREAM_CODEC"
+      },
+      {
+        "id": "minecraft:blocks_attacks",
+        "codec": "net.minecraft.world.item.component.BlocksAttacks::STREAM_CODEC"
+      },
+      {
+        "id": "minecraft:piercing_weapon",
+        "codec": "net.minecraft.world.item.component.PiercingWeapon::STREAM_CODEC"
+      },
+      {
+        "id": "minecraft:kinetic_weapon",
+        "codec": "net.minecraft.world.item.component.KineticWeapon::STREAM_CODEC"
+      },
+      {
+        "id": "minecraft:attack_animation",
+        "codec": "net.minecraft.world.item.component.SwingAnimation::STREAM_CODEC"
+      },
+      {
+        "id": "minecraft:interact_animation",
+        "codec": "net.minecraft.world.item.component.SwingAnimation::STREAM_CODEC"
+      },
+      {
+        "id": "minecraft:additional_trade_cost",
+        "codec": "net.minecraft.network.codec.ByteBufCodecs::VAR_INT"
+      },
+      {
+        "id": "minecraft:block_transformer",
+        "codec": "net.minecraft.core.component.BlockTransformer::STREAM_CODEC"
+      },
+      {
+        "id": "minecraft:villager_food",
+        "codec": "net.minecraft.world.food.VillagerFood::STREAM_CODEC"
+      },
+      {
+        "id": "minecraft:stored_enchantments",
+        "codec": "net.minecraft.world.item.enchantment.ItemEnchantments::STREAM_CODEC"
+      },
+      {
+        "id": "minecraft:dye",
+        "codec": "net.minecraft.world.item.DyeColor::STREAM_CODEC"
+      },
+      {
+        "id": "minecraft:dyed_color",
+        "codec": "net.minecraft.world.item.component.DyedItemColor::STREAM_CODEC"
+      },
+      {
+        "id": "minecraft:map_id",
+        "codec": "net.minecraft.world.level.saveddata.maps.MapId::STREAM_CODEC"
+      },
+      {
+        "id": "minecraft:map_decorations",
+        "codec": {
+          "method": "fromCodecWithRegistries"
+        }
+      },
+      {
+        "id": "minecraft:map_post_processing",
+        "codec": "net.minecraft.world.item.component.MapPostProcessing::STREAM_CODEC"
+      },
+      {
+        "id": "minecraft:charged_projectiles",
+        "codec": "net.minecraft.world.item.component.ChargedProjectiles::STREAM_CODEC"
+      },
+      {
+        "id": "minecraft:bundle_contents",
+        "codec": "net.minecraft.world.item.component.BundleContents::STREAM_CODEC"
+      },
+      {
+        "id": "minecraft:potion_contents",
+        "codec": "net.minecraft.world.item.alchemy.PotionContents::STREAM_CODEC"
+      },
+      {
+        "id": "minecraft:potion_duration_scale",
+        "codec": "net.minecraft.network.codec.ByteBufCodecs::FLOAT"
+      },
+      {
+        "id": "minecraft:suspicious_stew_effects",
+        "codec": "net.minecraft.world.item.component.SuspiciousStewEffects::STREAM_CODEC"
+      },
+      {
+        "id": "minecraft:writable_book_content",
+        "codec": "net.minecraft.world.item.component.WritableBookContent::STREAM_CODEC"
+      },
+      {
+        "id": "minecraft:written_book_content",
+        "codec": "net.minecraft.world.item.component.WrittenBookContent::STREAM_CODEC"
+      },
+      {
+        "id": "minecraft:trim",
+        "codec": "net.minecraft.world.item.equipment.trim.ArmorTrim::STREAM_CODEC"
+      },
+      {
+        "id": "minecraft:debug_stick_state",
+        "codec": {
+          "method": "fromCodecWithRegistries"
+        }
+      },
+      {
+        "id": "minecraft:entity_data",
+        "codec": {
+          "method": "composite",
+          "fields": [
+            {
+              "name": "type",
+              "type": "net.minecraft.world.entity.EntityType::STREAM_CODEC"
+            },
+            {
+              "name": "data",
+              "type": "net.minecraft.network.codec.ByteBufCodecs::COMPOUND_TAG"
+            }
+          ]
+        }
+      },
+      {
+        "id": "minecraft:bucket_entity_data",
+        "codec": "net.minecraft.world.item.component.CustomData::STREAM_CODEC"
+      },
+      {
+        "id": "minecraft:block_entity_data",
+        "codec": {
+          "method": "composite",
+          "fields": [
+            {
+              "name": "type",
+              "type": {
+                "method": "registry",
+                "registryKey": "minecraft:block_entity_type"
+              }
+            },
+            {
+              "name": "data",
+              "type": "net.minecraft.network.codec.ByteBufCodecs::COMPOUND_TAG"
+            }
+          ]
+        }
+      },
+      {
+        "id": "minecraft:instrument",
+        "codec": "net.minecraft.world.item.component.InstrumentComponent::STREAM_CODEC"
+      },
+      {
+        "id": "minecraft:provides_trim_material",
+        "codec": "net.minecraft.world.item.equipment.trim.TrimMaterial::STREAM_CODEC"
+      },
+      {
+        "id": "minecraft:ominous_bottle_amplifier",
+        "codec": "net.minecraft.world.item.component.OminousBottleAmplifier::STREAM_CODEC"
+      },
+      {
+        "id": "minecraft:jukebox_playable",
+        "codec": "net.minecraft.world.item.JukeboxPlayable::STREAM_CODEC"
+      },
+      {
+        "id": "minecraft:provides_banner_patterns",
+        "codec": {
+          "method": "holderSet",
+          "NAMED_SET": -1,
+          "registryKey": "minecraft:banner_pattern"
+        }
+      },
+      {
+        "id": "minecraft:recipes",
+        "codec": {
+          "method": "fromCodecWithRegistries"
+        }
+      },
+      {
+        "id": "minecraft:lodestone_tracker",
+        "codec": "net.minecraft.world.item.component.LodestoneTracker::STREAM_CODEC"
+      },
+      {
+        "id": "minecraft:firework_explosion",
+        "codec": "net.minecraft.world.item.component.FireworkExplosion::STREAM_CODEC"
+      },
+      {
+        "id": "minecraft:fireworks",
+        "codec": "net.minecraft.world.item.component.Fireworks::STREAM_CODEC"
+      },
+      {
+        "id": "minecraft:profile",
+        "codec": "net.minecraft.world.item.component.ResolvableProfile::STREAM_CODEC"
+      },
+      {
+        "id": "minecraft:note_block_sound",
+        "codec": "net.minecraft.resources.Identifier::STREAM_CODEC"
+      },
+      {
+        "id": "minecraft:banner_patterns",
+        "codec": "net.minecraft.world.level.block.entity.BannerPatternLayers::STREAM_CODEC"
+      },
+      {
+        "id": "minecraft:base_color",
+        "codec": "net.minecraft.world.item.DyeColor::STREAM_CODEC"
+      },
+      {
+        "id": "minecraft:pot_decorations",
+        "codec": "net.minecraft.world.level.block.entity.PotDecorations::STREAM_CODEC"
+      },
+      {
+        "id": "minecraft:container",
+        "codec": "net.minecraft.world.item.component.ItemContainerContents::STREAM_CODEC"
+      },
+      {
+        "id": "minecraft:block_state",
+        "codec": "net.minecraft.world.item.component.BlockItemStateProperties::STREAM_CODEC"
+      },
+      {
+        "id": "minecraft:bees",
+        "codec": "net.minecraft.world.item.component.Bees::STREAM_CODEC"
+      },
+      {
+        "id": "minecraft:sulfur_cube_content",
+        "codec": "net.minecraft.world.item.component.SulfurCubeContent::STREAM_CODEC"
+      },
+      {
+        "id": "minecraft:lock",
+        "codec": {
+          "method": "fromCodecWithRegistries"
+        }
+      },
+      {
+        "id": "minecraft:container_loot",
+        "codec": {
+          "method": "fromCodecWithRegistries"
+        }
+      },
+      {
+        "id": "minecraft:break_sound",
+        "codec": "net.minecraft.sounds.SoundEvent::STREAM_CODEC"
+      },
+      {
+        "id": "minecraft:compostable",
+        "codec": "net.minecraft.world.item.component.Compostable::STREAM_CODEC"
+      },
+      {
+        "id": "minecraft:cooking_fuel",
+        "codec": "net.minecraft.world.item.component.CookingFuel::STREAM_CODEC"
+      },
+      {
+        "id": "minecraft:brewing_fuel",
+        "codec": "net.minecraft.world.item.component.BrewingFuel::STREAM_CODEC"
+      },
+      {
+        "id": "minecraft:mob_visibility",
+        "codec": "net.minecraft.world.item.component.MobVisibility::STREAM_CODEC"
+      },
+      {
+        "id": "minecraft:villager/variant",
+        "codec": "net.minecraft.world.entity.npc.villager.VillagerType::STREAM_CODEC"
+      },
+      {
+        "id": "minecraft:wolf/variant",
+        "codec": "net.minecraft.world.entity.animal.wolf.WolfVariant::STREAM_CODEC"
+      },
+      {
+        "id": "minecraft:wolf/sound_variant",
+        "codec": "net.minecraft.world.entity.animal.wolf.WolfSoundVariant::STREAM_CODEC"
+      },
+      {
+        "id": "minecraft:wolf/collar",
+        "codec": "net.minecraft.world.item.DyeColor::STREAM_CODEC"
+      },
+      {
+        "id": "minecraft:fox/variant",
+        "codec": "net.minecraft.world.entity.animal.fox.Fox$Variant::STREAM_CODEC"
+      },
+      {
+        "id": "minecraft:salmon/size",
+        "codec": "net.minecraft.world.entity.animal.fish.Salmon$Variant::STREAM_CODEC"
+      },
+      {
+        "id": "minecraft:parrot/variant",
+        "codec": "net.minecraft.world.entity.animal.parrot.Parrot$Variant::STREAM_CODEC"
+      },
+      {
+        "id": "minecraft:tropical_fish/pattern",
+        "codec": "net.minecraft.world.entity.animal.fish.TropicalFish$Pattern::STREAM_CODEC"
+      },
+      {
+        "id": "minecraft:tropical_fish/base_color",
+        "codec": "net.minecraft.world.item.DyeColor::STREAM_CODEC"
+      },
+      {
+        "id": "minecraft:tropical_fish/pattern_color",
+        "codec": "net.minecraft.world.item.DyeColor::STREAM_CODEC"
+      },
+      {
+        "id": "minecraft:mooshroom/variant",
+        "codec": "net.minecraft.world.entity.animal.cow.MushroomCow$Variant::STREAM_CODEC"
+      },
+      {
+        "id": "minecraft:rabbit/variant",
+        "codec": "net.minecraft.world.entity.animal.rabbit.Rabbit$Variant::STREAM_CODEC"
+      },
+      {
+        "id": "minecraft:pig/variant",
+        "codec": "net.minecraft.world.entity.animal.pig.PigVariant::STREAM_CODEC"
+      },
+      {
+        "id": "minecraft:pig/sound_variant",
+        "codec": "net.minecraft.world.entity.animal.pig.PigSoundVariant::STREAM_CODEC"
+      },
+      {
+        "id": "minecraft:cow/variant",
+        "codec": "net.minecraft.world.entity.animal.cow.CowVariant::STREAM_CODEC"
+      },
+      {
+        "id": "minecraft:cow/sound_variant",
+        "codec": "net.minecraft.world.entity.animal.cow.CowSoundVariant::STREAM_CODEC"
+      },
+      {
+        "id": "minecraft:chicken/variant",
+        "codec": "net.minecraft.world.entity.animal.chicken.ChickenVariant::STREAM_CODEC"
+      },
+      {
+        "id": "minecraft:chicken/sound_variant",
+        "codec": "net.minecraft.world.entity.animal.chicken.ChickenSoundVariant::STREAM_CODEC"
+      },
+      {
+        "id": "minecraft:zombie_nautilus/variant",
+        "codec": "net.minecraft.world.entity.animal.nautilus.ZombieNautilusVariant::STREAM_CODEC"
+      },
+      {
+        "id": "minecraft:frog/variant",
+        "codec": "net.minecraft.world.entity.animal.frog.FrogVariant::STREAM_CODEC"
+      },
+      {
+        "id": "minecraft:horse/variant",
+        "codec": "net.minecraft.world.entity.animal.equine.Variant::STREAM_CODEC"
+      },
+      {
+        "id": "minecraft:painting/variant",
+        "codec": "net.minecraft.world.entity.decoration.painting.PaintingVariant::STREAM_CODEC"
+      },
+      {
+        "id": "minecraft:llama/variant",
+        "codec": "net.minecraft.world.entity.animal.equine.Llama$Variant::STREAM_CODEC"
+      },
+      {
+        "id": "minecraft:axolotl/variant",
+        "codec": "net.minecraft.world.entity.animal.axolotl.Axolotl$Variant::STREAM_CODEC"
+      },
+      {
+        "id": "minecraft:cat/variant",
+        "codec": "net.minecraft.world.entity.animal.feline.CatVariant::STREAM_CODEC"
+      },
+      {
+        "id": "minecraft:cat/sound_variant",
+        "codec": "net.minecraft.world.entity.animal.feline.CatSoundVariant::STREAM_CODEC"
+      },
+      {
+        "id": "minecraft:cat/collar",
+        "codec": "net.minecraft.world.item.DyeColor::STREAM_CODEC"
+      },
+      {
+        "id": "minecraft:sheep/color",
+        "codec": "net.minecraft.world.item.DyeColor::STREAM_CODEC"
+      },
+      {
+        "id": "minecraft:shulker/color",
+        "codec": "net.minecraft.world.item.DyeColor::STREAM_CODEC"
+      },
+      {
+        "id": "minecraft:provides_pottery_pattern",
+        "codec": "net.minecraft.world.level.block.entity.DecoratedPotPatterns::STREAM_CODEC"
+      },
+      {
+        "id": "minecraft:sign_text_front",
+        "codec": "net.minecraft.world.level.block.entity.SignText::STREAM_CODEC"
+      },
+      {
+        "id": "minecraft:sign_text_back",
+        "codec": "net.minecraft.world.level.block.entity.SignText::STREAM_CODEC"
+      },
+      {
+        "id": "minecraft:waxed",
+        "codec": "net.minecraft.util.Unit::STREAM_CODEC"
+      },
+      {
+        "id": "minecraft:cushion/color",
+        "codec": "net.minecraft.world.item.DyeColor::STREAM_CODEC"
+      }
+    ]
+  },
   "net.minecraft.core.component.predicates.DataComponentPredicate$Type::STREAM_CODEC": {
     "method": "map",
     "inner": {
@@ -564,8 +1104,7 @@
   },
   "net.minecraft.core.component.predicates.DataComponentPredicate::SINGLE_STREAM_CODEC": {
     "method": "dispatch",
-    "key": "net.minecraft.core.component.predicates.DataComponentPredicate$Type::STREAM_CODEC",
-    "variants": []
+    "key": "net.minecraft.core.component.predicates.DataComponentPredicate$Type::STREAM_CODEC"
   },
   "net.minecraft.core.component.predicates.DataComponentPredicate::STREAM_CODEC": {
     "method": "map",
@@ -1718,8 +2257,7 @@
   },
   "net.minecraft.network.chat.FilterMask::STREAM_CODEC": {
     "method": "dispatch",
-    "key": "net.minecraft.network.chat.FilterMask$Type::STREAM_CODEC",
-    "variants": []
+    "key": "net.minecraft.network.chat.FilterMask$Type::STREAM_CODEC"
   },
   "net.minecraft.network.chat.LastSeenMessages$Packed::STREAM_CODEC": {
     "method": "composite",
@@ -5443,7 +5981,38 @@
   "net.minecraft.world.effect.MobEffectInstance$Details::STREAM_CODEC": {
     "method": "recursive",
     "inner": "unknown class: com.google.common.base.Suppliers$NonSerializableMemoizingSupplier",
-    "factory": "unknown class: net.minecraft.world.effect.MobEffectInstance$Details$$Lambda"
+    "factory": {
+      "method": "composite",
+      "fields": [
+        {
+          "name": "amplifier",
+          "type": "net.minecraft.network.codec.ByteBufCodecs::VAR_INT"
+        },
+        {
+          "name": "duration",
+          "type": "net.minecraft.network.codec.ByteBufCodecs::VAR_INT"
+        },
+        {
+          "name": "ambient",
+          "type": "net.minecraft.network.codec.ByteBufCodecs::BOOL"
+        },
+        {
+          "name": "showParticles",
+          "type": "net.minecraft.network.codec.ByteBufCodecs::BOOL"
+        },
+        {
+          "name": "showIcon",
+          "type": "net.minecraft.network.codec.ByteBufCodecs::BOOL"
+        },
+        {
+          "name": "hiddenEffect",
+          "type": {
+            "method": "optional",
+            "original": "net.minecraft.world.effect.MobEffectInstance$Details::STREAM_CODEC"
+          }
+        }
+      ]
+    }
   },
   "net.minecraft.world.effect.MobEffectInstance::STREAM_CODEC": {
     "method": "composite",
@@ -5695,14 +6264,17 @@
   "net.minecraft.world.entity.PositionPath$Type::STREAM_CODEC": {
     "method": "idMapper",
     "variants": [
-      {},
-      {}
+      {
+        "streamCodec": "net.minecraft.world.entity.PositionPath$Linear::STREAM_CODEC"
+      },
+      {
+        "streamCodec": "net.minecraft.world.entity.PositionPath$Stepped::STREAM_CODEC"
+      }
     ]
   },
   "net.minecraft.world.entity.PositionPath::STREAM_CODEC": {
     "method": "dispatch",
-    "key": "net.minecraft.world.entity.PositionPath$Type::STREAM_CODEC",
-    "variants": []
+    "key": "net.minecraft.world.entity.PositionPath$Type::STREAM_CODEC"
   },
   "net.minecraft.world.entity.PositionStep::STREAM_CODEC": {
     "method": "composite",
@@ -7079,22 +7651,24 @@
     "variants": [
       {
         "name": "default",
-        "id": 0
+        "id": 0,
+        "streamCodec": "net.minecraft.world.item.component.ItemAttributeModifiers$Display$Default::STREAM_CODEC"
       },
       {
         "name": "hidden",
-        "id": 1
+        "id": 1,
+        "streamCodec": "net.minecraft.world.item.component.ItemAttributeModifiers$Display$Hidden::STREAM_CODEC"
       },
       {
         "name": "override",
-        "id": 2
+        "id": 2,
+        "streamCodec": "net.minecraft.world.item.component.ItemAttributeModifiers$Display$OverrideText::STREAM_CODEC"
       }
     ]
   },
   "net.minecraft.world.item.component.ItemAttributeModifiers$Display::STREAM_CODEC": {
     "method": "dispatch",
-    "key": "net.minecraft.world.item.component.ItemAttributeModifiers$Display$Type::STREAM_CODEC",
-    "variants": []
+    "key": "net.minecraft.world.item.component.ItemAttributeModifiers$Display$Type::STREAM_CODEC"
   },
   "net.minecraft.world.item.component.ItemAttributeModifiers$Entry::STREAM_CODEC": {
     "method": "composite",
