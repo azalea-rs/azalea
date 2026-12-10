@@ -299,7 +299,7 @@ impl From<(ItemKind, i32)> for ItemStackData {
     }
 }
 
-#[derive(Clone, Debug, PartialEq, AzBuf)]
+#[derive(Clone, Default, Debug, PartialEq, AzBuf)]
 pub struct ItemStackTemplate {
     pub kind: ItemKind,
     #[var]

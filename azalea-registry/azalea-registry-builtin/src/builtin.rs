@@ -5705,7 +5705,9 @@ registry! {
 /// let is_log = azalea_registry::tags::items::LOGS.contains(&item);
 /// assert!(is_log);
 /// ```
+#[derive(Default)]
 enum ItemKind => "minecraft:item" {
+    #[default]
     Air => "air",
     Stone => "stone",
     Granite => "granite",
