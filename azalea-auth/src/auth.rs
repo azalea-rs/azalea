@@ -16,7 +16,7 @@ use uuid::Uuid;
 
 use crate::cache::{self, CachedAccount, ExpiringValue};
 
-#[derive(Default)]
+#[derive(Default, Clone)]
 pub struct AuthOpts<'a> {
     /// Whether we should check if the user actually owns the game.
     ///
@@ -202,14 +202,14 @@ pub async fn get_minecraft_token(
     })
 }
 
-#[derive(Debug)]
+#[derive(Debug, Clone)]
 pub struct MinecraftTokenResponse {
     pub mca: ExpiringValue<MinecraftAuthResponse>,
     pub xbl: ExpiringValue<XboxLiveAuth>,
     pub minecraft_access_token: String,
 }
 
-#[derive(Debug)]
+#[derive(Debug, Clone)]
 pub struct AuthResult {
     pub access_token: String,
     pub profile: ProfileResponse,
@@ -234,7 +234,7 @@ pub struct AccessTokenResponse {
     pub user_id: String,
 }
 
-#[derive(Debug, Deserialize)]
+#[derive(Clone, Debug, Deserialize)]
 #[serde(rename_all = "PascalCase")]
 pub struct XboxLiveAuthResponse {
     pub issue_instant: String,
@@ -244,13 +244,13 @@ pub struct XboxLiveAuthResponse {
 }
 
 /// Just the important data
-#[derive(Debug, Deserialize, Serialize)]
+#[derive(Debug, Clone, Deserialize, Serialize)]
 pub struct XboxLiveAuth {
     pub token: String,
     pub user_hash: String,
 }
 
-#[derive(Debug, Deserialize, Serialize)]
+#[derive(Debug, Clone, Deserialize, Serialize)]
 pub struct MinecraftAuthResponse {
     pub username: String,
     pub roles: Vec<String>,
@@ -259,7 +259,7 @@ pub struct MinecraftAuthResponse {
     pub expires_in: u64,
 }
 
-#[derive(Debug, Deserialize)]
+#[derive(Debug, Clone, Deserialize)]
 pub struct GameOwnershipResponse {
     pub items: Vec<GameOwnershipItem>,
     pub signature: String,
@@ -267,13 +267,13 @@ pub struct GameOwnershipResponse {
     pub key_id: String,
 }
 
-#[derive(Debug, Deserialize)]
+#[derive(Debug, Clone, Deserialize)]
 pub struct GameOwnershipItem {
     pub name: String,
     pub signature: String,
 }
 
-#[derive(Clone, Debug, Deserialize, Serialize)]
+#[derive(Debug, Clone, Deserialize, Serialize)]
 pub struct ProfileResponse {
     pub id: Uuid,
     pub name: String,
