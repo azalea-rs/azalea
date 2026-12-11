@@ -27,7 +27,7 @@ use crate::{
         Attribute, BlockKind, DataComponentKind, EntityKind, ItemKind, MobEffect, Potion,
         SoundEventKind, VillagerKind,
     },
-    data::{self, BannerPatternKind, DamageKind, Enchantment, TrimMaterial, TrimPatternKind},
+    data::{self, BannerPatternKind, DamageKind, Enchantment, TrimMaterialKind, TrimPatternKind},
     holder::sound::SoundEvent,
     item::{
         ItemStackTemplate,
@@ -690,8 +690,8 @@ pub struct WrittenBookContent {
 
 #[derive(AzBuf, Clone, Debug, PartialEq, Codec)]
 pub struct Trim {
-    pub material: Holder<TrimMaterial, DirectTrimMaterial>,
-    pub pattern: Holder<TrimPatternKind, DirectTrimPattern>,
+    pub material: TrimMaterial,
+    pub pattern: TrimPattern,
 }
 
 #[derive(AzBuf, Clone, Debug, PartialEq, Codec)]
@@ -1377,7 +1377,7 @@ azalea_codec::impl_defaultable!(ItemDamageFunction);
 #[derive(AzBuf, Clone, Debug, PartialEq, Codec)]
 #[codec(transparent)]
 pub struct ProvidesTrimMaterial {
-    pub value: Holder<TrimMaterial, DirectTrimMaterial>,
+    pub value: TrimMaterial,
 }
 
 #[derive(AzBuf, Clone, Debug, PartialEq, Codec)]
@@ -1385,6 +1385,8 @@ pub struct DirectTrimMaterial {
     pub palette_id: Identifier,
     pub description: FormattedText,
 }
+pub type TrimMaterial = Holder<TrimMaterialKind, DirectTrimMaterial>;
+
 #[derive(AzBuf, Clone, Debug, PartialEq, Codec)]
 pub struct DirectTrimPattern {
     pub asset_id: Identifier,

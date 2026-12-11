@@ -224,7 +224,7 @@ enum TrimPatternKind => "trim_pattern" {
 }
 
 data_registry! {
-enum TrimMaterial => "trim_material" {
+enum TrimMaterialKind => "trim_material" {
     Amethyst => "amethyst",
     Copper => "copper",
     Diamond => "diamond",

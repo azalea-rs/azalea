@@ -2,7 +2,6 @@
 
 import shutil
 from .download import (
-    get_fabric_api_version,
     get_latest_fabric_kotlin_version,
     get_pumpkin_extractor,
     get_server_jar,
@@ -191,7 +190,6 @@ def get_pumpkin_data(version_id: str, category: str):
         f.write("server-port=0")
 
     fabric_data = get_fabric_data(version_id)[0]
-    fabric_api_version = get_fabric_api_version(version_id)
     fabric_kotlin_version = get_latest_fabric_kotlin_version()
 
     gradle_properties = f"""# Done to increase the memory available to gradle.
@@ -206,7 +204,6 @@ kotlin_loader_version={fabric_kotlin_version}
 mod_version=1.0-SNAPSHOT
 maven_group=de.snowii
 archives_base_name=extractor
-fabric_version={fabric_api_version}
 """
     with open(f"{pumpkin_dir}/gradle.properties", "w") as f:
         f.write(gradle_properties)

@@ -35,7 +35,7 @@ is breaking anyways, semantic versioning is not followed.
 ### Fixed
 
 - Several DoS vectors related to parsing and handling packets. (with help from @Rizzener)
-- Incorrect protocol implementations for various types. (@patyhank, @etz, @xpncvr, @Nuulz, @vaperion, @l-koehler)
+- Incorrect protocol implementations for various types. (@patyhank, @etz, @xpncvr, @Nuulz, @vaperion, @l-koehler, @JunkyDeveloper)
 - Improved performance for `BlockTrait`. (@urisinger)
 - Optimize reading some byte arrays. (@Hexay)
 - `WalkDirection::Left` and `WalkDirection::Right` were swapped.
@@ -46,7 +46,6 @@ is breaking anyways, semantic versioning is not followed.
 - Compiling on new Rust nightly versions. (@EightFactorial)
 - The `AirSupply` metadata component was defaulting to `0` instead of `300`. (@wbbradley)
 - Codecs, such as chat and registries, are now parsed more consistently.
-- `FormattedText` was failing to parse translation strings containing longs. (@JunkyDeveloper)
 - `find_blocks` would sometimes miss blocks.
 
 ## [0.16.0+mc26.1] - 2026-03-27
