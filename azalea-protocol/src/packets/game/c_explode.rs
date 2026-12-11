@@ -11,7 +11,6 @@ pub struct ClientboundExplode {
     pub explosion_particle: Option<Particle>,
     pub explosion_sound: Option<SoundEvent>,
     pub block_particles: Vec<Weighted<ExplosionParticleInfo>>,
-    pub play_sound: bool,
 }
 
 #[derive(AzBuf, Clone, Debug, PartialEq)]

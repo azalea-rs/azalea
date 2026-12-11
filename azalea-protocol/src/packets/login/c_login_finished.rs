@@ -7,4 +7,5 @@ use uuid::Uuid;
 pub struct ClientboundLoginFinished {
     pub game_profile: GameProfile,
     pub session_id: Uuid,
+    pub options: u8,
 }

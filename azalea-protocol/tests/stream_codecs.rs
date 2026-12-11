@@ -21,8 +21,7 @@ use azalea_protocol::{
         optional_nbt_tag::{OptionalNbtCompound, OptionalNbtTag},
     },
     packets::game::{
-        ServerboundPlayerInput,
-        c_commands::BrigadierNodeStub,
+        ServerboundPlayerInput, c_commands,
         c_map_item_data::{MapPatch, OptionalMapPatch},
         c_player_chat::PackedMessageSignature,
         c_update_advancements::DisplayInfo,
@@ -285,7 +284,11 @@ fn generate_test_cases_for_stream_codec(
 
             serial.push(Section::Branching(branching));
         }
+        "mapStream" => {
+            generate_test_cases_for_stream_codec(&data["inner"], ctx.inc_depth(), serial)
+        }
         "registry" => serial.push(Section::from_azalea_var_values([0, 1, 2])),
+        "holderRegistry" => serial.push(Section::from_azalea_var_values([0, 1, 2])),
         "dispatch" => {
             if let Some(variants) = data.get_array("variants") {
                 // if we've already done this Value before, don't waste our time
@@ -334,7 +337,7 @@ fn generate_test_cases_for_stream_codec(
                 }
             }
 
-            assert_eq!(mapper["method"], "idMapper");
+            assert_eq!(mapper["method"], "enumCodec");
             let mut branches = Vec::new();
             for (idx, variant) in mapper["variants"].as_array().unwrap().iter().enumerate() {
                 let mut serial = Vec::new();
@@ -450,31 +453,31 @@ fn generate_test_cases_for_stream_codec(
             serial.push(Section::Branching(branches));
         }
         "idMapper" => {
-            if let Some(by_id) = data.get_str("byId") {
-                match by_id {
-                    "net.minecraft.world.level.block.state.BlockState" => {
-                        serial.push(Section::from_azalea_values([
-                            BlockState::try_from(0).unwrap(),
-                            BlockState::try_from(1).unwrap(),
-                            BlockState::try_from(9999).unwrap(),
-                            BlockState::try_from(BlockState::MAX_STATE).unwrap(),
-                        ]));
-                    }
-                    _ => {
-                        serial.push(Section::from_azalea_var_values([0, 1, 2]));
-                        // panic!("unknown idMapper {by_id}")
-                    }
-                }
-            } else {
-                let variants = data["variants"].as_array().unwrap();
-                if variants.len() > 0 {
-                    serial.push(Section::from_azalea_var_values([
-                        0i32,
-                        (variants.len() - 1) as i32,
+            let by_id = data["byId"].as_str().unwrap();
+            match by_id {
+                "net.minecraft.world.level.block.state.BlockState" => {
+                    serial.push(Section::from_azalea_values([
+                        BlockState::try_from(0).unwrap(),
+                        BlockState::try_from(1).unwrap(),
+                        BlockState::try_from(9999).unwrap(),
+                        BlockState::try_from(BlockState::MAX_STATE).unwrap(),
                     ]));
-                } else {
-                    serial.push(Section::from_azalea_var_values([0i32]));
                 }
+                _ => {
+                    serial.push(Section::from_azalea_var_values([0, 1, 2]));
+                    // panic!("unknown idMapper {by_id}")
+                }
+            }
+        }
+        "enumCodec" => {
+            let variants = data["variants"].as_array().unwrap();
+            if variants.len() > 0 {
+                serial.push(Section::from_azalea_var_values([
+                    0i32,
+                    (variants.len() - 1) as i32,
+                ]));
+            } else {
+                serial.push(Section::from_azalea_var_values([0i32]));
             }
         }
         "fromCodecWithRegistries" => serial.push(Section::from_azalea_value(NbtTag::Compound(
@@ -571,7 +574,8 @@ fn hardcoded_impl(ty: &str, mut ctx: Ctx) -> Option<Section> {
         "net.minecraft.network.codec.ByteBufCodecs::BYTE" => {
             Section::from_azalea_values([0, 1, i8::MAX, i8::MIN])
         }
-        "net.minecraft.network.codec.ByteBufCodecs::SHORT" => {
+        "net.minecraft.network.codec.ByteBufCodecs::SHORT"
+        | "net.minecraft.network.codec.ByteBufCodecs::UNSIGNED_SHORT" => {
             Section::from_azalea_values([0, 1, i16::MAX, i16::MIN])
         }
         "net.minecraft.network.codec.ByteBufCodecs::INT" => {
@@ -693,7 +697,7 @@ fn hardcoded_impl(ty: &str, mut ctx: Ctx) -> Option<Section> {
         "net.minecraft.network.protocol.game.ClientboundCommandsPacket::ENTRY_STREAM_CODEC" => {
             // it's a shame that this isn't a stream codec since this packet is
             // quite weird
-            Section::from_azalea_value(BrigadierNodeStub::default())
+            Section::from_azalea_value(c_commands::Entry::default())
         }
         "net.minecraft.network.chat.MessageSignature$Packed::STREAM_CODEC" => {
             Section::from_azalea_value(PackedMessageSignature::Id(0))
@@ -738,6 +742,10 @@ fn hardcoded_impl(ty: &str, mut ctx: Ctx) -> Option<Section> {
             // this is needed otherwise we would try a string for the json,
             // which is invalid for this
             Section::from_azalea_value("{\"invalid\":1}".to_owned())
+        }
+        "net.minecraft.network.protocol.handshake.ClientIntent::STREAM_CODEC" => {
+            // 0 is invalid, so don't try it
+            Section::from_azalea_var_values([1, 2, 3])
         }
         _ => return None,
     })

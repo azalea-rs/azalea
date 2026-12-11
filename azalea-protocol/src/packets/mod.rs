@@ -73,14 +73,13 @@ pub enum ClientIntention {
 
 impl TryFrom<i32> for ClientIntention {
     type Error = ();
-
     fn try_from(value: i32) -> Result<Self, Self::Error> {
-        match value {
-            1 => Ok(ClientIntention::Status),
-            2 => Ok(ClientIntention::Login),
-            3 => Ok(ClientIntention::Transfer),
-            _ => Err(()),
-        }
+        Ok(match value {
+            1 => Self::Status,
+            2 => Self::Login,
+            3 => Self::Transfer,
+            _ => return Err(()),
+        })
     }
 }
 

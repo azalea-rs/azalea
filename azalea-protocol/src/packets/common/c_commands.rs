@@ -16,7 +16,7 @@ pub struct ClientboundCommands {
     pub root_index: u32,
 }
 
-#[derive(Clone, Debug, PartialEq)]
+#[derive(Clone, Debug, PartialEq, Default)]
 pub struct Entry {
     pub is_executable: bool,
     pub children: Vec<u32>,

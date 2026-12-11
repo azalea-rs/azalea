@@ -28,21 +28,24 @@ fn stream_codecs() {
     let key = "net.minecraft.network.protocol.handshake.ClientIntentionPacket::STREAM_CODEC";
     test_case::<azalea_protocol::packets::handshake::ServerboundIntention>(key, &ctx);
 
+    let key = "net.minecraft.network.protocol.login.ClientboundApplyOptionsPacket::STREAM_CODEC";
+    test_case::<azalea_protocol::packets::login::ClientboundApplyOptions>(key, &ctx);
+
     let key = "net.minecraft.network.protocol.login.ClientboundCustomQueryPacket::STREAM_CODEC";
     test_case::<azalea_protocol::packets::login::ClientboundCustomQuery>(key, &ctx);
 
-    let key = "net.minecraft.network.protocol.login.ClientboundHelloPacket::STREAM_CODEC";
-    test_case::<azalea_protocol::packets::login::ClientboundHello>(key, &ctx);
-
-    let key =
-        "net.minecraft.network.protocol.login.ClientboundLoginCompressionPacket::STREAM_CODEC";
-    test_case::<azalea_protocol::packets::login::ClientboundLoginCompression>(key, &ctx);
+    let key = "net.minecraft.network.protocol.login.ClientboundKeyPacket::STREAM_CODEC";
+    test_case::<azalea_protocol::packets::login::ClientboundKey>(key, &ctx);
 
     let key = "net.minecraft.network.protocol.login.ClientboundLoginDisconnectPacket::STREAM_CODEC";
     test_case::<azalea_protocol::packets::login::ClientboundLoginDisconnect>(key, &ctx);
 
     let key = "net.minecraft.network.protocol.login.ClientboundLoginFinishedPacket::STREAM_CODEC";
     test_case::<azalea_protocol::packets::login::ClientboundLoginFinished>(key, &ctx);
+
+    let key =
+        "net.minecraft.network.protocol.login.ClientboundSetupCompressionPacket::STREAM_CODEC";
+    test_case::<azalea_protocol::packets::login::ClientboundSetupCompression>(key, &ctx);
 
     let key =
         "net.minecraft.network.protocol.login.ServerboundCustomQueryAnswerPacket::STREAM_CODEC";
@@ -58,8 +61,14 @@ fn stream_codecs() {
         "net.minecraft.network.protocol.login.ServerboundLoginAcknowledgedPacket::STREAM_CODEC";
     test_case::<azalea_protocol::packets::login::ServerboundLoginAcknowledged>(key, &ctx);
 
+    let key = "net.minecraft.network.protocol.login.ServerboundOptionsAppliedPacket::STREAM_CODEC";
+    test_case::<azalea_protocol::packets::login::ServerboundOptionsApplied>(key, &ctx);
+
     let key = "net.minecraft.network.protocol.game.ClientboundAddEntityPacket::STREAM_CODEC";
     test_case::<azalea_protocol::packets::game::ClientboundAddEntity>(key, &ctx);
+
+    let key = "net.minecraft.network.protocol.game.ClientboundAddEntityMotionPacket::STREAM_CODEC";
+    test_case::<azalea_protocol::packets::game::ClientboundAddEntityMotion>(key, &ctx);
 
     let key =
         "net.minecraft.network.protocol.game.ClientboundAddTransientBlockPacket::STREAM_CODEC";

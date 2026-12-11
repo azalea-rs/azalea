@@ -25,7 +25,7 @@ use crate::{
     Holder, HolderSet,
     builtin::{
         Attribute, BlockKind, DataComponentKind, EntityKind, ItemKind, MobEffect, Potion,
-        SoundEventKind, VillagerKind,
+        VillagerKind,
     },
     data::{self, BannerPatternKind, DamageKind, Enchantment, TrimMaterial, TrimPatternKind},
     holder::sound::SoundEvent,
@@ -921,8 +921,8 @@ pub struct Consumable {
     pub consume_seconds: f32,
     #[codec(optional, default = ItemUseAnimation::Eat)]
     pub animation: ItemUseAnimation,
-    #[codec(optional, default = crate::Holder::Reference(SoundEventKind::EntityGenericEat))]
-    pub sound: SoundEvent,
+    #[codec(optional)]
+    pub sound: Option<SoundEvent>,
     #[codec(optional, default = true)]
     pub has_consume_particles: bool,
     #[codec(optional)]
@@ -984,8 +984,8 @@ pub struct DamageResistant {
 #[derive(AzBuf, Clone, Debug, PartialEq, Codec)]
 pub struct Equippable {
     pub slot: EquipmentSlot,
-    #[codec(optional, default = Holder::Reference(SoundEventKind::ItemArmorEquipGeneric))]
-    pub equip_sound: SoundEvent,
+    #[codec(optional)]
+    pub equip_sound: Option<SoundEvent>,
     #[codec(optional)]
     pub asset_id: Option<Identifier>,
     #[codec(optional)]
@@ -1002,8 +1002,8 @@ pub struct Equippable {
     pub equip_on_interact: bool,
     #[codec(optional)]
     pub can_be_sheared: bool,
-    #[codec(optional, default = Holder::Reference(SoundEventKind::ItemShearsSnip))]
-    pub shearing_sound: SoundEvent,
+    #[codec(optional)]
+    pub shearing_sound: Option<SoundEvent>,
 }
 
 /// An enum that represents inventory slots that can hold items.

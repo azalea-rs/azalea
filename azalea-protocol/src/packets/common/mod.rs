@@ -21,7 +21,6 @@ pub struct CommonPlayerSpawnInfo {
     pub dimension: Identifier,
     pub game_type: GameMode,
     pub previous_game_type: OptionalGameType,
-    pub is_debug: bool,
     pub is_flat: bool,
     pub last_death_location: Option<GlobalPos>,
     #[var]

@@ -4,7 +4,7 @@ import requests
 import json
 import os
 
-PUMPKIN_EXTRACTOR_COMMIT = "bf22bd8a430d0f1b82c22a6cb2e7453c290e465c"
+PUMPKIN_EXTRACTOR_COMMIT = "b2baf438ee43191e49d97e415a98c549c58b6f67"
 BURGER_COMMIT = "2f94a1610966de7188ba35d8a2d5619a76b2e04a"
 
 
@@ -110,25 +110,6 @@ def get_fabric_data(version_id: str):
     return yarn_versions_data
 
 
-def get_fabric_api_version(version_id: str):
-    path = get_dir_location("__cache__/fabric-api-modrinth.json")
-
-    if not os.path.exists(path):
-        print("\033[92mDownloading Fabric API metadata...\033[m")
-        url = "https://api.modrinth.com/v2/project/fabric-api/version"
-        data_json = requests.get(url).text
-        with open(path, "w") as f:
-            json.dump(data_json, f)
-    else:
-        with open(path, "r") as f:
-            data_json = json.load(f)
-
-    data = json.loads(data_json)
-    for release in data:
-        if version_id in release["game_versions"]:
-            return release["version_number"]
-
-
 def get_latest_fabric_kotlin_version():
     # https://maven.fabricmc.net/net/fabricmc/fabric-language-kotlin/maven-metadata.xml
     path = get_dir_location("__cache__/fabric-kotlin-maven-metadata.xml")
@@ -165,34 +146,6 @@ def get_latest_fabric_loom_version():
     return tree.find(".//latest").text
 
 
-def get_fabric_api_versions():
-    # https://maven.fabricmc.net/net/fabricmc/fabric-api/fabric-api/maven-metadata.xml
-    if os.path.exists(get_dir_location("__cache__/fabric_api_versions.json")):
-        with open(get_dir_location("__cache__/fabric_api_versions.json"), "r") as f:
-            fabric_api_versions = json.loads(f.read())
-        return fabric_api_versions
-
-    print("\033[92mDownloading Fabric API versions...\033[m")
-    fabric_api_versions_xml_text = requests.get(
-        "https://maven.fabricmc.net/net/fabricmc/fabric-api/fabric-api/maven-metadata.xml"
-    ).text
-    # parse xml
-    fabric_api_versions_data_xml = ET.fromstring(fabric_api_versions_xml_text)
-    fabric_api_versions = []
-
-    versioning_el = fabric_api_versions_data_xml.find("versioning")
-    assert versioning_el
-    versions_el = versioning_el.find("versions")
-    assert versions_el
-
-    for version_el in versions_el.findall("version"):
-        fabric_api_versions.append(version_el.text)
-
-    with open(get_dir_location("__cache__/fabric_api_versions.json"), "w") as f:
-        f.write(json.dumps(fabric_api_versions))
-    return fabric_api_versions
-
-
 def get_fabric_loader_versions():
     # https://meta.fabricmc.net/v2/versions/loader
     if os.path.exists(get_dir_location("__cache__/fabric_loader_versions.json")):
@@ -200,17 +153,17 @@ def get_fabric_loader_versions():
             return json.loads(f.read())
 
     print("\033[92mDownloading Fabric loader versions...\033[m")
-    fabric_api_versions_json = requests.get(
+    fabric_loader_versions_json = requests.get(
         "https://meta.fabricmc.net/v2/versions/loader"
     ).json()
 
-    fabric_api_versions = []
-    for version in fabric_api_versions_json:
-        fabric_api_versions.append(version["version"])
+    fabric_loader_versions = []
+    for version in fabric_loader_versions_json:
+        fabric_loader_versions.append(version["version"])
 
     with open(get_dir_location("__cache__/fabric_loader_versions.json"), "w") as f:
-        f.write(json.dumps(fabric_api_versions))
-    return fabric_api_versions
+        f.write(json.dumps(fabric_loader_versions))
+    return fabric_loader_versions
 
 
 def clear_version_cache():
@@ -218,7 +171,6 @@ def clear_version_cache():
     files = [
         "version_manifest.json",
         "yarn_versions.json",
-        "fabric_api_versions.json",
         "fabric_loader_versions.json",
         "fabric-api-modrinth.xml",
         "fabric-kotlin-maven-metadata.xml",

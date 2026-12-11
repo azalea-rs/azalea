@@ -3,21 +3,14 @@ use azalea_chat::{
     component::text::TextComponent,
     style::{Style, TextColor},
 };
-use azalea_core::{
-    attribute_modifier_operation::AttributeModifierOperation,
-    position::{BlockPos, GlobalPos},
-};
+use azalea_core::attribute_modifier_operation::AttributeModifierOperation;
 use azalea_registry::{
     builtin::{Attribute, BlockKind, ItemKind},
-    item::{
-        ItemStackTemplate,
-        components::{
-            AdventureModePredicate, AttributeModifier, AttributeModifierDisplay,
-            AttributeModifiers, AttributeModifiersEntry, BlockPredicate, CanPlaceOn,
-            ChargedProjectiles, CustomData, CustomName, DataComponentMatchers, DataComponentTrait,
-            EquipmentSlotGroup, Glider, JukeboxPlayable, LodestoneTracker, Lore, PotDecorations,
-            Rarity,
-        },
+    item::components::{
+        AdventureModePredicate, AttributeModifier, AttributeModifierDisplay, AttributeModifiers,
+        AttributeModifiersEntry, BlockPredicate, CanPlaceOn, CustomData, CustomName,
+        DataComponentMatchers, DataComponentTrait, EquipmentSlotGroup, Glider, Lore,
+        PotDecorations, Rarity,
     },
 };
 use simdnbt::owned::{NbtCompound, NbtList, NbtTag};
