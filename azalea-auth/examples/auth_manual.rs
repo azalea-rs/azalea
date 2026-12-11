@@ -10,7 +10,7 @@ use azalea_auth::ProfileResponse;
 
 #[tokio::main]
 async fn main() -> Result<(), Box<dyn Error>> {
-    env_logger::init();
+    tracing_subscriber::fmt().init();
 
     let profile = auth().await?;
     println!("Logged in as {}", profile.name);

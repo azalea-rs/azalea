@@ -15,6 +15,9 @@ use crate::game_profile::{GameProfile, SerializableGameProfile};
 pub enum ClientSessionServerError {
     #[error("Error sending HTTP request to sessionserver: {0}")]
     HttpError(#[from] reqwest::Error),
+    #[error(transparent)]
+    Json(#[from] serde_json::Error),
+
     #[error("Multiplayer is not enabled for this account")]
     MultiplayerDisabled,
     #[error("This account has been banned from multiplayer")]
@@ -37,6 +40,8 @@ pub enum ClientSessionServerError {
 pub enum ServerSessionServerError {
     #[error("Error sending HTTP request to sessionserver: {0}")]
     HttpError(#[from] reqwest::Error),
+    #[error(transparent)]
+    Json(#[from] serde_json::Error),
     #[error("Invalid or expired session")]
     InvalidSession,
     #[error("Unexpected response from sessionserver (status code {status_code}): {body}")]
@@ -113,7 +118,8 @@ pub async fn join_with_server_id_hash(
     match res.status() {
         StatusCode::NO_CONTENT => Ok(()),
         StatusCode::FORBIDDEN => {
-            let forbidden = res.json::<ForbiddenError>().await?;
+            let forbidden = res.text().await?;
+            let forbidden = serde_json::from_str::<ForbiddenError>(&forbidden)?;
             match forbidden.error.as_str() {
                 "InsufficientPrivilegesException" => {
                     Err(ClientSessionServerError::MultiplayerDisabled)
@@ -168,26 +174,22 @@ pub async fn serverside_auth(
 
     let res = reqwest::get(url).await?;
 
-    match res.status() {
-        StatusCode::OK => {}
-        StatusCode::NO_CONTENT => {
-            return Err(ServerSessionServerError::InvalidSession);
-        }
-        StatusCode::FORBIDDEN => {
-            return Err(ServerSessionServerError::Unknown(
-                res.json::<ForbiddenError>().await?.error,
-            ));
-        }
+    let headers = res.headers().clone();
+    let status = res.status();
+    let body = res.text().await?;
+
+    match status {
+        StatusCode::OK => Ok(serde_json::from_str::<SerializableGameProfile>(&body)?.into()),
+        StatusCode::NO_CONTENT => Err(ServerSessionServerError::InvalidSession),
+        StatusCode::FORBIDDEN => Err(ServerSessionServerError::Unknown(
+            serde_json::from_str::<ForbiddenError>(&body)?.error,
+        )),
         status_code => {
-            // log the headers
-            debug!("Error headers: {:#?}", res.headers());
-            let body = res.text().await?;
-            return Err(ServerSessionServerError::UnexpectedResponse {
+            debug!("Error headers: {headers:#?}");
+            Err(ServerSessionServerError::UnexpectedResponse {
                 status_code: status_code.as_u16(),
                 body,
-            });
+            })
         }
-    };
-
-    Ok(res.json::<SerializableGameProfile>().await?.into())
+    }
 }

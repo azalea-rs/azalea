@@ -9,6 +9,8 @@ use tracing::trace;
 pub enum FetchCertificatesError {
     #[error("Http error: {0}")]
     Http(#[from] reqwest::Error),
+    #[error(transparent)]
+    Json(#[from] serde_json::Error),
     #[error("Couldn't parse pkcs8 private key: {0}")]
     Pkcs8(#[from] rsa::pkcs8::Error),
 }
@@ -25,9 +27,10 @@ pub async fn fetch_certificates(
         .header("Authorization", format!("Bearer {minecraft_access_token}"))
         .send()
         .await?
-        .json::<CertificatesResponse>()
+        .text()
         .await?;
     trace!("{:?}", res);
+    let res = serde_json::from_str::<CertificatesResponse>(&res)?;
 
     // using PrivateKey::from_pkcs8_pem gives an error with decoding base64
     // so we just decode it ourselves

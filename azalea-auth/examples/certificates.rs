@@ -2,7 +2,7 @@ use std::path::PathBuf;
 
 #[tokio::main]
 async fn main() {
-    env_logger::init();
+    tracing_subscriber::fmt().init();
 
     let cache_file = PathBuf::from("example_cache.json");
 
