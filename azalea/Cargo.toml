@@ -43,14 +43,13 @@ thiserror.workspace = true
 tokio.workspace = true
 tracing.workspace = true
 uuid.workspace = true
-
+bevy_log.workspace = true
 
 [dev-dependencies]
 criterion.workspace = true
 eyre.workspace = true
 parking_lot = { workspace = true, features = ["deadlock_detection"] }
 rand.workspace = true
-bevy_log.workspace = true
 
 [features]
 default = ["log", "packet-event", "online-mode"]
