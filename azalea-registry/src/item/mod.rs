@@ -306,6 +306,17 @@ pub struct ItemStackTemplate {
     pub count: i32,
     pub component_patch: DataComponentPatch,
 }
+impl ItemStackTemplate {
+    pub fn with_component<T: components::DataComponentTrait>(
+        mut self,
+        component: impl Into<Option<T>>,
+    ) -> Self {
+        let component: Option<T> = component.into();
+        let component: Option<DataComponent> = component.map(|c| c.into());
+        self.component_patch.insert_component(T::KIND, component);
+        self
+    }
+}
 impl From<ItemKind> for ItemStackTemplate {
     fn from(kind: ItemKind) -> Self {
         Self {

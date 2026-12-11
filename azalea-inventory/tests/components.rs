@@ -10,7 +10,7 @@ use azalea_core::{
 use azalea_registry::{
     builtin::{Attribute, BlockKind, ItemKind},
     item::{
-        ItemStack, ItemStackTemplate,
+        ItemStackTemplate,
         components::{
             AdventureModePredicate, AttributeModifier, AttributeModifierDisplay,
             AttributeModifiers, AttributeModifiersEntry, BlockPredicate, CanPlaceOn,
@@ -158,12 +158,11 @@ fn test_charged_projectile_checksum() {
 fn test_charged_projectile_with_components_checksum() {
     let c = ChargedProjectiles {
         items: vec![
-            ItemStack::from(ItemKind::MusicDiscCat)
+            ItemStackTemplate::from(ItemKind::MusicDiscCat)
                 .with_component::<JukeboxPlayable>(None)
                 .with_component(ChargedProjectiles {
-                    items: vec![ItemStack::from(ItemKind::MusicDiscCat)],
-                })
-                .into(),
+                    items: vec![ItemStackTemplate::from(ItemKind::MusicDiscCat)],
+                }),
         ],
     };
 
