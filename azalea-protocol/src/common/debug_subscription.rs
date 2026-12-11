@@ -7,14 +7,16 @@ use azalea_registry::builtin::{BlockKind, DebugSubscription, GameEvent, PointOfI
 // see DebugSubscriptions.java
 
 macro_rules! debug_subscription_enum {
-    ($($variant:ident($ty:ty),)*) => {
+    ($($variant:ident$(($ty:ty))?,)*) => {
         #[derive(AzBuf, Clone, Debug, PartialEq)]
         pub enum DebugSubscriptionEvent {
-            $( $variant($ty), )*
+            $( $variant$(($ty))?, )*
         }
         #[derive(AzBuf, Clone, Debug, PartialEq)]
         pub enum DebugSubscriptionUpdate {
-            $( $variant(Option<$ty>), )*
+            // we intentionally don't include Option here when there's no inner
+            // type. i'm pretty sure this is what minecraft does but i'm not sure.
+            $( $variant$((Option<$ty>))?, )*
         }
 
         impl DebugSubscriptionEvent {
@@ -24,7 +26,7 @@ macro_rules! debug_subscription_enum {
                 // update the debug_subscription_enum block manually
                 match kind {
                     $(
-                        DebugSubscription::$variant => matches!(self, Self::$variant(_)),
+                        DebugSubscription::$variant => matches!(self, Self::$variant { .. }),
                     )*
                 }
             }
@@ -33,7 +35,7 @@ macro_rules! debug_subscription_enum {
             pub fn matches_registry_variant(&self, kind: DebugSubscription) -> bool {
                 match kind {
                     $(
-                        DebugSubscription::$variant => matches!(self, Self::$variant(_)),
+                        DebugSubscription::$variant => matches!(self, Self::$variant { .. }),
                     )*
                 }
             }
@@ -44,7 +46,7 @@ macro_rules! debug_subscription_enum {
 // we need the values to exist as required and optional, so we create two nearly
 // identical enums with a macro
 debug_subscription_enum! {
-    DedicatedServerTickTime(()),
+    DedicatedServerTickTime,
     Bees(DebugBeeInfo),
     Brains(DebugBrainDump),
     Breezes(DebugBreezeInfo),
@@ -97,6 +99,10 @@ pub struct DebugBreezeInfo {
 
 #[derive(AzBuf, Clone, Debug, PartialEq)]
 pub struct DebugGoalInfo {
+    pub goals: Vec<DebugGoal>,
+}
+#[derive(AzBuf, Clone, Debug, PartialEq)]
+pub struct DebugGoal {
     #[var]
     pub priority: i32,
     pub is_running: bool,

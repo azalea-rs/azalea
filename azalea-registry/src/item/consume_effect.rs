@@ -3,7 +3,8 @@ use azalea_codec::Codec;
 
 use crate::{
     HolderSet,
-    builtin::{ConsumeEffectKind, MobEffect, SoundEvent},
+    builtin::{ConsumeEffectKind, MobEffect},
+    holder::sound::SoundEvent,
     item::components::MobEffectInstance,
 };
 
@@ -23,8 +24,10 @@ pub enum ConsumeEffect {
     },
     ClearAllEffects,
     TeleportRandomly {
-        #[codec(optional)]
+        #[codec(optional, default = 16.)]
         diameter: f32,
+        #[codec(optional, default = true)]
+        directional_particles: bool,
     },
     PlaySound {
         sound: SoundEvent,

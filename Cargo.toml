@@ -142,6 +142,10 @@ cargo-args = ["-Zunstable-options", "-Zrustdoc-scrape-examples"]
 [profile.release]
 debug = "line-tables-only"
 
+[profile.test]
+# stream codec tests are too slow without this
+opt-level = 3
+
 # decoding packets takes forever if we don't do this
 [profile.dev.package.azalea-crypto]
 opt-level = 3

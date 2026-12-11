@@ -18,7 +18,7 @@ pub enum WaypointOperation {
     Update,
 }
 
-#[derive(AzBuf, Clone, Debug, PartialEq)]
+#[derive(AzBuf, Clone, Debug, PartialEq, Default)]
 pub struct TrackedWaypoint {
     pub identifier: WaypointIdentifier,
     pub icon: WaypointIcon,
@@ -30,8 +30,13 @@ pub enum WaypointIdentifier {
     String(String),
     Uuid(Uuid),
 }
+impl Default for WaypointIdentifier {
+    fn default() -> Self {
+        Self::String("".to_owned())
+    }
+}
 
-#[derive(Clone, Debug, PartialEq)]
+#[derive(Clone, Debug, PartialEq, Default)]
 pub struct WaypointIcon {
     pub style: Identifier,
     pub color: Option<RgbColor>,
@@ -64,8 +69,9 @@ struct CompactRgbColor {
     b: u8,
 }
 
-#[derive(AzBuf, Clone, Debug, PartialEq)]
+#[derive(AzBuf, Clone, Debug, PartialEq, Default)]
 pub enum WaypointData {
+    #[default]
     Empty,
     Vec3i(Vec3i),
     Chunk {

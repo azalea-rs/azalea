@@ -5,7 +5,7 @@ use azalea_registry_builtin::builtin::LootConditionKind;
 
 use crate::{
     HolderSet,
-    builtin::{EnchantmentEffectComponentKind, SoundEvent},
+    builtin::{EnchantmentEffectComponentKind, SoundEventKind},
     holder::{
         entity_effect::EntityEffect,
         value::{AttributeEffect, ValueEffect},
@@ -257,15 +257,15 @@ pub struct CrossbowChargingSounds(pub Vec<CrossbowChargingSound>);
 #[derive(Clone, Debug, PartialEq, Codec)]
 pub struct CrossbowChargingSound {
     #[codec(optional)]
-    pub start: Option<SoundEvent>,
+    pub start: Option<SoundEventKind>,
     #[codec(optional)]
-    pub mid: Option<SoundEvent>,
+    pub mid: Option<SoundEventKind>,
     #[codec(optional)]
-    pub end: Option<SoundEvent>,
+    pub end: Option<SoundEventKind>,
 }
 
 #[derive(Clone, Debug, PartialEq, Codec)]
-pub struct TridentSound(pub Vec<SoundEvent>);
+pub struct TridentSound(pub Vec<SoundEventKind>);
 
 #[derive(Clone, Debug, PartialEq, Codec)]
 #[codec(allow_unknown_keys)]

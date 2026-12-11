@@ -6,7 +6,7 @@ use azalea_protocol_macros::ClientboundGamePacket;
 use azalea_registry::builtin::BlockEntityKind;
 
 use super::c_light_update::ClientboundLightUpdatePacketData;
-use crate::common::optional_compound_tag::OptionalNbtCompound;
+use crate::common::optional_nbt_tag::OptionalNbtCompound;
 
 #[derive(ClientboundGamePacket, AzBuf, Clone, Debug, PartialEq)]
 pub struct ClientboundLevelChunkWithLight {

@@ -522,6 +522,8 @@ pub struct ChunkPos {
     pub z: i32,
 }
 impl ChunkPos {
+    pub const ZERO: Self = Self { x: 0, z: 0 };
+
     pub fn new(x: i32, z: i32) -> Self {
         ChunkPos { x, z }
     }

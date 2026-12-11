@@ -1,4 +1,7 @@
-use std::io::{self, Cursor, Read, Write};
+use std::{
+    io::{self, Cursor, Read, Write},
+    num::NonZeroU8,
+};
 
 use byteorder::{BE, ReadBytesExt, WriteBytesExt};
 use tracing::warn;
@@ -188,6 +191,16 @@ impl AzBuf for u8 {
     }
     fn azalea_write(&self, _ctx: crate::Ctx, buf: &mut impl Write) -> io::Result<()> {
         buf.write_u8(*self)
+    }
+}
+impl AzBuf for NonZeroU8 {
+    fn azalea_read(ctx: crate::Ctx, buf: &mut Cursor<&[u8]>) -> Result<Self, BufReadError> {
+        u8::azalea_read(ctx, buf)?
+            .try_into()
+            .map_err(|_| BufReadError::custom("unexpected zero"))
+    }
+    fn azalea_write(&self, _ctx: crate::Ctx, buf: &mut impl Write) -> io::Result<()> {
+        buf.write_u8((*self).into())
     }
 }
 

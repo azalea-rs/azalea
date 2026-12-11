@@ -104,10 +104,6 @@ impl AzBuf for DataComponentPatch {
         let num_with_data = u32::azalea_read_var(ctx, buf)?;
         let num_without_data = u32::azalea_read_var(ctx, buf)?;
 
-        if num_without_data == 0 && num_with_data == 0 {
-            return Ok(DataComponentPatch::default());
-        }
-
         let mut c = DataComponentPatch::new();
         for _ in 0..num_with_data {
             let k = DataComponentKind::azalea_read(ctx, buf)?;
@@ -270,6 +266,7 @@ impl<O: azalea_codec::Ops> Codec<O> for DataComponents {
         DataComponentPatch(Box::new(map)).codec_write()
     }
 }
+azalea_codec::impl_defaultable!(DataComponents);
 
 #[cfg(test)]
 mod tests {
