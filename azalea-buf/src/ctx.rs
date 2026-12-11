@@ -5,7 +5,7 @@ use crate::{BufReadError, BufReadErrorRepr};
 /// Some context that's maintained when reading and writing packets.
 ///
 /// For packets that involve registries, you are required to pass a
-/// `RegistryHolder`, otherwise reading and writing them will fail. For other
+/// `Registries`, otherwise reading and writing them will fail. For other
 /// packets, it's OK to pass `Ctx::default()`.
 #[derive(Clone, Copy)]
 pub struct Ctx<'a> {

@@ -306,10 +306,13 @@ impl_azbuf_bitset! {
     unused = 6..=7,
 }
 
-#[derive(Clone, Debug, PartialEq)]
+#[derive(Clone, Debug, PartialEq, Default)]
 pub enum NodeType {
+    #[default]
     Root,
-    Literal { id: String },
+    Literal {
+        id: String,
+    },
     Argument(ArgumentNode),
 }
 

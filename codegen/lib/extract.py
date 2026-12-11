@@ -229,6 +229,8 @@ fabric_version={fabric_api_version}
             break
 
     p.terminate()
+    # make sure we have a \n at the end :>
+    print()
 
     # move the run/pumpkin_extractor_output directory to target_parent_dir
     # delete target_parent_dir if it's empty

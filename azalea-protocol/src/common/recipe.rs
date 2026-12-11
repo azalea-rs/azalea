@@ -2,8 +2,7 @@ use azalea_buf::AzBuf;
 use azalea_registry::{
     HolderSet,
     builtin::{DataComponentKind, ItemKind},
-    data::TrimPattern,
-    item::ItemStack,
+    item::{ItemStackTemplate, components::TrimPattern},
 };
 
 /// [`azalea_registry::builtin::RecipeDisplay`]
@@ -94,7 +93,7 @@ pub struct ItemSlotDisplay {
 }
 #[derive(AzBuf, Clone, Debug, PartialEq)]
 pub struct ItemStackSlotDisplay {
-    pub stack: ItemStack,
+    pub item: ItemStackTemplate,
 }
 #[derive(AzBuf, Clone, Debug, PartialEq)]
 pub struct DyedSlotDemo {

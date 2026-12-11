@@ -11,7 +11,7 @@ use azalea_core::{
 use azalea_registry::{
     data::DimensionKind,
     data_registry::DeserializableDataRegistry,
-    registry_holder::{RegistryHolder, dimension_type::DimensionKindElement},
+    holder::{Registries, dimension_type::DimensionKindElement},
 };
 use tracing::error;
 
@@ -32,7 +32,7 @@ pub struct CommonPlayerSpawnInfo {
 impl CommonPlayerSpawnInfo {
     pub fn dimension_data<'a>(
         &self,
-        registry_holder: &'a RegistryHolder,
+        registry_holder: &'a Registries,
     ) -> Option<&'a DimensionKindElement> {
         let dimension_res = self.dimension_type.resolve(registry_holder);
         let Some(dimension_data) = dimension_res else {

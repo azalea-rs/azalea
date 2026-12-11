@@ -1,7 +1,7 @@
 use azalea_buf::AzBuf;
 use azalea_core::position::Vec3;
 use azalea_protocol_macros::ClientboundGamePacket;
-use azalea_registry::{builtin::SoundEvent, registry_holder::particle::Particle};
+use azalea_registry::holder::{particle::Particle, sound::SoundEvent};
 
 #[derive(AzBuf, ClientboundGamePacket, Clone, Debug, PartialEq)]
 pub struct ClientboundExplode {
@@ -11,6 +11,7 @@ pub struct ClientboundExplode {
     pub explosion_particle: Option<Particle>,
     pub explosion_sound: Option<SoundEvent>,
     pub block_particles: Vec<Weighted<ExplosionParticleInfo>>,
+    pub play_sound: bool,
 }
 
 #[derive(AzBuf, Clone, Debug, PartialEq)]

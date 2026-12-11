@@ -1,6 +1,6 @@
 #![doc = include_str!("../README.md")]
 #![feature(min_specialization)]
-// this is necessary for thiserror backtraces
+#![feature(const_cmp, const_trait_impl, type_info)] // assert_same_variants
 
 mod ctx;
 mod definitions;
@@ -8,6 +8,8 @@ pub mod impls;
 #[doc(hidden)]
 pub mod internal;
 mod serializable_uuid;
+
+use std::any::{Any, TypeId};
 
 pub use azalea_buf_macros::*;
 pub use ctx::{Ctx, ResolverTrait};
@@ -53,6 +55,83 @@ macro_rules! impl_azbuf_bitset {
             }
         }
     };
+}
+
+/// A utility debug function to ensure that two enums have the same variant
+/// names, and in the same order.
+///
+/// This is meant to be used when you're mirroring an auto-generated enum.
+///
+/// ```
+/// # use azalea_buf::assert_same_variants;
+/// enum Thing {
+///     A(String),
+///     B(i32),
+/// }
+/// enum ThingKind {
+///     A,
+///     B,
+/// }
+///
+/// const _: () = assert_same_variants::<Thing, ThingKind>();
+/// ```
+/// ```compile_fail
+/// # use azalea_buf::assert_same_variants;
+/// enum Thing {
+///     B(i32),
+///     A(String),
+/// }
+/// enum ThingKind {
+///     A,
+///     B,
+/// }
+/// const _: () = assert_same_variants::<Thing, ThingKind>();
+/// ```
+pub const fn assert_same_variants<A: Any, B: Any>() {
+    const {
+        let a = TypeId::of::<A>();
+        let b = TypeId::of::<B>();
+        assert!(
+            a.variants() == b.variants(),
+            "mismatching number of variants"
+        );
+        let mut idx = 0;
+        // yay reflection ^-^
+        while idx < a.variants() {
+            let a_name = a.variant(idx).name();
+            let b_name = b.variant(idx).name();
+            if a_name != b_name {
+                // this is just to have a nice panic message, btw. i love
+                // writing code for const functions!
+                let a_bytes = a_name.as_bytes();
+                let b_bytes = b_name.as_bytes();
+
+                let mut msg = [0_u8; 256];
+                let mut msg_idx = 0;
+                while msg_idx < a_bytes.len() {
+                    msg[msg_idx] = a_bytes[msg_idx];
+                    msg_idx += 1;
+                }
+                msg[msg_idx] = b' ';
+                msg[msg_idx + 1] = b'!';
+                msg[msg_idx + 2] = b'=';
+                msg[msg_idx + 3] = b' ';
+                msg_idx += 4;
+                let mut b_idx = 0;
+                while b_idx < b_bytes.len() {
+                    msg[msg_idx] = b_bytes[b_idx];
+                    b_idx += 1;
+                    msg_idx += 1;
+                }
+
+                if let Ok(msg) = str::from_utf8(msg.split_at(msg_idx).0) {
+                    panic!("{}", msg);
+                }
+                unreachable!();
+            }
+            idx += 1;
+        }
+    }
 }
 
 #[cfg(test)]

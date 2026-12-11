@@ -2,17 +2,19 @@ use std::{borrow::Cow, collections::HashSet, sync::Arc};
 
 use azalea_block::{BlockState, fluid_state::FluidState};
 use azalea_core::{
+    aabb::Aabb,
     cursor3d::{Cursor3d, CursorIteration, CursorIterationType},
     math::EPSILON,
     position::{BlockPos, ChunkBlockPos, ChunkPos, ChunkSectionBlockPos, ChunkSectionPos, Vec3},
+};
+use azalea_physics_collision::{
+    BlockWithShape,
+    shape::{BLOCK_SHAPE, Shapes, VoxelShape},
 };
 use azalea_registry::item::ItemStack;
 use azalea_world::{Chunk, World};
 use bevy_ecs::entity::Entity;
 use parking_lot::RwLock;
-
-use super::{BLOCK_SHAPE, Shapes};
-use crate::collision::{Aabb, BlockWithShape, VoxelShape};
 
 pub fn get_block_collisions(world: &World, aabb: &Aabb) -> Vec<VoxelShape> {
     let mut state = BlockCollisionsState::new(world, aabb, EntityCollisionContext::of(None));

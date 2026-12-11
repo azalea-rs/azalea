@@ -1050,9 +1050,7 @@ impl GamePacketHandler<'_> {
             EventType::ChangeGameMode => {
                 as_system::<Query<&mut GameMode>>(self.ecs, |mut query| {
                     let mut game_mode = query.get_mut(self.player).unwrap();
-                    if let Some(new_game_mode) = GameMode::from_id(p.param as u8) {
-                        *game_mode = new_game_mode;
-                    }
+                    *game_mode = GameMode::from_id(p.param as i32);
                 });
             }
             _ => {}

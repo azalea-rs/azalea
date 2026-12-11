@@ -1,5 +1,5 @@
 use azalea_block::BlockState;
-use azalea_buf::AzBuf;
+use azalea_buf::{AzBuf, assert_same_variants};
 use azalea_codec::Codec;
 use azalea_core::{
     color::RgbColor,
@@ -8,7 +8,7 @@ use azalea_core::{
 };
 use azalea_registry_builtin::builtin::BlockKind;
 
-use crate::{builtin::ParticleKind, item::ItemStack};
+use crate::{builtin::ParticleKind, item::ItemStackTemplate};
 
 // the order of this enum must be kept in sync with ParticleKind, otherwise
 // we get errors parsing particles.
@@ -148,6 +148,7 @@ pub enum Particle {
     SulfurCubeGoo,
 }
 const _: () = assert!(size_of::<Particle>() == 16);
+const _: () = assert_same_variants::<Particle, ParticleKind>();
 
 impl Default for Particle {
     fn default() -> Self {
@@ -182,7 +183,7 @@ pub struct ColorParticle {
 
 #[derive(AzBuf, Clone, Debug, Default, PartialEq, Codec)]
 pub struct ItemParticle {
-    pub item: ItemStack,
+    pub item: ItemStackTemplate,
 }
 
 #[derive(AzBuf, Clone, Debug, Default, PartialEq, Codec)]

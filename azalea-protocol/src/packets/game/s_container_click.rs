@@ -47,9 +47,6 @@ impl HashedStack {
     ///
     /// Minecraft uses this whenever the client sends data components to the
     /// server.
-    ///
-    /// The [`RegistryHolder`] is required as some components will hash
-    /// differently based on the server's registries.
     pub fn from_item_stack(item: &ItemStack) -> Self {
         let ItemStack::Present(item) = item else {
             return HashedStack(None);

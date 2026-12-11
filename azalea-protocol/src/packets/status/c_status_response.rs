@@ -6,18 +6,21 @@ use azalea_codec::Codec;
 use azalea_protocol_macros::ClientboundStatusPacket;
 
 #[derive(Clone, Debug, PartialEq, Codec)]
+#[codec(allow_unknown_keys)]
 pub struct Version {
     pub name: String,
     pub protocol: i32,
 }
 
 #[derive(Clone, Debug, PartialEq, Codec)]
+#[codec(allow_unknown_keys)]
 pub struct SamplePlayer {
     pub id: String,
     pub name: String,
 }
 
-#[derive(Clone, Debug, PartialEq, Codec)]
+#[derive(Clone, Debug, PartialEq, Codec, Default)]
+#[codec(allow_unknown_keys)]
 pub struct Players {
     pub max: i32,
     pub online: i32,
@@ -27,6 +30,7 @@ pub struct Players {
 
 // the entire packet is just json, which is why it has Codec
 #[derive(ClientboundStatusPacket, Clone, Debug, PartialEq, Codec)]
+#[codec(allow_unknown_keys)]
 pub struct ClientboundStatusResponse {
     #[codec(lenient)]
     pub description: FormattedText,

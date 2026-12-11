@@ -109,8 +109,12 @@ impl Hunger {
     ///
     /// Note that this doesn't consider our gamemode or passenger status.
     pub fn is_enough_to_sprint(&self) -> bool {
-        // hasEnoughFoodToSprint
-        self.food >= 6
+        // FoodData.hasEnoughFood
+        self.food > 6
+    }
+    pub fn needs_food(&self) -> bool {
+        // FoodData.needsFoodd
+        self.food < 20
     }
 }
 

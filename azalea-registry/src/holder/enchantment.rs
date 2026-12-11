@@ -8,10 +8,10 @@ use crate::{
     HolderSet,
     builtin::EnchantmentEffectComponentKind,
     data::Enchantment,
-    registry_holder::components::{EffectComponentTrait, EffectComponents},
+    holder::components::{EffectComponentTrait, EffectComponents},
 };
 
-#[derive(Codec, Clone, Debug)]
+#[derive(Codec, Clone, Debug, Default)]
 #[codec(allow_unknown_keys)]
 pub struct EnchantmentData {
     pub description: FormattedText,

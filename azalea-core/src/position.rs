@@ -317,7 +317,6 @@ macro_rules! vec3_impl {
         }
 
         azalea_codec::impl_defaultable!($name);
-        #[cfg(feature = "serde")]
         azalea_codec::impl_serde!($name);
     };
 }
@@ -523,6 +522,8 @@ pub struct ChunkPos {
     pub z: i32,
 }
 impl ChunkPos {
+    pub const ZERO: Self = Self { x: 0, z: 0 };
+
     pub fn new(x: i32, z: i32) -> Self {
         ChunkPos { x, z }
     }
@@ -747,7 +748,6 @@ pub struct GlobalPos {
     pub dimension: Identifier,
     pub pos: BlockPos,
 }
-#[cfg(feature = "serde")]
 azalea_codec::impl_serde!(GlobalPos);
 
 impl From<&BlockPos> for ChunkPos {

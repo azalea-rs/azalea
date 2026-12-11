@@ -27,7 +27,7 @@ pub struct Advancement {
     pub sends_telemetry_event: bool,
 }
 
-#[derive(Clone, Debug, PartialEq)]
+#[derive(Clone, Debug, PartialEq, Default)]
 pub struct DisplayInfo {
     pub title: FormattedText,
     pub description: FormattedText,
@@ -93,8 +93,9 @@ impl AzBuf for DisplayInfo {
     }
 }
 
-#[derive(AzBuf, Clone, Copy, Debug, PartialEq)]
+#[derive(AzBuf, Clone, Copy, Debug, PartialEq, Default)]
 pub enum FrameType {
+    #[default]
     Task = 0,
     Challenge = 1,
     Goal = 2,

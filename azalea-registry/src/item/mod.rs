@@ -244,11 +244,11 @@ impl AzBuf for ItemStack {
     fn azalea_read(ctx: azalea_buf::Ctx, buf: &mut Cursor<&[u8]>) -> Result<Self, BufReadError> {
         let count = i32::azalea_read_var(ctx, buf)?;
         if count <= 0 {
-            Ok(ItemStack::Empty)
+            Ok(Self::Empty)
         } else {
             let kind = ItemKind::azalea_read(ctx, buf)?;
             let component_patch = DataComponentPatch::azalea_read(ctx, buf)?;
-            Ok(ItemStack::from(ItemStackData {
+            Ok(Self::from(ItemStackData {
                 count,
                 kind,
                 component_patch,
@@ -257,8 +257,8 @@ impl AzBuf for ItemStack {
     }
     fn azalea_write(&self, ctx: azalea_buf::Ctx, buf: &mut impl Write) -> io::Result<()> {
         match self {
-            ItemStack::Empty => 0_i32.azalea_write_var(ctx, buf)?,
-            ItemStack::Present(i) => {
+            Self::Empty => 0_i32.azalea_write_var(ctx, buf)?,
+            Self::Present(i) => {
                 i.count.azalea_write_var(ctx, buf)?;
                 i.kind.azalea_write(ctx, buf)?;
                 i.component_patch.azalea_write(ctx, buf)?;
@@ -298,12 +298,23 @@ impl From<(ItemKind, i32)> for ItemStackData {
     }
 }
 
-#[derive(Clone, Debug, PartialEq, AzBuf)]
+#[derive(Clone, Default, Debug, PartialEq, AzBuf)]
 pub struct ItemStackTemplate {
     pub kind: ItemKind,
     #[var]
     pub count: i32,
     pub component_patch: DataComponentPatch,
+}
+impl ItemStackTemplate {
+    pub fn with_component<T: components::DataComponentTrait>(
+        mut self,
+        component: impl Into<Option<T>>,
+    ) -> Self {
+        let component: Option<T> = component.into();
+        let component: Option<DataComponent> = component.map(|c| c.into());
+        self.component_patch.insert_component(T::KIND, component);
+        self
+    }
 }
 impl From<ItemKind> for ItemStackTemplate {
     fn from(kind: ItemKind) -> Self {

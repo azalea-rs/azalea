@@ -1,3 +1,5 @@
+import json
+
 from lib.utils import identifier_to_path, to_snake_case, to_camel_case, get_dir_location
 from lib.code.utils import burger_type_to_rust_type, write_packet_file
 from typing import Optional
@@ -16,6 +18,11 @@ AZALEA_TO_MOJMAP_STATE_NAME_MAPPING = {
 }
 
 PACKETS_DIR = "../azalea-protocol/src/packets"
+
+STREAM_CODECS_JSON_DIR = get_dir_location("../azalea-protocol/tests/stream_codecs.json")
+STREAM_CODECS_TEST_DIR = get_dir_location(
+    "../azalea-protocol/tests/test_stream_codecs.rs"
+)
 
 
 def generate_packet(packets_report, packet_name, direction, state):
@@ -157,329 +164,60 @@ def packet_direction_report_to_packet_names(report):
     return names_sorted
 
 
-def get_packets(direction: str, state: str):
-    mod_rs_dir = get_dir_location(f"{PACKETS_DIR}/{state}/mod.rs")
-    with open(mod_rs_dir, "r") as f:
-        mod_rs = f.read().splitlines()
+def set_stream_codecs(pumpkin_stream_codecs, burger_data):
+    with open(STREAM_CODECS_JSON_DIR, "w") as f:
+        f.write(json.dumps(pumpkin_stream_codecs, indent=2))
 
-    in_serverbound = False
-    in_clientbound = False
+    test_code = []
 
-    packet_ids: list[int] = []
-    packet_class_names: list[str] = []
+    for burger_packet_key, packet in burger_data[0]["packets"]["packet"].items():
+        # burger_packet_key is like PLAY_CLIENTBOUND_explode
+        state, direction, packet_name = burger_packet_key.split("_", 2)
+        state = state.lower()
+        state = MOJMAP_TO_AZALEA_STATE_NAME_MAPPING.get(state, state)
+        if state == "handshaking":
+            state = "handshake"
+        direction = direction.lower()
 
-    for line in mod_rs:
-        if line.strip() == "Serverbound => {":
-            in_serverbound = True
-            continue
-        elif line.strip() == "Clientbound => {":
-            in_clientbound = True
-            continue
-        elif line.strip() in ("}", "},"):
-            if (in_serverbound and direction == "serverbound") or (
-                in_clientbound and direction == "clientbound"
-            ):
-                break
-            in_serverbound = in_clientbound = False
+        # these don't really have useful protocol implementations
+        if packet_name in {"bundle", "bundle_delimiter", "custom_payload"}:
             continue
 
-        if (
-            line.strip() == ""
-            or line.strip().startswith("//")
-            or (not in_serverbound and direction == "serverbound")
-            or (not in_clientbound and direction == "clientbound")
-        ):
-            continue
+        # must be like "net.minecraft.network.protocol.game.ClientboundExplodePacket"
+        java_class_name = packet["class"].split(".")[0].replace("/", ".")
+        # must be like "game::ClientboundExplode"
+        azalea_struct_name = f"{state}::{to_camel_case(f'{direction}_{packet_name}')}"
 
-        line_packet_id_hex = line.strip().split(":")[0]
-        assert line_packet_id_hex.startswith("0x")
-        line_packet_id = int(line_packet_id_hex[2:], 16)
-        packet_ids.append(line_packet_id)
-
-        packet_class_name = line.strip().split(":")[1].strip()
-        packet_class_names.append(packet_class_name)
-
-    return packet_ids, packet_class_names
-
-
-def burger_instruction_to_code(
-    instructions: list[dict],
-    index: int,
-    generated_packet_code: list[str],
-    obfuscated_class_name: str,
-    uses: set,
-    extra_code: list[str],
-    known_variable_types={},
-) -> Optional[int]:
-    """
-    Generate a field for an instruction, returns the number of instructions to skip (if any).
-    """
-    instruction = instructions[index]
-    next_instruction = (
-        instructions[index + 1] if index + 1 < len(instructions) else None
-    )
-    next_next_instruction = (
-        instructions[index + 2] if index + 2 < len(instructions) else None
-    )
-
-    is_var = False
-    skip = 0
-    field_type_rs = None
-    field_comment = None
-
-    print("instruction", instruction, next_instruction, next_next_instruction)
-
-    # iterators
-    if (
-        instruction["operation"] == "write"
-        and instruction["field"].endswith(".size()")
-        and next_instruction
-        and next_instruction["type"] == "Iterator"
-        and next_next_instruction
-        and next_next_instruction["operation"] == "loop"
-    ):
-        field_name = instruction["field"].split("/")[0]
-
-        # figure out what kind of iterator it is
-        loop_instructions = next_next_instruction["instructions"]
-        if len(loop_instructions) == 2:
-            entry_type_rs, is_var, value_uses, extra_code = burger_type_to_rust_type(
-                loop_instructions[1]["type"],
-                None,
-                loop_instructions[1],
-                obfuscated_class_name,
-            )
-            field_type_rs = f"Vec<{entry_type_rs}>"
-            uses.update(value_uses)
-        elif len(loop_instructions) == 3:
-            is_map = loop_instructions[0]["type"].startswith("Map.Entry<")
-            if is_map:
-                assert loop_instructions[1]["field"].endswith(".getKey()")
-                assert loop_instructions[2]["field"].endswith(".getValue()")
-
-                # generate the type for the key
-                key_type_rs, is_key_var, key_uses, key_extra_code = (
-                    burger_type_to_rust_type(
-                        loop_instructions[1]["type"],
-                        None,
-                        loop_instructions[1],
-                        obfuscated_class_name,
-                    )
-                )
-                uses.update(key_uses)
-                extra_code.extend(key_extra_code)
-
-                # generate the type for the value
-                value_type_rs, is_value_var, value_uses, value_extra_code = (
-                    burger_type_to_rust_type(
-                        loop_instructions[2]["type"],
-                        None,
-                        loop_instructions[2],
-                        obfuscated_class_name,
-                    )
-                )
-                uses.update(value_uses)
-                extra_code.extend(value_extra_code)
-
-                field_type_rs = f"HashMap<{key_type_rs}, {value_type_rs}>"
-                uses.add("std::collections::HashMap")
-
-                # only the key is var since the value can be made var in other ways
-                is_var = is_key_var
-
-        skip = 2  # skip the next 2 instructions
-
-    # Option<T>
-    elif (
-        instruction["operation"] == "write"
-        and (
-            instruction["field"].endswith(".isPresent()")
-            or instruction["field"].endswith(" != null")
+        test_code.append(f'let key = "{java_class_name}::STREAM_CODEC";')
+        test_code.append(
+            f"test_case::<azalea_protocol::packets::{azalea_struct_name}>(key, &ctx);"
         )
-        and next_instruction
-        and (
-            next_instruction.get("condition", "").endswith(".isPresent()")
-            or next_instruction.get("condition", "").endswith(" != null")
-        )
-    ):
-        print("ok is option")
-        field_name = instruction["field"].split(".")[0].split(" ")[0]
+        test_code.append("")
 
-        # if obfuscated_field_name in known_variable_types:
-        # just use the known name since it's not gonna be in the mappings
-        # obfuscated_field_name = known_variable_types[obfuscated_field_name]
+    code = f"""//! This code is @generated by codegen/genpackets.py, don't edit it manually!
 
-        if field_name is None:
-            field_name = field_name.split("/")[-1]
-        if "<" in field_name:
-            field_name = "value"
+use azalea_registry::{{holder::particle::Particle, item::components::patch::DataComponentPatch}};
 
-        condition_instructions = next_instruction["instructions"]
+use crate::stream_codecs::{{Ctx, test_case}};
 
-        condition_types_rs = []
-        for condition_instruction in condition_instructions:
-            print("condition_instruction", condition_instruction)
-            if "type" not in condition_instruction:
-                # weird type, maybe it's a loop or something
-                condition_types_rs.append(
-                    'todo!("weird type, maybe it\'s a loop or something")'
-                )
-                continue
-            condition_type_rs, is_var, this_uses, this_extra_code = (
-                burger_type_to_rust_type(
-                    condition_instruction["type"],
-                    None,
-                    condition_instruction,
-                    obfuscated_class_name,
-                )
-            )
-            condition_types_rs.append(condition_type_rs)
-            uses.update(this_uses)
-            extra_code.extend(this_extra_code)
-        field_type_rs = (
-            f"Option<({', '.join(condition_types_rs)})>"
-            if len(condition_types_rs) != 1
-            else f"Option<{condition_types_rs[0]}>"
-        )
-        skip = 1
-    else:
-        field_type = instruction["type"]
-        field_name = instruction["field"]
+mod stream_codecs;
 
-        if field_name.startswith("(float)"):
-            field_name = field_name[len("(float)") :]
+#[test]
+fn stream_codecs() {{
+    let mut ctx = Ctx::default();
 
-        field_type_rs, is_var, instruction_uses, instruction_extra_code = (
-            burger_type_to_rust_type(
-                field_type, field_name, instruction, obfuscated_class_name
-            )
-        )
+    // check some particularly expensive types first
+    let key = "net.minecraft.core.component.DataComponentPatch::STREAM_CODEC";
+    test_case::<DataComponentPatch>(key, &ctx);
+    ctx.seen_data_component_patch = true;
 
-        if field_name in known_variable_types:
-            # just use the known name since it's not gonna be in the mappings
-            pass
+    let key = "net.minecraft.core.particles.ParticleTypes::STREAM_CODEC";
+    test_case::<Particle>(key, &ctx);
+    ctx.check_seen_key(key);
 
-        elif "." in field_name or " " in field_name or "(" in field_name:
-            field_type_rs2, field_name, field_comment = burger_field_to_type(
-                field_name,
-                obfuscated_class_name,
-                known_variable_types,
-            )
-            if not field_type_rs2:
-                generated_packet_code.append(f"// TODO: {instruction}")
-                return
-            if field_name in known_variable_types:
-                # just use the known name since it's not gonna be in the mappings
-                field_name = known_variable_types[field_name]
-                print("got obfuscated_field_name", field_name)
+    {"\n".join(test_code)}
+}}
+"""
 
-        uses.update(instruction_uses)
-        extra_code.extend(instruction_extra_code)
-
-    if not field_name:
-        generated_packet_code.append(f"// TODO: unknown field {instruction}")
-        return skip
-
-    if is_var:
-        generated_packet_code.append("#[var]")
-    line = f"pub {to_snake_case(field_name)}: {field_type_rs or 'todo!()'},"
-    if field_comment:
-        line += f" // {field_comment}"
-    generated_packet_code.append(line)
-
-    return skip
-
-
-def burger_field_to_type(
-    field, obfuscated_class_name: str, known_variable_types={}
-) -> tuple[Optional[str], str, Optional[str]]:
-    """
-    Returns field_type_rs, obfuscated_field_name, field_comment
-    """
-    # match `(x) ? 1 : 0`
-    match = re.match(r"\((.*)\) \? 1 : 0", field)
-    if match:
-        return ("bool", match.group(1), None)
-    match = re.match(r"^\w+\.\w+\(\)$", field)
-    if match:
-        print("field", field)
-        first_type = field.split(".")[0]
-        second_type = field.split(".")[1].split("(")[0]
-        # first = mappings.get_field(obfuscated_class_name, obfuscated_first)
-        if first_type in known_variable_types:
-            first_type = known_variable_types[first_type]
-        first_type_short = first_type.split("/")[-1]
-        if second_type in {"byteValue"}:
-            return (first_type_short, first_type, None)
-        return (
-            first_type_short,
-            first_type,
-            f"TODO: Does {first_type_short}::{second_type}, may not be implemented",
-        )
-    return None, field, None
-
-
-def change_packet_ids(id_map: dict[int, int], direction: str, state: str):
-    existing_packet_ids, existing_packet_class_names = get_packets(direction, state)
-
-    new_packet_ids = []
-
-    for packet_id in existing_packet_ids:
-        new_packet_id = id_map.get(packet_id, packet_id)
-        if new_packet_id in new_packet_ids:
-            raise Exception("Two packets have the same id")
-        new_packet_ids.append(new_packet_id)
-
-    set_packets(new_packet_ids, existing_packet_class_names, direction, state)
-
-
-def remove_packet_ids(removing_packet_ids: list[int], direction: str, state: str):
-    existing_packet_ids, existing_packet_class_names = get_packets(direction, state)
-
-    new_packet_ids = []
-    new_packet_class_names = []
-
-    for packet_id, packet_class_name in zip(
-        existing_packet_ids, existing_packet_class_names
-    ):
-        if packet_id in removing_packet_ids:
-            try:
-                os.remove(
-                    f"../azalea-protocol/src/packets/{state}/{packet_class_name}.rs"
-                )
-            except Exception:
-                pass
-        else:
-            new_packet_ids.append(packet_id)
-            new_packet_class_names.append(packet_class_name)
-
-    set_packets(new_packet_ids, new_packet_class_names, direction, state)
-
-
-def are_packet_instructions_identical(old_packet, new_packet):
-    old_packet = old_packet or []
-    new_packet = new_packet or []
-
-    if len(old_packet) != len(new_packet):
-        return False
-
-    for old_field, new_field in zip(old_packet, new_packet):
-        if old_field["operation"] != new_field["operation"]:
-            return False
-        if new_field["operation"] == "write":
-            if burger_type_to_rust_type(
-                old_field.get("type")
-            ) != burger_type_to_rust_type(new_field.get("type")):
-                return False
-        else:
-            # comparing is too complicated here since it's possible the type has variables
-            # so we just don't
-            pass
-
-        if "instructions" in old_field and "instructions" in new_field:
-            if not are_packet_instructions_identical(
-                old_field["instructions"], new_field["instructions"]
-            ):
-                return False
-
-    return True
+    with open(STREAM_CODECS_TEST_DIR, "w") as f:
+        f.write(code)

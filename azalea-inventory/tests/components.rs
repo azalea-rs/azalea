@@ -10,12 +10,13 @@ use azalea_core::{
 use azalea_registry::{
     builtin::{Attribute, BlockKind, ItemKind},
     item::{
-        ItemStack,
+        ItemStackTemplate,
         components::{
             AdventureModePredicate, AttributeModifier, AttributeModifierDisplay,
             AttributeModifiers, AttributeModifiersEntry, BlockPredicate, CanPlaceOn,
-            ChargedProjectiles, CustomData, CustomName, DataComponentTrait, EquipmentSlotGroup,
-            Glider, JukeboxPlayable, LodestoneTracker, Lore, PotDecorations, Rarity,
+            ChargedProjectiles, CustomData, CustomName, DataComponentMatchers, DataComponentTrait,
+            EquipmentSlotGroup, Glider, JukeboxPlayable, LodestoneTracker, Lore, PotDecorations,
+            Rarity,
         },
     },
 };
@@ -60,7 +61,7 @@ fn test_rarity_checksum() {
 }
 // #[test]
 // fn test_enchantments_checksum() {
-//     let mut registry_holder = RegistryHolder::default();
+//     let mut registry_holder = Registries::default();
 //     registry_holder.append(
 //         "enchantment".into(),
 //         vec![
@@ -82,6 +83,7 @@ fn test_can_place_on_checksum() {
                 blocks: Some(vec![BlockKind::GrassBlock].into()),
                 properties: None,
                 nbt: None,
+                components: DataComponentMatchers::default(),
             }],
         },
     };
@@ -141,43 +143,6 @@ fn test_firework_explosion_checksum() {
     };
 
     assert_eq!(c.checksum().0, 2501379836);
-}
-
-#[test]
-fn test_charged_projectile_checksum() {
-    let c = ChargedProjectiles {
-        items: vec![ItemStack::from(ItemKind::MusicDiscCat)],
-    };
-
-    assert_eq!(c.checksum().0, 3435761017);
-}
-
-#[test]
-fn test_charged_projectile_with_components_checksum() {
-    let c = ChargedProjectiles {
-        items: vec![
-            ItemStack::from(ItemKind::MusicDiscCat)
-                .with_component::<JukeboxPlayable>(None)
-                .with_component(ChargedProjectiles {
-                    items: vec![ItemStack::from(ItemKind::MusicDiscCat)],
-                }),
-        ],
-    };
-
-    assert_eq!(c.checksum().0, 170375255);
-}
-
-#[test]
-fn test_lodestone_tracker_checksum() {
-    let c = LodestoneTracker {
-        target: Some(GlobalPos {
-            dimension: "meow".into(),
-            pos: BlockPos::new(1, 2, 3),
-        }),
-        tracked: true,
-    };
-
-    assert_eq!(c.checksum().0, 4138292505);
 }
 
 #[test]

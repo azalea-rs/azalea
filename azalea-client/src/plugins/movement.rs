@@ -16,7 +16,9 @@ use azalea_entity::{
 use azalea_physics::{
     PhysicsSystems, ai_step,
     client_movement::{ClientMovementState, SprintDirection, WalkDirection},
-    collision::entity_collisions::{AabbQuery, CollidableEntityQuery, update_last_bounding_box},
+    collision_impl::entity_collisions::{
+        AabbQuery, CollidableEntityQuery, update_last_bounding_box,
+    },
     travel::{no_collision, travel},
 };
 use azalea_protocol::{

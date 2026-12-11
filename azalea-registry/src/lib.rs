@@ -3,13 +3,21 @@
 #![feature(min_specialization)]
 // used by the `registry!` macro
 #![feature(const_trait_impl, const_cmp)]
+// used for the deprecated Key aliases
+#![feature(macro_metavar_expr_concat)]
 
 pub use azalea_registry_builtin::*;
 pub mod data;
 pub mod data_registry;
+pub mod holder;
 pub mod item;
-pub mod registry_holder;
 pub mod tags;
+
+#[doc(hidden)]
+#[deprecated = "renamed to `holder`."]
+pub mod registry_holder {
+    pub use crate::holder::*;
+}
 
 use std::{
     fmt::{self, Debug},
@@ -22,7 +30,8 @@ use azalea_codec::Codec;
 use azalea_core::identifier::Identifier;
 pub use azalea_registry_macros as macros;
 
-pub trait Registry: AzBuf + Ord + Clone + Hash + Into<Identifier> + TryFrom<Identifier>
+pub trait Registry:
+    AzBuf + Ord + Clone + Hash + Into<Identifier> + TryFrom<Identifier> + 'static
 where
     Self: Sized,
 {
@@ -42,6 +51,13 @@ impl<T: BuiltinRegistry> Registry for T {
         Ok(self.builtin_into_id())
     }
 }
+
+#[doc(hidden)]
+#[deprecated = "merged into `Registry`."]
+pub trait DataRegistry: Registry {}
+#[doc(hidden)]
+#[deprecated = "merged into `Registry`."]
+pub trait DataRegistryKey: Registry {}
 
 /// A registry that might not be present.
 ///

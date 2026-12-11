@@ -13,11 +13,11 @@ use azalea_core::{
 };
 use azalea_registry::{
     builtin::{VillagerKind, VillagerProfession},
+    holder::particle::Particle,
     item::{
         ItemStack,
         components::{self, DyeColor},
     },
-    registry_holder::particle::Particle,
 };
 use derive_more::Deref;
 use enum_as_inner::EnumAsInner;

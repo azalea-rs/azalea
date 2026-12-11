@@ -14,6 +14,7 @@ rand.workspace = true
 azalea-block.workspace = true
 azalea-buf.workspace = true
 azalea-core = { workspace = true, features = ["bevy_ecs"] }
+azalea-physics-collision.workspace = true
 azalea-registry.workspace = true
 bevy_ecs.workspace = true
 derive_more = { workspace = true, features = ["deref", "deref_mut"] }

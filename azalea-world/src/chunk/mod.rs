@@ -14,6 +14,7 @@ use azalea_core::{
     heightmap_kind::HeightmapKind,
     position::{ChunkBiomePos, ChunkBlockPos, ChunkSectionBiomePos, ChunkSectionBlockPos},
 };
+use azalea_registry::{data::Biome, holder::Registries};
 use tracing::warn;
 
 use crate::{biome_id::BiomeId, heightmap::Heightmap, palette::PalettedContainer};
@@ -157,6 +158,19 @@ impl Chunk {
         let chunk_section_pos = ChunkSectionBiomePos::from(pos);
         Some(section.get_biome_id(chunk_section_pos))
     }
+
+    /// Get the [`BiomeId`] at the given position.
+    ///
+    /// Returns `None` if it's out of bounds or the biome has an invalid ID.
+    pub fn get_biome(
+        &self,
+        registries: &Registries,
+        pos: ChunkBiomePos,
+        min_y: i32,
+    ) -> Option<Biome> {
+        self.get_biome_id(pos, min_y)
+            .and_then(|b| b.into_biome(registries).ok())
+    }
 }
 
 /// Get the block state at the given position from a list of sections. Returns
@@ -231,7 +245,11 @@ impl Section {
         pos: ChunkSectionBlockPos,
         state: BlockState,
     ) -> BlockState {
-        let previous_state = self.states.get_and_set(pos, state);
+        // registries are only used for biomes, so....... we might as well make
+        // it easier for the user by not requiring them to pass registries <3
+        let registries = Registries::default();
+
+        let previous_state = self.states.get_and_set(&registries, pos, state);
 
         if previous_state.is_air() && !state.is_air() {
             self.block_count += 1;
@@ -245,11 +263,21 @@ impl Section {
     pub fn get_biome_id(&self, pos: ChunkSectionBiomePos) -> BiomeId {
         self.biomes.get(pos)
     }
-    pub fn set_biome_id(&mut self, pos: ChunkSectionBiomePos, biome: BiomeId) {
-        self.biomes.set(pos, biome);
+    pub fn set_biome_id(
+        &mut self,
+        registries: &Registries,
+        pos: ChunkSectionBiomePos,
+        biome: BiomeId,
+    ) {
+        self.biomes.set(registries, pos, biome);
     }
-    pub fn get_and_set_biome_id(&mut self, pos: ChunkSectionBiomePos, biome: BiomeId) -> BiomeId {
-        self.biomes.get_and_set(pos, biome)
+    pub fn get_and_set_biome_id(
+        &mut self,
+        registries: &Registries,
+        pos: ChunkSectionBiomePos,
+        biome: BiomeId,
+    ) -> BiomeId {
+        self.biomes.get_and_set(registries, pos, biome)
     }
 }
 
@@ -287,12 +315,15 @@ mod tests {
     #[test]
     fn serialize_and_deserialize_section() {
         let mut states = PalettedContainer::new();
+        let registries = Registries::default();
 
         states.set(
+            &registries,
             SectionPos::new(1, 2, 3),
             BlockState::try_from(BlockState::MAX_STATE).unwrap(),
         );
         states.set(
+            &registries,
             SectionPos::new(4, 5, 6),
             BlockState::try_from(BlockState::MAX_STATE).unwrap(),
         );
@@ -312,5 +343,17 @@ mod tests {
         assert_eq!(cur.position(), buf.len() as u64);
 
         assert_eq!(section, deserialized_section);
+    }
+
+    #[test]
+    fn test_set_every_block_state() {
+        let mut section = Section::default();
+
+        for id in 0..BlockState::MAX_STATE {
+            let pos = ChunkSectionBlockPos::new(0, 0, 0);
+            let state = BlockState::try_from(id).unwrap();
+            section.get_and_set_block_state(pos, state);
+            assert_eq!(section.get_block_state(pos), state);
+        }
     }
 }

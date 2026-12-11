@@ -26,7 +26,7 @@ pub enum CacheError {
     Parse(serde_json::Error),
 }
 
-#[derive(Debug, Deserialize, Serialize)]
+#[derive(Debug, Clone, Deserialize, Serialize)]
 pub struct CachedAccount {
     #[serde(alias = "email")]
     pub cache_key: String,

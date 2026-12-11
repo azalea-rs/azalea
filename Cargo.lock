@@ -244,6 +244,7 @@ dependencies = [
  "azalea-buf",
  "azalea-chat",
  "azalea-client",
+ "azalea-codec",
  "azalea-core",
  "azalea-entity",
  "azalea-inventory",
@@ -268,7 +269,6 @@ dependencies = [
  "radix-heap",
  "rand 0.10.4",
  "rustc-hash 2.1.3",
- "serde",
  "thiserror 2.0.21",
  "tokio",
  "tracing",
@@ -541,6 +541,7 @@ dependencies = [
  "azalea-core",
  "azalea-entity",
  "azalea-inventory",
+ "azalea-physics-collision",
  "azalea-registry",
  "azalea-world",
  "bevy_app",
@@ -548,6 +549,15 @@ dependencies = [
  "parking_lot 0.13.0",
  "tracing",
  "uuid",
+]
+
+[[package]]
+name = "azalea-physics-collision"
+version = "0.16.0+mc26.4-snapshot-8"
+dependencies = [
+ "azalea-block",
+ "azalea-core",
+ "azalea-registry",
 ]
 
 [[package]]
@@ -628,6 +638,7 @@ dependencies = [
  "azalea-buf",
  "azalea-codec",
  "azalea-core",
+ "azalea-registry",
  "azalea-registry-macros",
 ]
 
@@ -646,6 +657,7 @@ dependencies = [
  "azalea-block",
  "azalea-buf",
  "azalea-core",
+ "azalea-physics-collision",
  "azalea-registry",
  "bevy_ecs",
  "criterion",

@@ -352,7 +352,6 @@ impl AzBuf for FormattedText {
         let Some(nbt) = simdnbt::borrow::read_optional_tag(buf)? else {
             return Ok(FormattedText::default());
         };
-
         FormattedText::codec_read(&nbt.as_tag().to_owned())
             .map_err(|e| BufReadError::custom(e.to_string()))
     }

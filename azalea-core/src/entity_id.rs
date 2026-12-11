@@ -5,6 +5,7 @@ use std::{
 };
 
 use azalea_buf::{AzBuf, AzBufVar, BufReadError};
+use azalea_codec::Codec;
 use derive_more::{Deref, DerefMut};
 
 // note: this is here instead of in azalea-entity because azalea-world depends
@@ -28,8 +29,11 @@ use derive_more::{Deref, DerefMut};
 ///
 /// [`Entity`]: bevy_ecs::entity::Entity
 #[cfg_attr(feature = "bevy_ecs", derive(bevy_ecs::component::Component))]
-#[derive(Clone, Copy, Debug, Default, Deref, DerefMut, Eq, PartialEq)]
+#[derive(Clone, Copy, Debug, Default, Deref, DerefMut, Eq, PartialEq, Codec)]
 pub struct MinecraftEntityId(pub i32);
+
+// provided for user convenience
+azalea_codec::impl_serde!(MinecraftEntityId);
 
 impl Hash for MinecraftEntityId {
     fn hash<H: Hasher>(&self, hasher: &mut H) {

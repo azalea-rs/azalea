@@ -7,7 +7,7 @@ use azalea_core::{
 };
 use azalea_registry::builtin::BlockKind;
 
-use crate::collision::{VoxelShape, blocks::RANDOM_SHAPE_OFFSETS_MAP};
+use crate::{VoxelShape, blocks::RANDOM_SHAPE_OFFSETS_MAP, shape::EMPTY_SHAPE};
 
 /// Adds the random offset for the shape, given the block state and position.
 ///
@@ -20,7 +20,7 @@ pub fn apply_shape_offset(
 ) -> Cow<'static, VoxelShape> {
     // don't waste time checking the block if it's already known to be empty.
     // also, it's faster to compare addresses than to call `.is_empty`.
-    if std::ptr::eq(shape, &*super::EMPTY_SHAPE) {
+    if std::ptr::eq(shape, &*EMPTY_SHAPE) {
         return Cow::Borrowed(shape);
     }
 

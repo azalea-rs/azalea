@@ -24,6 +24,28 @@ use std::ops::Deref;
 
 pub use azalea_auth as auth;
 pub use azalea_block as block;
+pub use azalea_brigadier as brigadier;
+pub use azalea_buf as buf;
+pub use azalea_chat::FormattedText;
+pub use azalea_client::*;
+pub use azalea_codec as codec;
+pub use azalea_core as core;
+pub use azalea_core::identifier::Identifier;
+// these are re-exported on this level because they're very common
+pub use azalea_core::position::{BlockPos, Vec3};
+pub use azalea_entity as entity;
+pub use azalea_physics as physics;
+pub use azalea_protocol as protocol;
+pub use azalea_registry as registry;
+pub use azalea_world as world;
+pub use bevy_app as app;
+pub use bevy_ecs as ecs;
+use bevy_ecs::{component::Component, resource::Resource};
+pub use bevy_log;
+pub use builder::ClientBuilder;
+use futures::future::BoxFuture;
+pub use join_opts::JoinOpts;
+
 #[doc(hidden)]
 #[deprecated = "moved to `azalea::block`"]
 pub mod blocks {
@@ -35,17 +57,6 @@ pub mod blocks {
     // most users :(
 }
 
-pub use azalea_brigadier as brigadier;
-pub use azalea_buf as buf;
-pub use azalea_chat::FormattedText;
-pub use azalea_client::*;
-pub use azalea_core as core;
-// these are re-exported on this level because they're very common
-pub use azalea_core::position::{BlockPos, Vec3};
-pub use azalea_entity as entity;
-pub use azalea_physics as physics;
-pub use azalea_protocol as protocol;
-pub use azalea_registry as registry;
 #[doc(hidden)]
 #[deprecated(note = "renamed to `Identifier`.")]
 pub type ResourceLocation = azalea_core::identifier::Identifier;
@@ -54,18 +65,27 @@ pub type ResourceLocation = azalea_core::identifier::Identifier;
 // pub use azalea_chat as chat;
 pub mod chat {
     pub use azalea_chat::*;
+    #[doc(hidden)]
     #[deprecated = "moved to `azalea::client_chat`."]
     pub type ChatPacket = azalea_client::client_chat::ChatPacket;
+    #[doc(hidden)]
+    #[deprecated = "moved to `azalea::client_chat`."]
+    pub type SendChatEvent = azalea_client::client_chat::SendChatEvent;
+    #[doc(hidden)]
+    #[deprecated = "moved to `azalea::client_chat`."]
+    pub type ChatReceivedEvent = azalea_client::client_chat::ChatReceivedEvent;
 }
 
-pub use azalea_core::identifier::Identifier;
-pub use azalea_world as world;
-pub use bevy_app as app;
-pub use bevy_ecs as ecs;
-use bevy_ecs::{component::Component, resource::Resource};
-pub use builder::ClientBuilder;
-use futures::future::BoxFuture;
-pub use join_opts::JoinOpts;
+// pub use azalea_inventory as inventory;
+pub mod inventory {
+    pub use azalea_inventory::*;
+    #[doc(hidden)]
+    #[deprecated = "moved to `azalea::client_inventory`."]
+    pub type ContainerClickEvent = azalea_client::client_inventory::ContainerClickEvent;
+    #[doc(hidden)]
+    #[deprecated = "moved to `azalea::client_inventory`."]
+    pub type InventorySystems = azalea_client::client_inventory::InventorySystems;
+}
 
 pub use crate::{
     client_impl::{Client, StartClientOpts, error},
@@ -80,6 +100,10 @@ pub type Result<T> = error::AzaleaResult<T>;
 
 pub type BoxHandleFn<S, R> = Box<dyn Fn(Client, Event, S) -> BoxFuture<'static, R> + Send>;
 pub type HandleFn<S, Fut> = fn(Client, Event, S) -> Fut;
+
+#[doc(hidden)]
+#[deprecated = "moved to `player::GameProfileComponent`."]
+pub type GameProfileComponent = crate::player::GameProfileComponent;
 
 /// A marker that can be used in place of a State in [`ClientBuilder`] or
 /// [`SwarmBuilder`].

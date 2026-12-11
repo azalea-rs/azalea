@@ -22,7 +22,7 @@ workspace = true
 default = ["serde_json", "simdnbt", "uuid", "indexmap"]
 
 serde_json = ["dep:serde_json", "dep:serde"]
+simd-json = ["dep:simd-json"]
 simdnbt = ["dep:simdnbt"]
 uuid = ["dep:uuid"]
 indexmap = ["dep:indexmap"]
-simd-json = ["dep:simd-json"]

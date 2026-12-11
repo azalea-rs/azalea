@@ -22,7 +22,7 @@ use azalea_entity::{
 };
 use azalea_physics::{
     PhysicsSystems, client_movement::ClientMovementState,
-    collision::entity_collisions::update_last_bounding_box,
+    collision_impl::entity_collisions::update_last_bounding_box,
 };
 use azalea_protocol::packets::game::{
     ServerboundInteract, ServerboundPunch, ServerboundUseItem, s_interact::InteractionHand,

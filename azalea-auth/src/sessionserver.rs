@@ -51,6 +51,7 @@ pub struct ForbiddenError {
     pub path: String,
 }
 
+#[derive(Clone)]
 pub struct SessionServerJoinOpts<'a> {
     pub access_token: &'a str,
     /// Given to us by the

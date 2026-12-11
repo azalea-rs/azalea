@@ -9,13 +9,14 @@ use azalea_entity::{
     metadata::{FallFlying, Sprinting},
     move_relative, view_vector,
 };
+use azalea_physics_collision::shape::Shapes;
 use azalea_world::{World, WorldName, Worlds};
 use bevy_ecs::prelude::*;
 
 use crate::{
     client_movement::ClientMovementState,
-    collision::{
-        MoveCtx, MoverType, Shapes,
+    collision_impl::{
+        MoveCtx, MoverType,
         entity_collisions::{AabbQuery, CollidableEntityQuery, get_entity_collisions},
         move_colliding,
         world_collisions::{get_block_and_liquid_collisions, get_block_collisions},
