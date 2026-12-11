@@ -9,7 +9,7 @@ repository.workspace = true
 [dependencies]
 azalea-buf.workspace = true
 azalea-chat = { workspace = true, features = ["azalea-buf"] }
-azalea-codec = { workspace = true, features = ["simdnbt", "uuid"] }
+azalea-codec = { workspace = true, features = ["simdnbt", "uuid", "indexmap"] }
 azalea-core.workspace = true
 azalea-registry-macros.workspace = true
 azalea-registry-builtin.workspace = true

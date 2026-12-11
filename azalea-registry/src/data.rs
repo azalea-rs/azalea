@@ -97,11 +97,11 @@ macro_rules! data_registry {
             }
         }
 
-        impl<O: azalea_codec::Ops> azalea_codec::Codec<O> for $enum_name {
-            fn codec_read(ops: &O) -> azalea_codec::error::ReadResult<Self> {
+        impl azalea_codec::Codec for $enum_name {
+            fn codec_read<O: azalea_codec::Ops>(ops: &O) -> azalea_codec::error::ReadResult<Self> {
                 Identifier::codec_read(ops).map(Self::from)
             }
-            fn codec_write(&self) -> azalea_codec::error::WriteResult<O> {
+            fn codec_write<O: azalea_codec::Ops>(&self) -> azalea_codec::error::WriteResult<O> {
                 Identifier::from(self.clone()).codec_write()
             }
         }

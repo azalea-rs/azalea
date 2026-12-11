@@ -30,9 +30,7 @@ use crate::{
     data::{self, BannerPatternKind, DamageKind, Enchantment, TrimMaterialKind, TrimPatternKind},
     holder::sound::SoundEvent,
     item::{
-        ItemStackTemplate,
-        checksum::{Checksum, ChecksumOps},
-        components::patch::DataComponents,
+        ItemStackTemplate, checksum::Checksum, components::patch::DataComponents,
         consume_effect::ConsumeEffect,
     },
 };
@@ -140,7 +138,7 @@ macro_rules! define_data_components {
 }
 
 pub trait DataComponentTrait:
-    Send + Sync + Clone + Into<DataComponent> + Codec<ChecksumOps> + Sized + 'static
+    Send + Sync + Clone + Into<DataComponent> + Codec + Sized + 'static
 {
     const KIND: DataComponentKind;
     fn checksum(&self) -> Checksum {

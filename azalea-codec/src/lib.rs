@@ -46,18 +46,18 @@ pub use simd_json;
 /// When possible, you should prefer to use the
 /// [`Codec`](azalea_codec_macros::Codec) derive macro.
 #[diagnostic::on_unimplemented(message = "type `{Self}` does not implement `azalea_codec::Codec`.")]
-pub trait Codec<O: Ops>: Sized {
+pub trait Codec: Sized {
     type Incomplete = ReadResult<Self>;
 
     /// Convert from a **data format** to a **data structure**.
-    fn codec_read(ops: &O) -> ReadResult<Self>;
+    fn codec_read<O: Ops>(ops: &O) -> ReadResult<Self>;
     // ^ this takes in a reference for user ergonomics and performance. many
     // implementations will be calling read on the same object many times (to
     // try different ways of deserializing it), and being required to clone the
     // entire thing every time would be a shame.
 
     /// Convert from a **data structure** to a **data format**.
-    fn codec_write(&self) -> WriteResult<O>;
+    fn codec_write<O: Ops>(&self) -> WriteResult<O>;
 }
 /// Implement [`Codec`] for a type that's `Into<T>` and `From<T>` for another
 /// type that's already a `Codec`.
@@ -71,21 +71,21 @@ pub trait Codec<O: Ops>: Sized {
 #[macro_export]
 macro_rules! impl_codec_from {
     ($(<$($generic:ident$(: $constraint:ident $(+ $constraint2:ident)*  )?),*>)? $this:ident $(<$($this_generic:ident),+>)?, $other:ty, struct $incomplete:ident) => {
-        impl<O: $crate::Ops $($(, $generic: $crate::Codec<O> $(+ $constraint $(+$constraint2)*)*)*)?> $crate::Codec<O> for $this $(<$($this_generic),*>)? {
-            type Incomplete = $incomplete<O $($(, $this_generic)*)?>;
-            fn codec_read(ops: &O) -> $crate::error::ReadResult<Self> {
+        impl $(<$($generic: $crate::Codec $(+ $constraint $(+$constraint2)*)*,)*>)? $crate::Codec for $this $(<$($this_generic),*>)? {
+            type Incomplete = $incomplete<$($($this_generic),*)?>;
+            fn codec_read<O: $crate::Ops>(ops: &O) -> $crate::error::ReadResult<Self> {
                 <$other>::codec_read(ops).map(Into::into)
             }
-            fn codec_write(&self) -> $crate::error::WriteResult<O> {
+            fn codec_write<O: $crate::Ops>(&self) -> $crate::error::WriteResult<O> {
                 <$other>::from(self.clone()).codec_write()
             }
         }
         #[doc(hidden)]
         #[allow(nonstandard_style)]
-        pub struct $incomplete<O: $crate::Ops $($(, $generic: $crate::Codec<O> $(+ $constraint $(+$constraint2)*)*)*)?>(
-            pub <$other as $crate::Codec<O>>::Incomplete
+        pub struct $incomplete $(<$($generic: $crate::Codec $(+ $constraint $(+$constraint2)*)*,)*>)?(
+            pub <$other as $crate::Codec>::Incomplete
         );
-        impl<O: $crate::Ops $($(, $generic: $crate::Codec<O> $(+ $constraint $(+$constraint2)*)*)*)?> $crate::Incomplete for $incomplete<O $($(, $this_generic)*)?> {
+        impl<$($($generic: $crate::Codec $(+ $constraint $(+$constraint2)*)*),*)?> $crate::Incomplete for $incomplete$(<$($this_generic),*>)? {
             type Complete = $this $(<$($this_generic),*>)?;
             fn new(name: &'static str) -> Self {
                 Self(<_>::new(name))
@@ -95,9 +95,9 @@ macro_rules! impl_codec_from {
             }
         }
 
-        impl<O: $crate::Ops, $($($generic: Codec<O> $(+ $constraint $(+ $constraint2)*)?),*)?> $crate::NewOk<O> for $incomplete<O $($(, $this_generic)*)?>
+        impl $(<$($generic: $crate::Codec $(+ $constraint $(+ $constraint2)*)?),*>)? $crate::NewOk for $incomplete<$($($this_generic),*)?>
             where Self: $crate::Incomplete,
-            <$other as $crate::Codec<O>>::Incomplete: $crate::NewOk<O>,
+            for<'a> <$other as $crate::Codec>::Incomplete: $crate::NewOk,
         {
             fn new_ok() -> Self {
                 Self($crate::NewOk::new_ok())
@@ -109,26 +109,24 @@ macro_rules! impl_codec_from {
 #[macro_export]
 macro_rules! impl_mapcodec_from {
     ($(<$($generic:ident$(: $constraint:ident $(+ $constraint2:ident)*  )?),*>)? $this:ident $(<$($this_generic:ident),+>)?, $other:ty) => {
-        impl<O: $crate::Ops $($(, $generic: $crate::Codec<O> $(+ $constraint $(+$constraint2)*)*)*)?> $crate::MapCodec<O> for $this $(<$($this_generic),*>)? {
-            fn codec_read_map_item(
-                incomplete: &mut <Self as $crate::Codec<O>>::Incomplete,
-
+        impl$(<$($generic: $crate::Codec $(+ $constraint $(+$constraint2)*)*),*>)? $crate::MapCodec for $this $(<$($this_generic),*>)? {
+            fn codec_read_map_item<O: $crate::Ops>(
+                incomplete: &mut <Self as $crate::Codec>::Incomplete,
                 k: &O,
                 v: &O,
             ) {
                 <$other>::codec_read_map_item(&mut incomplete.0, k, v);
             }
-            fn codec_write_to_map(
+            fn codec_write_to_map<O: $crate::Ops>(
                 &self,
-
                 map: &mut Vec<(O, O)>,
             ) -> $crate::error::WriteResult<()> {
-                <$other>::from(self.clone()).codec_write_to_map( map)
+                <$other>::from(self.clone()).codec_write_to_map::<O>(map)
             }
-            fn get_and_reset_result(
-                incomplete: &mut <Self as $crate::Codec<O>>::Incomplete,
+            fn get_and_reset_result<O: $crate::Ops>(
+                incomplete: &mut <Self as $crate::Codec>::Incomplete,
             ) -> $crate::error::ReadResult<()> {
-                <$other>::get_and_reset_result(&mut incomplete.0)
+                <$other>::get_and_reset_result::<O>(&mut incomplete.0)
             }
         }
     };
@@ -141,8 +139,8 @@ macro_rules! impl_mapcodec {
             result: $crate::error::ReadResult<()>,
             map: $t,
         }
-        impl<O: Ops, $($($generic: Codec<O> + Clone $(+ $constraint $(+ $constraint2)*)?),*)?> $crate::MapCodec<O> for $t {
-            fn codec_read_map_item(incomplete: &mut <Self as Codec<O>>::Incomplete, k: &O, v: &O) {
+        impl$(<$($generic: Codec + Clone $(+ $constraint $(+ $constraint2)*)?),*>)? $crate::MapCodec for $t {
+            fn codec_read_map_item<O: Ops>(incomplete: &mut <Self as Codec>::Incomplete, k: &O, v: &O) {
                 let k = match <$k>::codec_read(k) {
                     Ok(r) => r,
                     Err(e) => {
@@ -159,9 +157,8 @@ macro_rules! impl_mapcodec {
                 };
                 incomplete.map.insert(k, v);
             }
-            fn codec_write_to_map(
+            fn codec_write_to_map<O: Ops>(
                 &self,
-
                 map: &mut Vec<(O, O)>,
             ) -> $crate::error::WriteResult<()> {
                 for (k, v) in self.iter() {
@@ -169,8 +166,8 @@ macro_rules! impl_mapcodec {
                 }
                 Ok(())
             }
-            fn get_and_reset_result(
-                incomplete: &mut <Self as Codec<O>>::Incomplete,
+            fn get_and_reset_result<O: Ops>(
+                incomplete: &mut <Self as Codec>::Incomplete,
             ) -> $crate::error::ReadResult<()> {
                 let mut result = Ok(());
                 ::std::mem::swap(&mut incomplete.result, &mut result);
@@ -189,7 +186,7 @@ macro_rules! impl_mapcodec {
                 self.result.map(|_| self.map)
             }
         }
-        impl<O: Ops, $($($generic: Codec<O> $(+ $constraint $(+ $constraint2)*)?),*)?> NewOk<O> for $incomplete $(<$($generic),*>)?
+        impl $(<$($generic: Codec $(+ $constraint $(+ $constraint2)*)?),*>)? NewOk for $incomplete $(<$($generic),*>)?
             where Self: Incomplete
         {
             fn new_ok() -> Self {
@@ -245,15 +242,16 @@ macro_rules! impl_serde {
 }
 
 #[diagnostic::on_unimplemented(message = "type `{Self}` is not a map that can be flattened.")]
-pub trait MapCodec<O: Ops>: Sized + Codec<O> {
+pub trait MapCodec: Sized + Codec {
     // this doesn't return a ReadResult because the errors are stored in the
     // Incomplete struct
-    fn codec_read_map_item(incomplete: &mut <Self as Codec<O>>::Incomplete, k: &O, v: &O);
-    fn codec_write_to_map(&self, map: &mut Vec<(O, O)>) -> WriteResult<()>;
+    fn codec_read_map_item<O: Ops>(incomplete: &mut <Self as Codec>::Incomplete, k: &O, v: &O);
+    fn codec_write_to_map<O: Ops>(&self, map: &mut Vec<(O, O)>) -> WriteResult<()>;
 
     /// For normal structs, this sets `incomplete.__result = Ok(())` and returns
     /// the previous value of `__result`.
-    fn get_and_reset_result(incomplete: &mut <Self as Codec<O>>::Incomplete) -> ReadResult<()>;
+    fn get_and_reset_result<O: Ops>(incomplete: &mut <Self as Codec>::Incomplete)
+    -> ReadResult<()>;
 }
 
 /// A data serialization format.
@@ -261,7 +259,7 @@ pub trait MapCodec<O: Ops>: Sized + Codec<O> {
     message = "type `{Self}` is not a data format; did you mean to use `{Self}::codec_read` instead?"
 )]
 #[allow(unused_variables)]
-pub trait Ops: Sized + Clone + Codec<Self> + 'static {
+pub trait Ops: Sized + Clone + Codec + 'static {
     // https://github.com/Mojang/DataFixerUpper/blob/master/src/main/java/com/mojang/serialization/DynamicOps.java
 
     type List: IntoIterator<Item = Self>;
@@ -381,12 +379,12 @@ impl<T> Incomplete for ReadResult<T> {
     }
 }
 
-pub trait NewOk<T>: Incomplete {
+pub trait NewOk: Incomplete {
     fn new_ok() -> Self;
 }
-impl<T: Default> NewOk<T> for ReadResult<T> {
-    fn new_ok() -> ReadResult<T> {
-        Ok(T::default())
+impl<O: Default> NewOk for ReadResult<O> {
+    fn new_ok() -> ReadResult<O> {
+        Ok(O::default())
     }
 }
 
@@ -398,15 +396,15 @@ impl<T: Default> NewOk<T> for ReadResult<T> {
     message = "type `{Self}` does not support `#[codec(optional)]`.",
     note = "consider using `azalea_codec::impl_defaultable!({Self})`."
 )]
-pub trait Defaultable<O: Ops>: Codec<O> {
+pub trait Defaultable: Codec {
     fn is_default(&self) -> bool;
 }
 /// Automatically implements [`Defaultable`] on the given type, allowing it to
 /// be supported by `#[codec(optional)]` fields.
 #[macro_export]
 macro_rules! impl_defaultable {
-    (<$($generic_name:ident$(: $generic_constraint:path)?)*> for $t:ty, $self:ident, $($check:tt)*) => {
-        impl<O: $crate::Ops, $($generic_name$(: $generic_constraint)?)*> $crate::Defaultable<O> for $t {
+    (<$($generic_name:ident$(: $generic_constraint:ident $(+ $constraint2:ident)* )?)*> for $t:ty, $self:ident, $($check:tt)*) => {
+        impl<$($generic_name$(: $generic_constraint $(+ $constraint2)*)?)*> $crate::Defaultable for $t {
             fn is_default(&$self) -> bool {
                 $($check)*
             }
@@ -417,7 +415,7 @@ macro_rules! impl_defaultable {
         $crate::impl_defaultable!($t, self, self == &Self::default());
     };
     ($t:ty, $self:ident, $($check:tt)*) => {
-        impl<O: $crate::Ops> $crate::Defaultable<O> for $t {
+        impl $crate::Defaultable for $t {
             fn is_default(&$self) -> bool {
                 $($check)*
             }
@@ -430,7 +428,7 @@ pub trait ResolvableItem<O: Ops> {
     fn to_resolvable_id(&self) -> u32;
 }
 pub trait IntoResolvableItem<O: Ops>: ResolvableItem<O> + 'static {
-    type Resolvable: Codec<O> + ResolvableItem<O>;
+    type Resolvable: Codec + ResolvableItem<O>;
     fn codec_read_resolvable_item(ops: &O) -> ReadResult<Self::Resolvable>;
     fn from_resolvable_id(id: u32) -> Self;
 }

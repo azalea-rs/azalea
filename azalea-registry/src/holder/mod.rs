@@ -8,6 +8,7 @@
 pub mod block_predicate;
 pub mod block_state_provider;
 pub mod components;
+pub mod default_server;
 pub mod dimension_type;
 pub mod enchantment;
 pub mod entity_effect;
@@ -16,7 +17,7 @@ pub mod particle;
 pub mod sound;
 pub mod value;
 
-use std::{any::Any, collections::HashMap, sync::LazyLock};
+use std::{any::Any, sync::LazyLock};
 
 use azalea_codec::Codec;
 use azalea_core::identifier::Identifier;
@@ -32,7 +33,7 @@ use tracing::error;
 /// per-client like you might expect. This is an optimization for swarms to
 /// reduce memory usage, since registries are expected to be the same for every
 /// client in a world.
-#[derive(Clone, Debug, Default)]
+#[derive(Clone, Debug, Default, Codec)]
 pub struct Registries {
     // if you add new fields here, don't forget to also update
     // `Registries::append`, `protocol_id_to_identifier`, and
@@ -40,72 +41,21 @@ pub struct Registries {
     #[rustfmt::skip] // allow empty line
 
     /// Attributes about the dimension.
+    #[codec(optional)]
     pub dimension_type: RegistryType<dimension_type::DimensionKindElement>,
+    #[codec(optional)]
     pub enchantment: RegistryType<enchantment::EnchantmentData>,
-
-    // TODO: these should have codecs written for them instead of relying on
-    // untyped `NbtCompound`s
-    pub world_clock: RegistryType<NbtCompound>,
-    pub biome: RegistryType<NbtCompound>,
-    pub damage_type: RegistryType<NbtCompound>,
-    pub chat_type: RegistryType<NbtCompound>,
-    pub block_transformer: RegistryType<NbtCompound>,
-    pub trim_material: RegistryType<NbtCompound>,
-    pub trim_pattern: RegistryType<NbtCompound>,
-    pub instrument: RegistryType<NbtCompound>,
-    pub jukebox_song: RegistryType<NbtCompound>,
-    pub banner_pattern: RegistryType<NbtCompound>,
-    pub wolf_variant: RegistryType<NbtCompound>,
-    pub wolf_sound_variant: RegistryType<NbtCompound>,
-    pub pig_variant: RegistryType<NbtCompound>,
-    pub pig_sound_variant: RegistryType<NbtCompound>,
-    pub cow_variant: RegistryType<NbtCompound>,
-    pub cow_sound_variant: RegistryType<NbtCompound>,
-    pub chicken_variant: RegistryType<NbtCompound>,
-    pub chicken_sound_variant: RegistryType<NbtCompound>,
-    pub zombie_nautilus_variant: RegistryType<NbtCompound>,
-    pub frog_variant: RegistryType<NbtCompound>,
-    pub painting_variant: RegistryType<NbtCompound>,
-    pub cat_variant: RegistryType<NbtCompound>,
-    pub cat_sound_variant: RegistryType<NbtCompound>,
-    pub decorated_pot_pattern: RegistryType<NbtCompound>,
-    pub dialog: RegistryType<NbtCompound>,
+    #[codec(optional)]
+    pub biome: RegistryType<NbtTag>,
 
     /// Registries that we haven't implemented deserializable types for.
     ///
     /// You can still access these just fine, but they'll be NBT instead of
     /// nicer structs.
-    pub extra: Box<HashMap<Identifier, RegistryType<NbtCompound>>>,
+    #[codec(flatten)]
+    pub extra: Box<IndexMap<Identifier, RegistryType<NbtTag>>>,
 }
-registry_holder_macro::registry_holder!(
-    dimension_type,
-    enchantment,
-    world_clock,
-    biome,
-    damage_type,
-    chat_type,
-    block_transformer,
-    trim_material,
-    trim_pattern,
-    instrument,
-    jukebox_song,
-    banner_pattern,
-    wolf_variant,
-    wolf_sound_variant,
-    pig_variant,
-    pig_sound_variant,
-    cow_variant,
-    cow_sound_variant,
-    chicken_variant,
-    chicken_sound_variant,
-    zombie_nautilus_variant,
-    frog_variant,
-    painting_variant,
-    cat_variant,
-    cat_sound_variant,
-    decorated_pot_pattern,
-    dialog,
-);
+registry_holder_macro::registry_holder!(dimension_type, enchantment, biome);
 
 // declared like this so we can use the macro before this block :>
 mod registry_holder_macro {
@@ -133,6 +83,21 @@ mod registry_holder_macro {
                         .entry(id.clone())
                         .or_default()
                         .append_nbt(id, entries);
+                }
+
+                pub fn keys(&self, id: Identifier) -> Box<[Identifier]> {
+                    if id.namespace() == "minecraft" {
+                        match id.path() {
+                            $(
+                                stringify!($registry) => {
+                                    return self.$registry.map.keys().cloned().collect();
+                                }
+                            )*
+                            _ => {}
+                        }
+                    }
+
+                    self.extra.get(&id).map(|r| r.map.keys().cloned().collect()).unwrap_or_default()
                 }
 
                 pub fn extend(&mut self, other: Registries) {
@@ -212,19 +177,21 @@ impl azalea_buf::ResolverTrait for Registries {}
 
 /// A collection of values for a certain type of registry data.
 #[derive(Clone, Debug, Codec)]
-pub struct RegistryType<T: Codec<NbtTag>> {
+#[codec(transparent)]
+pub struct RegistryType<T: Codec + Clone> {
     pub map: Box<IndexMap<Identifier, T>>,
 }
 
-impl<T: Codec<NbtTag>> Default for RegistryType<T> {
+impl<T: Codec + Clone> Default for RegistryType<T> {
     fn default() -> Self {
         Self {
             map: Box::new(IndexMap::new()),
         }
     }
 }
+azalea_codec::impl_defaultable!(<T: Codec + Clone> for RegistryType<T>, self, self.map.is_empty());
 
-impl<T: Codec<NbtTag>> RegistryType<T> {
+impl<T: Codec + Clone> RegistryType<T> {
     fn append_nbt(&mut self, id: Identifier, entries: Vec<(Identifier, Option<NbtCompound>)>) {
         let map = &mut self.map;
         for (key, value) in entries {
@@ -253,7 +220,7 @@ pub trait RegistryDeserializesTo {
     ) -> Option<&'a Self>;
 }
 
-impl RegistryDeserializesTo for NbtCompound {
+impl RegistryDeserializesTo for NbtTag {
     fn get_for_registry<'a>(
         registries: &'a Registries,
         registry_name: &'static str,

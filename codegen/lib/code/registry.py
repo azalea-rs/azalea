@@ -1,9 +1,15 @@
+import json
+
 from lib.utils import get_dir_location, identifier_to_path, to_camel_case
 
 BUILTIN_REGISTRIES_DIR = get_dir_location(
     "../azalea-registry/azalea-registry-builtin/src/builtin.rs"
 )
 DATA_REGISTRIES_DIR = get_dir_location("../azalea-registry/src/data.rs")
+
+DEFAULT_REGISTRIES_DIR = get_dir_location(
+    "../azalea-registry/src/holder/default_server/registries.json"
+)
 
 
 def generate_builtin_registries(registries: dict):
@@ -79,6 +85,9 @@ def generate_builtin_registries(registries: dict):
 
 # data_registries looks like { "enchantment": [ "aqua_affinity", ... ] }
 def generate_data_registries(data_registries: dict):
+    with open(DEFAULT_REGISTRIES_DIR, "w") as f:
+        f.write(json.dumps(data_registries, indent=2))
+
     with open(DATA_REGISTRIES_DIR, "r") as f:
         code = f.read().split("\n")
 
@@ -107,6 +116,8 @@ def generate_data_registries(data_registries: dict):
             i += 1
 
     for registry_name, registry_entries in data_registries.items():
+        registry_entries = list(registry_entries)
+
         # data_registry! {
         #     enum Enchantment => "enchantment" {
         #         AquaAffinity => "minecraft:aqua_affinity",

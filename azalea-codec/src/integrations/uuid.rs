@@ -5,15 +5,15 @@ use crate::{
     error::{ReadResult, WriteResult},
 };
 
-impl<O: Ops> Codec<O> for uuid::Uuid {
-    fn codec_read(ops: &O) -> ReadResult<Self> {
+impl Codec for uuid::Uuid {
+    fn codec_read<O: Ops>(ops: &O) -> ReadResult<Self> {
         let r = <[u32; 4]>::codec_read(ops)?;
         let msb = (r[0] as u64) << 32 | (r[1] as u64);
         let lsb = (r[2] as u64) << 32 | (r[3] as u64);
         Ok(Uuid::from_u64_pair(msb, lsb))
     }
 
-    fn codec_write(&self) -> WriteResult<O> {
+    fn codec_write<O: Ops>(&self) -> WriteResult<O> {
         let (msb, lsb) = self.as_u64_pair();
         let arr = [
             (msb >> 32) as u32,

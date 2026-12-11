@@ -7,7 +7,7 @@ mod utils;
 
 use proc_macro::TokenStream;
 use quote::quote;
-use syn::{Attribute, DeriveInput, Field, Ident, parse_macro_input};
+use syn::{Attribute, DeriveInput, Field, Generics, Ident, parse_macro_input};
 
 use crate::attrs::{parse_field_attrs, parse_struct_attrs};
 
@@ -182,7 +182,7 @@ pub fn derive_codec(input: TokenStream) -> TokenStream {
                     1,
                     "#[derive(Codec)] cannot be used on structs with more than one unnamed field."
                 );
-                derive_transparent_impl(&attrs, &ident, &fields.unnamed[0])
+                derive_transparent_impl(&attrs, &ident, &fields.unnamed[0], &generics)
             }
             syn::Fields::Unit => derive_unit_struct_impl(&ident),
         },
@@ -195,7 +195,12 @@ pub fn derive_codec(input: TokenStream) -> TokenStream {
     }
 }
 
-fn derive_transparent_impl(attrs: &[Attribute], ident: &Ident, field: &Field) -> TokenStream {
+fn derive_transparent_impl(
+    attrs: &[Attribute],
+    ident: &Ident,
+    field: &Field,
+    generics: &Generics,
+) -> TokenStream {
     let _struct_attrs = match parse_struct_attrs(attrs) {
         Ok(a) => a,
         Err(e) => return e.into_compile_error().into(),
@@ -229,12 +234,14 @@ fn derive_transparent_impl(attrs: &[Attribute], ident: &Ident, field: &Field) ->
         write_expr
     };
 
+    let (impl_generics, ty_generics, where_clause) = generics.split_for_impl();
+
     quote! {
-    impl<O: ::azalea_codec::Ops> ::azalea_codec::Codec<O> for #ident {
-        fn codec_read(ops: &O) -> azalea_codec::error::ReadResult<Self> {
+    impl #impl_generics ::azalea_codec::Codec for #ident #ty_generics #where_clause {
+        fn codec_read<O: ::azalea_codec::Ops>(ops: &O) -> azalea_codec::error::ReadResult<Self> {
             #read_expr
         }
-        fn codec_write(&self) -> azalea_codec::error::WriteResult<O> {
+        fn codec_write<O: ::azalea_codec::Ops>(&self) -> azalea_codec::error::WriteResult<O> {
             ::azalea_codec::Codec::codec_write(&#write_expr)
         }
     }
@@ -244,15 +251,15 @@ fn derive_transparent_impl(attrs: &[Attribute], ident: &Ident, field: &Field) ->
 
 fn derive_unit_struct_impl(ident: &Ident) -> TokenStream {
     quote! {
-        impl<O: ::azalea_codec::Ops> ::azalea_codec::Codec<O> for #ident {
-        fn codec_read(ops: &O) -> azalea_codec::error::ReadResult<Self> {
-            <()>::codec_read(ops)?;
-            Ok(Self)
+        impl ::azalea_codec::Codec for #ident {
+            fn codec_read<O: ::azalea_codec::Ops>(ops: &O) -> azalea_codec::error::ReadResult<Self> {
+                <()>::codec_read(ops)?;
+                Ok(Self)
+            }
+            fn codec_write<O: ::azalea_codec::Ops>(&self) -> azalea_codec::error::WriteResult<O> {
+                ::azalea_codec::Codec::codec_write(&())
+            }
         }
-        fn codec_write(&self) -> azalea_codec::error::WriteResult<O> {
-            ::azalea_codec::Codec::codec_write(&())
-        }
-    }
     }
     .into()
 }

@@ -104,11 +104,11 @@ impl azalea_codec::Ops for ChecksumOps {
     }
 }
 
-impl<O: azalea_codec::Ops> Codec<O> for ChecksumOps {
-    fn codec_read(_: &O) -> azalea_codec::error::ReadResult<Self> {
+impl Codec for ChecksumOps {
+    fn codec_read<O: azalea_codec::Ops>(_: &O) -> azalea_codec::error::ReadResult<Self> {
         unimplemented!()
     }
-    fn codec_write(&self) -> azalea_codec::error::WriteResult<O> {
+    fn codec_write<O: azalea_codec::Ops>(&self) -> azalea_codec::error::WriteResult<O> {
         unimplemented!()
     }
 }

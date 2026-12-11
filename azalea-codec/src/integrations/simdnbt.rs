@@ -127,18 +127,9 @@ impl MapLike<NbtTag> for NbtCompound {
     }
 }
 
-// impl Codec<NbtTag> for NbtTag {
-//     default fn codec_read(ops: &NbtTag) -> ReadResult<Self> {
-//         Ok(ops.clone())
-//     }
-//     default fn codec_write(self, _: &NbtTag) -> WriteResult<NbtTag> {
-//         Ok(self)
-//     }
-// }
-
 // equivalent to convertTo in mojang codecs
-impl<O: Ops> Codec<O> for NbtTag {
-    fn codec_read(ops: &O) -> ReadResult<Self> {
+impl Codec for NbtTag {
+    fn codec_read<O: Ops>(ops: &O) -> ReadResult<Self> {
         if let Ok(v) = Mutf8String::codec_read(ops) {
             return Ok(NbtTag::String(v));
         }
@@ -157,7 +148,7 @@ impl<O: Ops> Codec<O> for NbtTag {
 
         Err(ReadError::custom("unknown type"))
     }
-    fn codec_write(&self) -> WriteResult<O> {
+    fn codec_write<O: Ops>(&self) -> WriteResult<O> {
         match self {
             NbtTag::Byte(v) => v.codec_write(),
             NbtTag::Short(v) => v.codec_write(),
@@ -175,19 +166,19 @@ impl<O: Ops> Codec<O> for NbtTag {
     }
 }
 
-impl<O: Ops> Codec<O> for Mutf8String {
-    fn codec_read(ops: &O) -> ReadResult<Self> {
+impl Codec for Mutf8String {
+    fn codec_read<O: Ops>(ops: &O) -> ReadResult<Self> {
         Ok(String::codec_read(ops)?.into())
     }
-    fn codec_write(&self) -> WriteResult<O> {
+    fn codec_write<O: Ops>(&self) -> WriteResult<O> {
         self.to_string().codec_write()
     }
 }
-impl<O: Ops> Codec<O> for NbtList {
-    fn codec_read(ops: &O) -> ReadResult<Self> {
+impl Codec for NbtList {
+    fn codec_read<O: Ops>(ops: &O) -> ReadResult<Self> {
         Ok(Vec::<NbtTag>::codec_read(ops)?.into())
     }
-    fn codec_write(&self) -> WriteResult<O> {
+    fn codec_write<O: Ops>(&self) -> WriteResult<O> {
         list_as_tags(self).codec_write()
     }
 }
@@ -211,9 +202,9 @@ fn list_as_tags(list: &NbtList) -> Vec<NbtTag> {
     }
 }
 
-impl<O: Ops> Codec<O> for NbtCompound {
+impl Codec for NbtCompound {
     type Incomplete = IncompleteNbtCompound;
-    fn codec_read(ops: &O) -> ReadResult<Self> {
+    fn codec_read<O: Ops>(ops: &O) -> ReadResult<Self> {
         let map = ops.get_map()?;
 
         let mut values = Vec::new();
@@ -227,7 +218,7 @@ impl<O: Ops> Codec<O> for NbtCompound {
 
         Ok(NbtCompound::from_values(values))
     }
-    fn codec_write(&self) -> WriteResult<O> {
+    fn codec_write<O: Ops>(&self) -> WriteResult<O> {
         let mut map = Vec::new();
         for (k, v) in self.iter() {
             map.push((k.to_owned().codec_write()?, v.codec_write()?))
