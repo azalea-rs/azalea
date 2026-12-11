@@ -4,17 +4,17 @@ use azalea_codec::{Codec, types::CompactListCodec};
 use azalea_core::{
     identifier::Identifier,
     position::{Vec3, Vec3i},
-    sound::CustomSound,
 };
 use azalea_registry_builtin::builtin::EnchantmentEntityEffectKind;
 
 use crate::{
-    Holder, HolderSet,
-    builtin::{BlockKind, EntityKind, GameEvent, MobEffect, SoundEvent},
+    HolderSet,
+    builtin::{BlockKind, EntityKind, GameEvent, MobEffect, SoundEventKind},
     data::DamageKind,
     holder::{
         block_predicate::BlockPredicate, block_state_provider::BlockStateProvider,
-        float_provider::FloatProvider, particle::Particle, value::LevelBasedValue,
+        float_provider::FloatProvider, particle::Particle, sound::SoundEvent,
+        value::LevelBasedValue,
     },
 };
 
@@ -91,7 +91,7 @@ pub struct Explode {
     #[codec(optional)]
     pub block_particles: Vec<ExplosionParticleInfo>,
     #[codec(optional)]
-    pub sound: Option<SoundEvent>,
+    pub sound: Option<SoundEventKind>,
 }
 
 #[derive(Clone, Debug, PartialEq, Codec)]
@@ -133,7 +133,7 @@ pub struct ApplyExhaustion {
 #[derive(Clone, Debug, PartialEq, Codec)]
 pub struct PlaySound {
     #[codec(with = CompactListCodec::<_>)]
-    pub sound: Vec<Holder<SoundEvent, CustomSound>>,
+    pub sound: Vec<SoundEvent>,
     pub volume: FloatProvider,
     pub pitch: FloatProvider,
 }

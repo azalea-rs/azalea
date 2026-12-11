@@ -18,7 +18,7 @@ pub struct ServerboundUseItemOn {
     pub seq: u32,
 }
 
-#[derive(Clone, Debug, PartialEq)]
+#[derive(Clone, Debug, PartialEq, Default)]
 pub struct BlockHit {
     /// The block that we clicked.
     pub block_pos: BlockPos,

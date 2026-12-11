@@ -638,6 +638,7 @@ dependencies = [
  "azalea-buf",
  "azalea-codec",
  "azalea-core",
+ "azalea-registry",
  "azalea-registry-macros",
 ]
 

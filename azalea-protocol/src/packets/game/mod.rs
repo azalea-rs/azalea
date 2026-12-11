@@ -3,9 +3,6 @@
 
 use azalea_protocol_macros::declare_state_packets;
 
-#[deprecated = "Mojang renamed this to `ServerboundPunch` and removed the 'hand' field."]
-pub type ServerboundSwing = ServerboundPunch;
-
 declare_state_packets!(GamePacket,
     Clientbound => [
         bundle_delimiter,

@@ -12,7 +12,7 @@ pub struct ClientboundCommands {
     pub root_index: u32,
 }
 
-#[derive(Clone, Debug, PartialEq)]
+#[derive(Clone, Debug, PartialEq, Default)]
 pub struct BrigadierNodeStub {
     pub is_executable: bool,
     pub children: Vec<u32>,
@@ -315,8 +315,9 @@ impl AzBuf for BrigadierNodeStub {
     }
 }
 
-#[derive(Clone, Debug, PartialEq)]
+#[derive(Clone, Debug, PartialEq, Default)]
 pub enum NodeType {
+    #[default]
     Root,
     Literal {
         name: String,

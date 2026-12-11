@@ -8,7 +8,7 @@ use azalea_core::{
 };
 use azalea_registry_builtin::builtin::BlockKind;
 
-use crate::{builtin::ParticleKind, item::ItemStack};
+use crate::{builtin::ParticleKind, item::ItemStackTemplate};
 
 // the order of this enum must be kept in sync with ParticleKind, otherwise
 // we get errors parsing particles.
@@ -183,7 +183,7 @@ pub struct ColorParticle {
 
 #[derive(AzBuf, Clone, Debug, Default, PartialEq, Codec)]
 pub struct ItemParticle {
-    pub item: ItemStack,
+    pub item: ItemStackTemplate,
 }
 
 #[derive(AzBuf, Clone, Debug, Default, PartialEq, Codec)]

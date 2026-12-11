@@ -13,6 +13,7 @@ pub mod enchantment;
 pub mod entity_effect;
 pub mod float_provider;
 pub mod particle;
+pub mod sound;
 pub mod value;
 
 use std::{any::Any, collections::HashMap, sync::LazyLock};
@@ -41,8 +42,34 @@ pub struct Registries {
     /// Attributes about the dimension.
     pub dimension_type: RegistryType<dimension_type::DimensionKindElement>,
     pub enchantment: RegistryType<enchantment::EnchantmentData>,
-    pub world_clock: RegistryType<()>,
-    pub biome: RegistryType<()>,
+
+    // TODO: these should have codecs written for them instead of relying on
+    // untyped `NbtCompound`s
+    pub world_clock: RegistryType<NbtCompound>,
+    pub biome: RegistryType<NbtCompound>,
+    pub damage_type: RegistryType<NbtCompound>,
+    pub chat_type: RegistryType<NbtCompound>,
+    pub block_transformer: RegistryType<NbtCompound>,
+    pub trim_material: RegistryType<NbtCompound>,
+    pub trim_pattern: RegistryType<NbtCompound>,
+    pub instrument: RegistryType<NbtCompound>,
+    pub jukebox_song: RegistryType<NbtCompound>,
+    pub banner_pattern: RegistryType<NbtCompound>,
+    pub wolf_variant: RegistryType<NbtCompound>,
+    pub wolf_sound_variant: RegistryType<NbtCompound>,
+    pub pig_variant: RegistryType<NbtCompound>,
+    pub pig_sound_variant: RegistryType<NbtCompound>,
+    pub cow_variant: RegistryType<NbtCompound>,
+    pub cow_sound_variant: RegistryType<NbtCompound>,
+    pub chicken_variant: RegistryType<NbtCompound>,
+    pub chicken_sound_variant: RegistryType<NbtCompound>,
+    pub zombie_nautilus_variant: RegistryType<NbtCompound>,
+    pub frog_variant: RegistryType<NbtCompound>,
+    pub painting_variant: RegistryType<NbtCompound>,
+    pub cat_variant: RegistryType<NbtCompound>,
+    pub cat_sound_variant: RegistryType<NbtCompound>,
+    pub decorated_pot_pattern: RegistryType<NbtCompound>,
+    pub dialog: RegistryType<NbtCompound>,
 
     /// Registries that we haven't implemented deserializable types for.
     ///
@@ -50,7 +77,35 @@ pub struct Registries {
     /// nicer structs.
     pub extra: Box<HashMap<Identifier, RegistryType<NbtCompound>>>,
 }
-registry_holder_macro::registry_holder!(dimension_type, enchantment, world_clock, biome);
+registry_holder_macro::registry_holder!(
+    dimension_type,
+    enchantment,
+    world_clock,
+    biome,
+    damage_type,
+    chat_type,
+    block_transformer,
+    trim_material,
+    trim_pattern,
+    instrument,
+    jukebox_song,
+    banner_pattern,
+    wolf_variant,
+    wolf_sound_variant,
+    pig_variant,
+    pig_sound_variant,
+    cow_variant,
+    cow_sound_variant,
+    chicken_variant,
+    chicken_sound_variant,
+    zombie_nautilus_variant,
+    frog_variant,
+    painting_variant,
+    cat_variant,
+    cat_sound_variant,
+    decorated_pot_pattern,
+    dialog,
+);
 
 // declared like this so we can use the macro before this block :>
 mod registry_holder_macro {

@@ -20,6 +20,5 @@ pub mod identifier;
 pub mod math;
 pub mod objectives;
 pub mod position;
-pub mod sound;
 #[cfg(feature = "bevy_ecs")]
 pub mod tick;

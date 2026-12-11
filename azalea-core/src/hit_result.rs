@@ -68,7 +68,7 @@ impl HitResult {
 /// The result of raycasting on the blocks in the world.
 ///
 /// Also see [`HitResult`].
-#[derive(Clone, Debug, PartialEq)]
+#[derive(Clone, Debug, PartialEq, Default)]
 pub struct BlockHitResult {
     /// The exact position that the raycast ended at.
     pub location: Vec3,

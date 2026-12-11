@@ -1,11 +1,10 @@
 use azalea_buf::AzBuf;
-use azalea_core::sound::CustomSound;
 use azalea_protocol_macros::ClientboundGamePacket;
-use azalea_registry::builtin::SoundEvent;
+use azalea_registry::holder::sound::SoundEvent;
 
 #[derive(AzBuf, ClientboundGamePacket, Clone, Debug, PartialEq)]
 pub struct ClientboundSound {
-    pub sound: azalea_registry::Holder<SoundEvent, CustomSound>,
+    pub sound: SoundEvent,
     pub source: SoundSource,
     // this can't be a BlockPos because it serializes differently :(
     pub x: i32,

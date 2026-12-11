@@ -11,7 +11,7 @@ use crate::{
     holder::components::{EffectComponentTrait, EffectComponents},
 };
 
-#[derive(Codec, Clone, Debug)]
+#[derive(Codec, Clone, Debug, Default)]
 #[codec(allow_unknown_keys)]
 pub struct EnchantmentData {
     pub description: FormattedText,

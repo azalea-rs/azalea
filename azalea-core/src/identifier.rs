@@ -207,6 +207,11 @@ impl From<&str> for Identifier {
         Identifier::new(s)
     }
 }
+impl From<String> for Identifier {
+    fn from(s: String) -> Self {
+        Identifier::new(s)
+    }
+}
 
 impl AzBuf for Identifier {
     fn azalea_read(ctx: azalea_buf::Ctx, buf: &mut Cursor<&[u8]>) -> Result<Self, BufReadError> {

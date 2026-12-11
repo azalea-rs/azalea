@@ -8,7 +8,7 @@ use simdnbt::owned::NbtTag;
 
 use crate::{
     HolderSet,
-    builtin::{BlockKind, EnvironmentAttribute, SoundEvent},
+    builtin::{BlockKind, EnvironmentAttribute, SoundEventKind},
 };
 
 #[derive(Clone, Debug, Codec)]
@@ -144,7 +144,7 @@ pub struct BiomeMusic {
     pub replace_current_music: bool,
     pub max_delay: u32,
     pub min_delay: u32,
-    pub sound: SoundEvent,
+    pub sound: SoundEventKind,
 }
 
 #[derive(Clone, Debug, Codec)]
@@ -152,13 +152,13 @@ pub struct BiomeMoodSound {
     pub tick_delay: u32,
     pub block_search_extent: u32,
     pub offset: f32,
-    pub sound: SoundEvent,
+    pub sound: SoundEventKind,
 }
 
 #[derive(Clone, Debug, Codec)]
 pub struct AdditionsSound {
     pub tick_chance: f32,
-    pub sound: SoundEvent,
+    pub sound: SoundEventKind,
 }
 
 /// Biome particles.

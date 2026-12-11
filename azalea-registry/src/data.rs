@@ -201,7 +201,7 @@ impl ChatKind {
 }
 
 data_registry! {
-enum TrimPattern => "trim_pattern" {
+enum TrimPatternKind => "trim_pattern" {
     Bolt => "bolt",
     Coast => "coast",
     Dune => "dune",

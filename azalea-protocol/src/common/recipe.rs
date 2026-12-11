@@ -2,8 +2,7 @@ use azalea_buf::AzBuf;
 use azalea_registry::{
     HolderSet,
     builtin::{DataComponentKind, ItemKind},
-    data::TrimPattern,
-    item::ItemStackTemplate,
+    item::{ItemStackTemplate, components::TrimPattern},
 };
 
 /// [`azalea_registry::builtin::RecipeDisplay`]
