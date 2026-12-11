@@ -91,7 +91,7 @@ pub struct Certificates {
     pub refresh_after: DateTime<Utc>,
 }
 
-#[derive(Debug, Deserialize)]
+#[derive(Debug, Deserialize, Clone)]
 pub struct CertificatesResponse {
     #[serde(rename = "keyPair")]
     pub key_pair: KeyPairResponse,
@@ -113,7 +113,7 @@ pub struct CertificatesResponse {
     pub refreshed_after: DateTime<Utc>,
 }
 
-#[derive(Debug, Deserialize)]
+#[derive(Debug, Deserialize, Clone)]
 pub struct KeyPairResponse {
     /// -----BEGIN RSA PRIVATE KEY-----
     /// ...
