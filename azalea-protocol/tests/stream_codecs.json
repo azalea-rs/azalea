@@ -4225,7 +4225,11 @@
   },
   "net.minecraft.network.protocol.game.ClientboundTrackedWaypointPacket$Operation::STREAM_CODEC": {
     "method": "idMapper",
-    "variants": [{}, {}, {}]
+    "variants": [
+      {},
+      {},
+      {}
+    ]
   },
   "net.minecraft.network.protocol.game.ClientboundTrackedWaypointPacket::STREAM_CODEC": {
     "method": "composite",
@@ -5810,49 +5814,119 @@
         "id": "minecraft:dedicated_server_tick_time"
       },
       {
-        "id": "minecraft:bees"
+        "id": "minecraft:bees",
+        "codec": {
+          "method": "map",
+          "inner": "net.minecraft.util.debug.DebugBeeInfo::STREAM_CODEC"
+        }
       },
       {
-        "id": "minecraft:brains"
+        "id": "minecraft:brains",
+        "codec": {
+          "method": "map",
+          "inner": "net.minecraft.util.debug.DebugBrainDump::STREAM_CODEC"
+        }
       },
       {
-        "id": "minecraft:breezes"
+        "id": "minecraft:breezes",
+        "codec": {
+          "method": "map",
+          "inner": "net.minecraft.util.debug.DebugBreezeInfo::STREAM_CODEC"
+        }
       },
       {
-        "id": "minecraft:goal_selectors"
+        "id": "minecraft:goal_selectors",
+        "codec": {
+          "method": "map",
+          "inner": "net.minecraft.util.debug.DebugGoalInfo::STREAM_CODEC"
+        }
       },
       {
-        "id": "minecraft:entity_paths"
+        "id": "minecraft:entity_paths",
+        "codec": {
+          "method": "map",
+          "inner": "net.minecraft.util.debug.DebugPathInfo::STREAM_CODEC"
+        }
       },
       {
-        "id": "minecraft:entity_block_intersections"
+        "id": "minecraft:entity_block_intersections",
+        "codec": {
+          "method": "map",
+          "inner": "net.minecraft.util.debug.DebugEntityBlockIntersection::STREAM_CODEC"
+        }
       },
       {
-        "id": "minecraft:bee_hives"
+        "id": "minecraft:bee_hives",
+        "codec": {
+          "method": "map",
+          "inner": "net.minecraft.util.debug.DebugHiveInfo::STREAM_CODEC"
+        }
       },
       {
-        "id": "minecraft:pois"
+        "id": "minecraft:pois",
+        "codec": {
+          "method": "map",
+          "inner": "net.minecraft.util.debug.DebugPoiInfo::STREAM_CODEC"
+        }
       },
       {
-        "id": "minecraft:redstone_wire_orientations"
+        "id": "minecraft:redstone_wire_orientations",
+        "codec": {
+          "method": "map",
+          "inner": "net.minecraft.world.level.redstone.Orientation::STREAM_CODEC"
+        }
       },
       {
-        "id": "minecraft:village_sections"
+        "id": "minecraft:village_sections",
+        "codec": {
+          "method": "map",
+          "inner": "net.minecraft.util.Unit::STREAM_CODEC"
+        }
       },
       {
-        "id": "minecraft:raids"
+        "id": "minecraft:raids",
+        "codec": {
+          "method": "map",
+          "inner": {
+            "method": "collection",
+            "maxSize": 2147483647,
+            "constructor": "java.util.ArrayList",
+            "elementCodec": "net.minecraft.core.BlockPos::STREAM_CODEC"
+          }
+        }
       },
       {
-        "id": "minecraft:structures"
+        "id": "minecraft:structures",
+        "codec": {
+          "method": "map",
+          "inner": {
+            "method": "collection",
+            "maxSize": 2147483647,
+            "constructor": "java.util.ArrayList",
+            "elementCodec": "net.minecraft.util.debug.DebugStructureInfo::STREAM_CODEC"
+          }
+        }
       },
       {
-        "id": "minecraft:game_event_listeners"
+        "id": "minecraft:game_event_listeners",
+        "codec": {
+          "method": "map",
+          "inner": "net.minecraft.util.debug.DebugGameEventListenerInfo::STREAM_CODEC"
+        }
       },
       {
-        "id": "minecraft:neighbor_updates"
+        "id": "minecraft:neighbor_updates",
+        "codec": {
+          "method": "map",
+          "inner": "net.minecraft.core.BlockPos::STREAM_CODEC"
+        }
       },
       {
-        "id": "minecraft:game_events"
+        "id": "minecraft:game_events",
+        "codec": {
+          "method": "map",
+          "inner": "net.minecraft.util.debug.DebugGameEventInfo::STREAM_CODEC"
+        }
       }
     ]
   },
@@ -5867,49 +5941,164 @@
         "id": "minecraft:dedicated_server_tick_time"
       },
       {
-        "id": "minecraft:bees"
+        "id": "minecraft:bees",
+        "codec": {
+          "method": "map",
+          "inner": {
+            "method": "optional",
+            "original": "net.minecraft.util.debug.DebugBeeInfo::STREAM_CODEC"
+          }
+        }
       },
       {
-        "id": "minecraft:brains"
+        "id": "minecraft:brains",
+        "codec": {
+          "method": "map",
+          "inner": {
+            "method": "optional",
+            "original": "net.minecraft.util.debug.DebugBrainDump::STREAM_CODEC"
+          }
+        }
       },
       {
-        "id": "minecraft:breezes"
+        "id": "minecraft:breezes",
+        "codec": {
+          "method": "map",
+          "inner": {
+            "method": "optional",
+            "original": "net.minecraft.util.debug.DebugBreezeInfo::STREAM_CODEC"
+          }
+        }
       },
       {
-        "id": "minecraft:goal_selectors"
+        "id": "minecraft:goal_selectors",
+        "codec": {
+          "method": "map",
+          "inner": {
+            "method": "optional",
+            "original": "net.minecraft.util.debug.DebugGoalInfo::STREAM_CODEC"
+          }
+        }
       },
       {
-        "id": "minecraft:entity_paths"
+        "id": "minecraft:entity_paths",
+        "codec": {
+          "method": "map",
+          "inner": {
+            "method": "optional",
+            "original": "net.minecraft.util.debug.DebugPathInfo::STREAM_CODEC"
+          }
+        }
       },
       {
-        "id": "minecraft:entity_block_intersections"
+        "id": "minecraft:entity_block_intersections",
+        "codec": {
+          "method": "map",
+          "inner": {
+            "method": "optional",
+            "original": "net.minecraft.util.debug.DebugEntityBlockIntersection::STREAM_CODEC"
+          }
+        }
       },
       {
-        "id": "minecraft:bee_hives"
+        "id": "minecraft:bee_hives",
+        "codec": {
+          "method": "map",
+          "inner": {
+            "method": "optional",
+            "original": "net.minecraft.util.debug.DebugHiveInfo::STREAM_CODEC"
+          }
+        }
       },
       {
-        "id": "minecraft:pois"
+        "id": "minecraft:pois",
+        "codec": {
+          "method": "map",
+          "inner": {
+            "method": "optional",
+            "original": "net.minecraft.util.debug.DebugPoiInfo::STREAM_CODEC"
+          }
+        }
       },
       {
-        "id": "minecraft:redstone_wire_orientations"
+        "id": "minecraft:redstone_wire_orientations",
+        "codec": {
+          "method": "map",
+          "inner": {
+            "method": "optional",
+            "original": "net.minecraft.world.level.redstone.Orientation::STREAM_CODEC"
+          }
+        }
       },
       {
-        "id": "minecraft:village_sections"
+        "id": "minecraft:village_sections",
+        "codec": {
+          "method": "map",
+          "inner": {
+            "method": "optional",
+            "original": "net.minecraft.util.Unit::STREAM_CODEC"
+          }
+        }
       },
       {
-        "id": "minecraft:raids"
+        "id": "minecraft:raids",
+        "codec": {
+          "method": "map",
+          "inner": {
+            "method": "optional",
+            "original": {
+              "method": "collection",
+              "maxSize": 2147483647,
+              "constructor": "java.util.ArrayList",
+              "elementCodec": "net.minecraft.core.BlockPos::STREAM_CODEC"
+            }
+          }
+        }
       },
       {
-        "id": "minecraft:structures"
+        "id": "minecraft:structures",
+        "codec": {
+          "method": "map",
+          "inner": {
+            "method": "optional",
+            "original": {
+              "method": "collection",
+              "maxSize": 2147483647,
+              "constructor": "java.util.ArrayList",
+              "elementCodec": "net.minecraft.util.debug.DebugStructureInfo::STREAM_CODEC"
+            }
+          }
+        }
       },
       {
-        "id": "minecraft:game_event_listeners"
+        "id": "minecraft:game_event_listeners",
+        "codec": {
+          "method": "map",
+          "inner": {
+            "method": "optional",
+            "original": "net.minecraft.util.debug.DebugGameEventListenerInfo::STREAM_CODEC"
+          }
+        }
       },
       {
-        "id": "minecraft:neighbor_updates"
+        "id": "minecraft:neighbor_updates",
+        "codec": {
+          "method": "map",
+          "inner": {
+            "method": "optional",
+            "original": "net.minecraft.core.BlockPos::STREAM_CODEC"
+          }
+        }
       },
       {
-        "id": "minecraft:game_events"
+        "id": "minecraft:game_events",
+        "codec": {
+          "method": "map",
+          "inner": {
+            "method": "optional",
+            "original": "net.minecraft.util.debug.DebugGameEventInfo::STREAM_CODEC"
+          }
+        }
       }
     ]
   },
