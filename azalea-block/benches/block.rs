@@ -9,7 +9,7 @@ fn bench_block(c: &mut Criterion) {
             || {
                 let mut blocks = Vec::with_capacity(1024);
                 for _ in 0..1024 {
-                    let id = rand::random_range(0..=BlockState::MAX_STATE);
+                    let id = rand::random_range(0..=BlockState::MAX_ID);
                     let block = BlockState::try_from(id).unwrap();
                     blocks.push(block);
                 }
@@ -29,7 +29,7 @@ fn bench_block(c: &mut Criterion) {
             || {
                 let mut blocks = Vec::with_capacity(1024);
                 for _ in 0..1024 {
-                    let id = rand::random_range(0..=BlockState::MAX_STATE);
+                    let id = rand::random_range(0..=BlockState::MAX_ID);
                     let block = BlockState::try_from(id).unwrap();
                     blocks.push(block);
                 }

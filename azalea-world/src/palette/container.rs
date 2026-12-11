@@ -62,7 +62,7 @@ impl PalletedContainerKind for BlockState {
         bits_per_entry: u8,
     ) -> u8 {
         if let PaletteKind::Global = palette_kind {
-            let count = Self::MAX_STATE;
+            let count = Self::MAX_ID;
             return (u32::BITS - (count as u32).leading_zeros()) as u8;
         }
         bits_per_entry

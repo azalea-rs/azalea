@@ -1,7 +1,5 @@
 use std::path::PathBuf;
 
-use tracing_subscriber::EnvFilter;
-
 #[tokio::main]
 async fn main() {
     let cache_file = PathBuf::from("example_cache.json");

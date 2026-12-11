@@ -457,7 +457,7 @@ fn generate_test_cases_for_stream_codec(
                             BlockState::try_from(0).unwrap(),
                             BlockState::try_from(1).unwrap(),
                             BlockState::try_from(9999).unwrap(),
-                            BlockState::try_from(BlockState::MAX_STATE).unwrap(),
+                            BlockState::try_from(BlockState::MAX_ID).unwrap(),
                         ]));
                     }
                     _ => {

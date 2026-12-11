@@ -39,6 +39,12 @@ impl BlockState {
     /// This does not include the other types of air like cave air.
     pub const AIR: BlockState = BlockState { id: 0 };
 
+    #[deprecated = "renamed to `MAX_ID`"]
+    #[doc(hidden)]
+    pub const MAX_STATE: BlockStateIntegerRepr = Self::MAX_ID;
+
+    // pub const MAX_
+
     /// Create a new [`BlockState`]
     ///
     /// # Panics
@@ -62,10 +68,10 @@ impl BlockState {
     /// Whether the block state is possible to exist in vanilla Minecraft.
     ///
     /// It's equivalent to checking that the state ID is not greater than
-    /// [`Self::MAX_STATE`].
+    /// [`Self::MAX_ID`].
     #[inline]
     pub const fn is_valid_state(state_id: BlockStateIntegerRepr) -> bool {
-        state_id <= Self::MAX_STATE
+        state_id <= Self::MAX_ID
     }
 
     /// Returns true if the block is air.
@@ -83,7 +89,7 @@ impl BlockState {
     #[inline]
     pub const fn id(&self) -> BlockStateIntegerRepr {
         // this unsafe assert allows us to skip bounds checks if the array has
-        // at least MAX_STATE items.
+        // at least MAX_ID items.
         // SAFETY: BlockState::id is private and is always checked with
         // is_valid_state before being constructed.
         unsafe { assert_unchecked(Self::is_valid_state(self.id)) };
@@ -192,8 +198,8 @@ mod tests {
             BlockState::AIR
         );
 
-        assert!(BlockState::try_from(BlockState::MAX_STATE).is_ok());
-        assert!(BlockState::try_from(BlockState::MAX_STATE + 1).is_err());
+        assert!(BlockState::try_from(BlockState::MAX_ID).is_ok());
+        assert!(BlockState::try_from(BlockState::MAX_ID + 1).is_err());
     }
 
     #[test]
