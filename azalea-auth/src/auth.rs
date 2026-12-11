@@ -289,6 +289,8 @@ const SCOPE: &str = "service::user.auth.xboxlive.com::MBI_SSL";
 pub enum GetMicrosoftAuthTokenError {
     #[error("Http error: {0}")]
     Http(#[from] reqwest::Error),
+    #[error(transparent)]
+    Json(#[from] serde_json::Error),
     #[error("Authentication timed out")]
     Timeout,
 }
@@ -321,15 +323,10 @@ pub async fn get_ms_link_code(
     client_id: Option<&str>,
     scope: Option<&str>,
 ) -> Result<DeviceCodeResponse, GetMicrosoftAuthTokenError> {
-    let client_id = if let Some(c) = client_id {
-        c
-    } else {
-        CLIENT_ID
-    };
+    let client_id = client_id.unwrap_or(CLIENT_ID);
+    let scope = scope.unwrap_or(SCOPE);
 
-    let scope = if let Some(c) = scope { c } else { SCOPE };
-
-    Ok(client
+    let res = client
         .post("https://login.live.com/oauth20_connect.srf")
         .form(&[
             ("scope", scope),
@@ -338,8 +335,10 @@ pub async fn get_ms_link_code(
         ])
         .send()
         .await?
-        .json::<DeviceCodeResponse>()
-        .await?)
+        .text()
+        .await?;
+
+    Ok(serde_json::from_str(&res)?)
 }
 
 /// Wait until the user logged into Microsoft with the given code.
@@ -353,11 +352,7 @@ pub async fn get_ms_auth_token(
     res: DeviceCodeResponse,
     client_id: Option<&str>,
 ) -> Result<ExpiringValue<AccessTokenResponse>, GetMicrosoftAuthTokenError> {
-    let client_id = if let Some(c) = client_id {
-        c
-    } else {
-        CLIENT_ID
-    };
+    let client_id = client_id.unwrap_or(CLIENT_ID);
 
     let login_expires_at = Instant::now() + Duration::from_secs(res.expires_in);
 
@@ -376,19 +371,21 @@ pub async fn get_ms_auth_token(
             ])
             .send()
             .await?
-            .json::<AccessTokenResponse>()
+            .text()
             .await;
-        if let Ok(access_token_response) = res {
-            trace!("access_token_response: {:?}", access_token_response);
-            let expires_at =
-                SystemTime::now() + Duration::from_secs(access_token_response.expires_in);
-            return Ok(ExpiringValue {
-                data: access_token_response,
-                expires_at: expires_at
-                    .duration_since(UNIX_EPOCH)
-                    .expect("Time went backwards")
-                    .as_secs(),
-            });
+        if let Ok(res) = res {
+            trace!("access token response: {res:?}");
+            if let Ok(access_token_response) = serde_json::from_str::<AccessTokenResponse>(&res) {
+                let expires_at =
+                    SystemTime::now() + Duration::from_secs(access_token_response.expires_in);
+                return Ok(ExpiringValue {
+                    data: access_token_response,
+                    expires_at: expires_at
+                        .duration_since(UNIX_EPOCH)
+                        .expect("Time went backwards")
+                        .as_secs(),
+                });
+            }
         }
     }
 
@@ -462,6 +459,8 @@ pub async fn refresh_ms_auth_token(
 pub enum XboxLiveAuthError {
     #[error("Http error: {0}")]
     Http(#[from] reqwest::Error),
+    #[error(transparent)]
+    Json(#[from] serde_json::Error),
     #[error("Invalid expiry date: {0}")]
     InvalidExpiryDate(String),
 }
@@ -493,9 +492,10 @@ async fn auth_with_xbox_live(
         .body(payload)
         .send()
         .await?
-        .json::<XboxLiveAuthResponse>()
+        .text()
         .await?;
     trace!("Xbox Live auth response: {:?}", res);
+    let res = serde_json::from_str::<XboxLiveAuthResponse>(&res)?;
 
     // not_after looks like 2020-12-21T19:52:08.4463796Z
     let expires_at = DateTime::parse_from_rfc3339(&res.not_after)
@@ -515,6 +515,8 @@ async fn auth_with_xbox_live(
 pub enum MinecraftXstsAuthError {
     #[error("Http error: {0}")]
     Http(#[from] reqwest::Error),
+    #[error(transparent)]
+    Json(#[from] serde_json::Error),
 }
 
 async fn obtain_xsts_for_minecraft(
@@ -534,9 +536,10 @@ async fn obtain_xsts_for_minecraft(
         }))
         .send()
         .await?
-        .json::<XboxLiveAuthResponse>()
+        .text()
         .await?;
     trace!("Xbox Live auth response (for XSTS): {:?}", res);
+    let res = serde_json::from_str::<XboxLiveAuthResponse>(&res)?;
 
     Ok(res.token)
 }
@@ -545,6 +548,8 @@ async fn obtain_xsts_for_minecraft(
 pub enum MinecraftAuthError {
     #[error("Http error: {0}")]
     Http(#[from] reqwest::Error),
+    #[error(transparent)]
+    Json(#[from] serde_json::Error),
 }
 
 async fn auth_with_minecraft(
@@ -560,9 +565,10 @@ async fn auth_with_minecraft(
         }))
         .send()
         .await?
-        .json::<MinecraftAuthResponse>()
+        .text()
         .await?;
     trace!("{:?}", res);
+    let res = serde_json::from_str::<MinecraftAuthResponse>(&res)?;
 
     let expires_at = SystemTime::now() + Duration::from_secs(res.expires_in);
     Ok(ExpiringValue {
@@ -576,6 +582,8 @@ async fn auth_with_minecraft(
 pub enum CheckOwnershipError {
     #[error("Http error: {0}")]
     Http(#[from] reqwest::Error),
+    #[error(transparent)]
+    Json(#[from] serde_json::Error),
 }
 
 pub async fn check_ownership(
@@ -587,9 +595,10 @@ pub async fn check_ownership(
         .header("Authorization", format!("Bearer {minecraft_access_token}"))
         .send()
         .await?
-        .json::<GameOwnershipResponse>()
+        .text()
         .await?;
     trace!("{:?}", res);
+    let res = serde_json::from_str::<GameOwnershipResponse>(&res)?;
 
     // vanilla checks here to make sure the signatures are right, but it's not
     // actually required so we just don't
@@ -601,6 +610,8 @@ pub async fn check_ownership(
 pub enum GetProfileError {
     #[error("Http error: {0}")]
     Http(#[from] reqwest::Error),
+    #[error(transparent)]
+    Json(#[from] serde_json::Error),
 }
 
 pub async fn get_profile(
@@ -612,9 +623,9 @@ pub async fn get_profile(
         .header("Authorization", format!("Bearer {minecraft_access_token}"))
         .send()
         .await?
-        .json::<ProfileResponse>()
+        .text()
         .await?;
-    trace!("{:?}", res);
+    trace!("{res:?}");
 
-    Ok(res)
+    Ok(serde_json::from_str(&res)?)
 }
