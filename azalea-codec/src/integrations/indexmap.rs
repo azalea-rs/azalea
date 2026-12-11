@@ -2,28 +2,16 @@ use std::hash::Hash;
 
 use indexmap::IndexMap;
 
-use crate::{
-    Codec, MapLike, Ops,
-    error::{ReadResult, WriteResult},
-};
-
-impl<O: Ops, K: Codec<O> + Hash + Eq, V: Codec<O>> Codec<O> for IndexMap<K, V> {
-    fn codec_read(ops: &O) -> ReadResult<Self> {
-        let map = ops.get_map()?;
-        let mut items = Vec::new();
-        map.for_each(|k, v| {
-            items.push(K::codec_read(k).and_then(|k| V::codec_read(v).map(|v| (k, v))));
-        });
-
-        Ok(IndexMap::from_iter(
-            items.into_iter().collect::<ReadResult<Box<[_]>>>()?,
-        ))
-    }
-    fn codec_write(&self) -> WriteResult<O> {
-        let mut map = Vec::new();
-        for (k, v) in self {
-            map.push((k.codec_write()?, v.codec_write()?));
-        }
-        O::create_map(&map)
+use crate::{impl_codec_from, impl_mapcodec_from, rust::UnorderedMap};
+impl<K, V> From<IndexMap<K, V>> for UnorderedMap<K, V> {
+    fn from(m: IndexMap<K, V>) -> Self {
+        UnorderedMap(m.into_iter().collect())
     }
 }
+impl<K: Hash + Eq, V> From<UnorderedMap<K, V>> for IndexMap<K, V> {
+    fn from(m: UnorderedMap<K, V>) -> Self {
+        m.0.into_iter().collect()
+    }
+}
+impl_codec_from!(<K: Eq + Hash + Clone, V: Clone> IndexMap<K, V>, UnorderedMap<K, V>, struct IncompleteIndexMap);
+impl_mapcodec_from!(<K: Eq + Hash + Clone, V: Clone> IndexMap<K, V>, UnorderedMap<K, V>);

@@ -24,8 +24,8 @@ struct TextComponentCodec {
     #[codec(flatten)]
     base: BaseComponent,
 }
-impl<O: azalea_codec::Ops> Codec<O> for TextComponent {
-    fn codec_read(ops: &O) -> azalea_codec::error::ReadResult<Self> {
+impl Codec for TextComponent {
+    fn codec_read<O: azalea_codec::Ops>(ops: &O) -> azalea_codec::error::ReadResult<Self> {
         let r = if let Ok(text) = String::codec_read(ops) {
             TextComponentCodec {
                 text,
@@ -53,7 +53,7 @@ impl<O: azalea_codec::Ops> Codec<O> for TextComponent {
         Ok(TextComponent::empty_with_siblings(siblings).with_style(*r.base.style))
     }
 
-    fn codec_write(&self) -> azalea_codec::error::WriteResult<O> {
+    fn codec_write<O: azalea_codec::Ops>(&self) -> azalea_codec::error::WriteResult<O> {
         if self.base.is_default() {
             return self.text.codec_write();
         }

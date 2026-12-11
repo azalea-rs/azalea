@@ -223,13 +223,13 @@ impl AzBuf for Identifier {
     }
 }
 
-impl<O: azalea_codec::Ops> Codec<O> for Identifier {
-    fn codec_read(ops: &O) -> azalea_codec::error::ReadResult<Self> {
+impl Codec for Identifier {
+    fn codec_read<O: azalea_codec::Ops>(ops: &O) -> azalea_codec::error::ReadResult<Self> {
         ops.get_string()?
             .parse()
             .map_err(|_| ReadError::custom("invalid identifier"))
     }
-    fn codec_write(&self) -> azalea_codec::error::WriteResult<O> {
+    fn codec_write<O: azalea_codec::Ops>(&self) -> azalea_codec::error::WriteResult<O> {
         self.to_string().codec_write()
     }
 }

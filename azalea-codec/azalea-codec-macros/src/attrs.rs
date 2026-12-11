@@ -234,7 +234,7 @@ pub fn parse_enum_variant_attrs(
 pub struct EnumAttrs {
     pub tag: Option<String>,
     /// Encode the tag as a separate type which has `From<str> + ToString +
-    /// Codec<O>`.
+    /// Codec`.
     ///
     /// This is equivalent to adding `#[codec(virt(FromLiteral<tag, tag_as>))]`
     /// on your variants.

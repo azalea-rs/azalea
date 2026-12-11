@@ -13,7 +13,7 @@ pub struct Ctx<'a> {
     pub resolver: &'a dyn ResolverTrait,
 }
 impl<'a> Ctx<'a> {
-    pub fn new(resolver: &'a dyn ResolverTrait) -> Self {
+    pub const fn new(resolver: &'a dyn ResolverTrait) -> Self {
         Self { depth: 0, resolver }
     }
     /// Increment the depth counter, or error if it exceeds the limit.

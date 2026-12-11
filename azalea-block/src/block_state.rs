@@ -43,8 +43,6 @@ impl BlockState {
     #[doc(hidden)]
     pub const MAX_STATE: BlockStateIntegerRepr = Self::MAX_ID;
 
-    // pub const MAX_
-
     /// Create a new [`BlockState`]
     ///
     /// # Panics

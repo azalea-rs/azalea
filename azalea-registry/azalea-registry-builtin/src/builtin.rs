@@ -7366,6 +7366,9 @@ enum ItemKind => "minecraft:item" {
     OminousBottle => "ominous_bottle",
 }
 }
+// codegen/genregistries.py would break the derive. maybe this should be
+// improved at some point
+#[allow(clippy::derivable_impls)]
 impl Default for ItemKind {
     fn default() -> Self {
         Self::Air

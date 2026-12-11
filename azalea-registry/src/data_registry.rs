@@ -1,7 +1,7 @@
 use std::io;
 
 use azalea_buf::BufReadError;
-use simdnbt::owned::NbtCompound;
+use simdnbt::owned::NbtTag;
 
 use crate::{
     Registry,
@@ -64,7 +64,7 @@ macro_rules! define_default_deserializes_to {
     ($($t:ty),* $(,)?) => {
         $(
             impl DeserializableDataRegistry for $t {
-                type DeserializesTo = NbtCompound;
+                type DeserializesTo = NbtTag;
             }
         )*
     };

@@ -8,7 +8,6 @@ use azalea_auth::game_profile::{GameProfileProperties, ProfilePropertyValue};
 use azalea_block::BlockState;
 use azalea_buf::{AzBuf, AzBufVar, UnsizedByteArray, primitives::write_varint};
 use azalea_chat::FormattedText;
-use azalea_codec::Codec;
 use azalea_core::{
     delta::LpVec3,
     position::{BlockPos, ChunkPos, Vec3},
@@ -32,7 +31,7 @@ use azalea_protocol::{
 };
 use azalea_registry::{
     builtin::SoundEventKind,
-    holder::{Registries, RegistryType, sound::SoundEvent},
+    holder::{default_server::DEFAULT_SERVER_REGISTRIES, sound::SoundEvent},
 };
 use simd_json::{owned::Value, prelude::*};
 use simdnbt::owned::{NbtCompound, NbtTag};
@@ -285,7 +284,16 @@ fn generate_test_cases_for_stream_codec(
 
             serial.push(Section::Branching(branching));
         }
-        "registry" => serial.push(Section::from_azalea_var_values([0, 1, 2])),
+        "registry" => {
+            let registry_key = data["registryKey"].as_str().unwrap();
+            let num_variants = DEFAULT_SERVER_REGISTRIES
+                .keys(registry_key.into())
+                .len()
+                // won't be present if it's a builtin registry
+                .max(1)
+                .min(5);
+            serial.push(Section::from_azalea_var_values(0..num_variants as u32))
+        }
         "dispatch" => {
             if let Some(variants) = data.get_array("variants") {
                 // if we've already done this Value before, don't waste our time
@@ -772,50 +780,5 @@ impl Ctx {
     }
 }
 
-static DEFAULT_AZBUF_CTX: LazyLock<azalea_buf::Ctx> = LazyLock::new(|| {
-    azalea_buf::Ctx::new(Box::leak(Box::new({
-        let mut r = Registries::default();
-
-        fn insert_placeholders<T: Codec<NbtTag> + Default>(
-            field: &mut RegistryType<T>,
-            name: &str,
-        ) {
-            for i in 1..=3 {
-                field
-                    .map
-                    .insert(format!("{name}{i}").into(), Default::default());
-            }
-        }
-
-        // TODO: we should have a thing to get the default vanilla server
-        // registry
-        insert_placeholders(&mut r.dimension_type, "dimension_type");
-        insert_placeholders(&mut r.enchantment, "enchantment");
-        insert_placeholders(&mut r.damage_type, "damage_type");
-        insert_placeholders(&mut r.chat_type, "chat_type");
-        insert_placeholders(&mut r.block_transformer, "block_transformer");
-        insert_placeholders(&mut r.trim_material, "trim_material");
-        insert_placeholders(&mut r.trim_pattern, "trim_pattern");
-        insert_placeholders(&mut r.instrument, "instrument");
-        insert_placeholders(&mut r.jukebox_song, "jukebox_song");
-        insert_placeholders(&mut r.banner_pattern, "banner_pattern");
-        insert_placeholders(&mut r.wolf_variant, "wolf_variant");
-        insert_placeholders(&mut r.wolf_sound_variant, "wolf_sound_variant");
-        insert_placeholders(&mut r.pig_variant, "pig_variant");
-        insert_placeholders(&mut r.pig_sound_variant, "pig_sound_variant");
-        insert_placeholders(&mut r.cow_variant, "cow_variant");
-        insert_placeholders(&mut r.cow_sound_variant, "cow_sound_variant");
-        insert_placeholders(&mut r.chicken_variant, "chicken_variant");
-        insert_placeholders(&mut r.chicken_sound_variant, "chicken_sound_variant");
-        insert_placeholders(&mut r.zombie_nautilus_variant, "zombie_nautilus_variant");
-        insert_placeholders(&mut r.frog_variant, "frog_variant");
-        insert_placeholders(&mut r.painting_variant, "painting_variant");
-        insert_placeholders(&mut r.cat_variant, "cat_variant");
-        insert_placeholders(&mut r.cat_sound_variant, "cat_sound_variant");
-        insert_placeholders(&mut r.decorated_pot_pattern, "decorated_pot_pattern");
-        insert_placeholders(&mut r.world_clock, "world_clock");
-        insert_placeholders(&mut r.dialog, "dialog");
-
-        r
-    })))
-});
+static DEFAULT_AZBUF_CTX: LazyLock<azalea_buf::Ctx> =
+    LazyLock::new(|| azalea_buf::Ctx::new(&*DEFAULT_SERVER_REGISTRIES));

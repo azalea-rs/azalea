@@ -22,11 +22,11 @@ impl Number {
     }
 }
 
-impl<O: Ops> Codec<O> for Number {
-    fn codec_read(ops: &O) -> crate::error::ReadResult<Self> {
+impl Codec for Number {
+    fn codec_read<O: Ops>(ops: &O) -> crate::error::ReadResult<Self> {
         ops.get_number()
     }
-    fn codec_write(&self) -> crate::error::WriteResult<O> {
+    fn codec_write<O: Ops>(&self) -> crate::error::WriteResult<O> {
         O::create_number(*self)
     }
 }
