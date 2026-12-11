@@ -24,8 +24,9 @@ pub enum ConsumeEffect {
     },
     ClearAllEffects,
     TeleportRandomly {
-        #[codec(optional)]
+        #[codec(optional, default = 16.)]
         diameter: f32,
+        #[codec(optional, default = true)]
         directional_particles: bool,
     },
     PlaySound {

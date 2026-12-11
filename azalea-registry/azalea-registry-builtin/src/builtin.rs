@@ -1180,7 +1180,7 @@ registry! {
 /// A known type of sound in Minecraft.
 ///
 /// If you need to support custom sounds from resource packs, you should use
-/// [`SoundEvent`](azalea_registry::SoundEvent) instead.
+/// `SoundEvent` instead.
 enum SoundEventKind => "minecraft:sound_event" {
     EntityAllayAmbientWithItem => "entity.allay.ambient_with_item",
     EntityAllayAmbientWithoutItem => "entity.allay.ambient_without_item",
@@ -5698,7 +5698,7 @@ registry! {
 /// Every type of item in the game.
 ///
 /// You might find it useful in some cases to check for categories of items with
-/// [`azalea_registry::tags::items`], like this:
+/// `azalea_registry::tags::items`, like this:
 ///
 /// ```ignore
 /// let item = azalea_registry::builtin::Item::OakLog;
