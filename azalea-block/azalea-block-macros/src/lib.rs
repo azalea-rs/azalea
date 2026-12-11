@@ -588,7 +588,7 @@ pub fn make_block_states(input: TokenStream) -> TokenStream {
     let mut generated = quote! {
         impl BlockState {
             /// The highest possible block state ID.
-            pub const MAX_STATE: BlockStateIntegerRepr = #last_state_id;
+            pub const MAX_ID: BlockStateIntegerRepr = #last_state_id;
 
             /// Get a property from this block state, or `None` if the block can't have the property.
             ///
@@ -632,7 +632,7 @@ pub fn make_block_states(input: TokenStream) -> TokenStream {
 
             #block_statics
 
-            pub static BLOCK_STATE_TABLE: &[&'static dyn BlockTrait; BlockState::MAX_STATE as usize + 1] = &[
+            pub static BLOCK_STATE_TABLE: &[&'static dyn BlockTrait; BlockState::MAX_ID as usize + 1] = &[
                 #from_state_to_block_table
             ];
 
