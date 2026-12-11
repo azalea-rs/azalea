@@ -4225,11 +4225,7 @@
   },
   "net.minecraft.network.protocol.game.ClientboundTrackedWaypointPacket$Operation::STREAM_CODEC": {
     "method": "idMapper",
-    "variants": [
-      {},
-      {},
-      {}
-    ]
+    "variants": [{}, {}, {}]
   },
   "net.minecraft.network.protocol.game.ClientboundTrackedWaypointPacket::STREAM_CODEC": {
     "method": "composite",

@@ -1,6 +1,6 @@
 use std::{
     any::type_name,
-    io::{self, Cursor, Write},
+    io::Cursor,
     sync::{Arc, LazyLock},
 };
 
@@ -23,12 +23,17 @@ use uuid::Uuid;
 
 pub fn test_case<T: AzBuf>(stream_codec_key: &str) {
     let codec = &get_stream_codecs_map()[stream_codec_key];
-    let test_cases = generate_test_cases_for_stream_codec(codec, Ctx::default());
 
-    let num_test_cases = test_cases.current.len();
+    let mut serial = Vec::new();
+    generate_test_cases_for_stream_codec(codec, Ctx::default(), &mut serial);
+
+    let mut num_test_cases = 0;
     let mut passed = 0;
 
-    for test_case in &test_cases.current {
+    println!("generated test cases");
+
+    recursive_test(Section::Serial(serial), &mut |test_case| {
+        num_test_cases += 1;
         let mut buf = Cursor::new(&test_case[..]);
         if let Err(e) = T::azalea_read(*DEFAULT_AZBUF_CTX, &mut buf) {
             panic!(
@@ -40,9 +45,63 @@ pub fn test_case<T: AzBuf>(stream_codec_key: &str) {
             panic!("did not fully read {test_case:?}");
         }
         passed += 1;
-    }
+    });
 
     println!("{} - {passed}/{num_test_cases}", type_name::<T>())
+}
+
+fn recursive_test(section: Section, cb: &mut dyn FnMut(&[u8])) {
+    match section {
+        Section::Serial(sections) => {
+            let mut all_options = Vec::new();
+
+            for s in sections {
+                let mut options_for_section = Vec::new();
+                recursive_test(s, &mut |buf| {
+                    options_for_section.push(buf.to_owned().into_boxed_slice());
+                });
+                all_options.push(options_for_section);
+            }
+
+            let mut base = Vec::new();
+            for o in &all_options {
+                // always default to the first option
+                base.push(o[0].clone());
+            }
+
+            // test the base first, since this won't get tried again
+            let mut buf = Vec::new();
+            {
+                for part in &base {
+                    buf.extend(part);
+                }
+                cb(&buf);
+                buf.clear();
+            }
+
+            for (varying_option_idx, varying_to_options) in all_options.iter().enumerate() {
+                // skip the first option, otherwise we'd end up retrying the
+                // base buf a bunch of times
+                for varying_to in &varying_to_options[1..] {
+                    for (idx, base_section) in base.iter().enumerate() {
+                        if idx == varying_option_idx {
+                            buf.extend(varying_to);
+                        } else {
+                            buf.extend(base_section);
+                        }
+                    }
+                    cb(&buf);
+                    buf.clear();
+                }
+            }
+        }
+        Section::Bytes(items) => cb(&items),
+        Section::Branching(sections) => {
+            for s in sections {
+                recursive_test(s, cb);
+            }
+        }
+    }
 }
 
 fn get_stream_codecs_map() -> &'static Value {
@@ -54,7 +113,42 @@ fn get_stream_codecs_map() -> &'static Value {
     &*STREAM_CODECS_MAP
 }
 
-fn generate_test_cases_for_stream_codec<'a>(mut data: &'a Value, mut ctx: Ctx) -> TestCases {
+#[derive(Clone, Debug)]
+enum Section {
+    Serial(Vec<Section>),
+    Bytes(Vec<u8>),
+    Branching(Vec<Section>),
+}
+impl Section {
+    fn from_azalea_value(v: impl AzBuf) -> Self {
+        let mut out = Vec::new();
+        v.azalea_write(*DEFAULT_AZBUF_CTX, &mut out).unwrap();
+        Self::Bytes(out)
+    }
+    fn from_azalea_var_value(v: impl AzBufVar) -> Self {
+        let mut out = Vec::new();
+        v.azalea_write_var(*DEFAULT_AZBUF_CTX, &mut out).unwrap();
+        Self::Bytes(out)
+    }
+
+    fn from_azalea_values<T: AzBuf>(values: impl IntoIterator<Item = T>) -> Self {
+        let possibilities = values.into_iter().map(Section::from_azalea_value).collect();
+        Self::Branching(possibilities)
+    }
+    fn from_azalea_var_values<T: AzBufVar>(values: impl IntoIterator<Item = T>) -> Self {
+        let possibilities = values
+            .into_iter()
+            .map(Section::from_azalea_var_value)
+            .collect();
+        Self::Branching(possibilities)
+    }
+}
+
+fn generate_test_cases_for_stream_codec<'a>(
+    mut data: &'a Value,
+    mut ctx: Ctx,
+    serial: &mut Vec<Section>,
+) {
     println!("// {}", ctx.depth);
     // if the type is a string, then it has to be looked up in the map
     if let Some(ty) = data.as_str() {
@@ -62,7 +156,8 @@ fn generate_test_cases_for_stream_codec<'a>(mut data: &'a Value, mut ctx: Ctx) -
 
         // resolve some primitive types
         if let Some(test_cases) = hardcoded_impl(ty, ctx.inc_depth()) {
-            return test_cases;
+            serial.push(test_cases);
+            return;
         }
 
         data = &get_stream_codecs_map()[ty];
@@ -72,55 +167,53 @@ fn generate_test_cases_for_stream_codec<'a>(mut data: &'a Value, mut ctx: Ctx) -
     println!("method: {method}");
     match method {
         "composite" => {
-            let mut test_cases = TestCases::default();
             for field in data["fields"].as_array().unwrap() {
-                let inner_test_cases =
-                    generate_test_cases_for_stream_codec(&field["type"], ctx.inc_depth());
-                test_cases.extend_first(&inner_test_cases);
+                generate_test_cases_for_stream_codec(&field["type"], ctx.inc_depth(), serial);
             }
-            test_cases
         }
         "optional" => {
-            let mut test_cases = TestCases::new([vec![0]]);
+            let mut branching = Vec::new();
+            // first branch is empty
+            branching.push(Section::from_azalea_var_value(0));
+
             if ctx.depth < 128 {
-                let inner_test_cases =
-                    generate_test_cases_for_stream_codec(&data["original"], ctx.inc_depth());
-                let mut present = TestCases::new([vec![1]]);
-                present.extend_first(&inner_test_cases);
-                test_cases.current.extend(present.current)
+                let mut serial = Vec::new();
+                // section branch is present
+                serial.push(Section::from_azalea_var_value(1));
+                generate_test_cases_for_stream_codec(
+                    &data["original"],
+                    ctx.inc_depth(),
+                    &mut serial,
+                );
+                branching.push(Section::Serial(serial));
             }
-            test_cases
+            serial.push(Section::Branching(branching));
         }
         "map" => {
             if let Some(inner) = data.get("inner") {
-                return generate_test_cases_for_stream_codec(inner, ctx.inc_depth());
+                return generate_test_cases_for_stream_codec(inner, ctx.inc_depth(), serial);
             }
 
-            let mut test_cases = TestCases::new([vec![0]]);
+            let mut branching = Vec::new();
+            branching.push(Section::from_azalea_var_value(0));
             if ctx.depth < 128 {
-                let mut one = TestCases::new([vec![1]]);
+                let mut serial = Vec::new();
+                serial.push(Section::from_azalea_var_value(1));
                 let key_codec = &data["keyCodec"];
-                one.extend_first(&generate_test_cases_for_stream_codec(
-                    &key_codec,
-                    ctx.inc_depth(),
-                ));
+                generate_test_cases_for_stream_codec(&key_codec, ctx.inc_depth(), &mut serial);
                 let value_codec = &data["valueCodec"];
-                one.extend_first(&generate_test_cases_for_stream_codec(
-                    &value_codec,
-                    ctx.inc_depth(),
-                ));
+                generate_test_cases_for_stream_codec(&value_codec, ctx.inc_depth(), &mut serial);
 
-                test_cases.current.extend(one.current)
+                branching.push(Section::Serial(serial));
             }
 
-            test_cases
+            serial.push(Section::Branching(branching));
         }
-        "registry" => TestCases::from_azalea_var_values([0, 1, 2]),
+        "registry" => serial.push(Section::from_azalea_var_values([0, 1, 2])),
         "dispatch" => {
-            let mut test_cases = TestCases::default();
-
             if let Some(variants) = data.get_array("variants") {
-                // incredible hash
+                // if we've already done this Value before, don't waste our time
+                // on every branch
                 let variants_hash = data as *const Value as usize as u64;
                 let limited = ctx.seen_dispatch.contains(&variants_hash);
                 if !limited {
@@ -129,19 +222,25 @@ fn generate_test_cases_for_stream_codec<'a>(mut data: &'a Value, mut ctx: Ctx) -
                     ctx.seen_dispatch = Arc::new(seen_dispatch);
                 }
 
+                let mut branches = Vec::new();
                 for (idx, variant) in variants.iter().enumerate() {
-                    let mut inner_test_cases = TestCases::from_azalea_var_values([idx as i32]);
-                    let codec =
-                        generate_test_cases_for_stream_codec(&variant["codec"], ctx.inc_depth());
-                    inner_test_cases.extend_first(&codec);
+                    let mut serial = Vec::new();
+                    serial.push(Section::from_azalea_var_value(idx as i32));
+                    generate_test_cases_for_stream_codec(
+                        &variant["codec"],
+                        ctx.inc_depth(),
+                        &mut serial,
+                    );
 
-                    test_cases.current.extend(inner_test_cases.current);
+                    branches.push(Section::Serial(serial));
 
                     if limited {
                         break;
                     }
                 }
-                return test_cases;
+
+                serial.push(Section::Branching(branches));
+                return;
             }
 
             // must be a reference to an idMapper with streamCodec variants
@@ -149,52 +248,61 @@ fn generate_test_cases_for_stream_codec<'a>(mut data: &'a Value, mut ctx: Ctx) -
             if let Some(key) = mapper.as_str() {
                 mapper = &get_stream_codecs_map()[key];
 
-                // special case
+                // special case, value is a fromCodecWithRegistries for this one
                 if key
                     == "net.minecraft.core.component.predicates.DataComponentPredicate$Type::STREAM_CODEC"
                 {
-                    // value is a fromCodecWithRegistries for this one
-                    let key_codec = generate_test_cases_for_stream_codec(mapper, ctx.inc_depth());
-                    test_cases.extend_first(&key_codec);
-                    test_cases.extend_first(&TestCases::from_azalea_values([NbtTag::Compound(
+                    generate_test_cases_for_stream_codec(mapper, ctx.inc_depth(), serial);
+                    serial.push(Section::from_azalea_value(NbtTag::Compound(
                         NbtCompound::default(),
-                    )]));
-                    return test_cases;
+                    )));
+                    return;
                 }
             }
 
             assert_eq!(mapper["method"], "idMapper");
+            let mut branches = Vec::new();
             for (idx, variant) in mapper["variants"].as_array().unwrap().iter().enumerate() {
-                let mut inner_test_cases = TestCases::from_azalea_var_values([idx as i32]);
-                let codec =
-                    generate_test_cases_for_stream_codec(&variant["streamCodec"], ctx.inc_depth());
-                inner_test_cases.extend_first(&codec);
+                let mut serial = Vec::new();
+                serial.push(Section::from_azalea_var_value(idx as i32));
+                generate_test_cases_for_stream_codec(
+                    &variant["streamCodec"],
+                    ctx.inc_depth(),
+                    &mut serial,
+                );
 
-                test_cases.current.extend(inner_test_cases.current);
+                branches.push(Section::Serial(serial));
             }
-            test_cases
+            serial.push(Section::Branching(branches));
         }
         "holder" => {
             // let registry_key = data["registryKey"].as_str().unwrap();
             type SpecificHolder = azalea_registry::Holder<SoundEvent, CustomSound>;
-            let reference = TestCases::from_azalea_values([
+
+            // reference
+            let mut branches = Vec::new();
+            branches.push(Section::from_azalea_values([
                 SpecificHolder::Reference(SoundEvent::try_from(0).unwrap()),
                 SpecificHolder::Reference(SoundEvent::try_from(1).unwrap()),
                 SpecificHolder::Reference(SoundEvent::try_from(2).unwrap()),
-            ]);
+            ]));
 
-            let direct_codec =
-                generate_test_cases_for_stream_codec(&data["directCodec"], ctx.inc_depth());
-            let mut test_cases = TestCases::new([vec![0]]);
-            test_cases.extend_first(&direct_codec);
+            // direct
+            let mut direct_serial = Vec::new();
+            direct_serial.push(Section::from_azalea_var_value(0));
+            generate_test_cases_for_stream_codec(
+                &data["directCodec"],
+                ctx.inc_depth(),
+                &mut direct_serial,
+            );
+            branches.push(Section::Serial(direct_serial));
 
-            test_cases.current.extend(reference.current);
-            test_cases
+            serial.push(Section::Branching(branches))
         }
         "holderSet" => {
             // let registry_key = data["registryKey"].as_str().unwrap();
             type SpecificHolderSet = azalea_registry::HolderSet<SoundEvent>;
-            TestCases::from_azalea_values([
+            serial.push(Section::from_azalea_values([
                 SpecificHolderSet::Direct {
                     contents: vec![SoundEvent::try_from(1).unwrap()],
                 },
@@ -202,90 +310,103 @@ fn generate_test_cases_for_stream_codec<'a>(mut data: &'a Value, mut ctx: Ctx) -
                     key: "holderset_key".into(),
                     contents: vec!["holderset_contents".into()],
                 },
-            ])
+            ]))
         }
         "collection" => {
-            let mut test_cases = TestCases::from_azalea_var_values([0]);
+            let mut branches = Vec::new();
+            branches.push(Section::from_azalea_var_value(0));
 
             if ctx.depth < 128 {
-                let element_codec =
-                    generate_test_cases_for_stream_codec(&data["elementCodec"], ctx.inc_depth());
+                let mut element_serial = Vec::new();
+                generate_test_cases_for_stream_codec(
+                    &data["elementCodec"],
+                    ctx.inc_depth(),
+                    &mut element_serial,
+                );
+                let element_section = Section::Serial(element_serial);
 
-                let mut one = TestCases::from_azalea_var_values([1]);
-                one.extend_first(&element_codec);
-                test_cases.current.extend(one.current);
+                let mut serial = Vec::new();
+                serial.push(Section::from_azalea_var_value(1));
+                serial.push(element_section.clone());
+                branches.push(Section::Serial(serial));
 
-                let mut two = TestCases::from_azalea_var_values([2]);
-                two.extend_first(&element_codec);
-                two.extend_first(&element_codec);
-                test_cases.current.extend(two.current);
+                let mut serial = Vec::new();
+                serial.push(Section::from_azalea_var_value(2));
+                serial.push(element_section.clone());
+                serial.push(element_section);
+                branches.push(Section::Serial(serial));
             }
 
-            test_cases
+            serial.push(Section::Branching(branches));
         }
         "fixedSizeCollection" => {
-            let mut test_cases = TestCases::default();
-
             let size = data["size"].as_usize().unwrap();
 
-            let element_codec =
-                generate_test_cases_for_stream_codec(&data["elementCodec"], ctx.inc_depth());
+            let mut element_serial = Vec::new();
+            generate_test_cases_for_stream_codec(
+                &data["elementCodec"],
+                ctx.inc_depth(),
+                &mut element_serial,
+            );
             for _ in 0..size {
-                test_cases.extend_first(&element_codec);
+                serial.push(Section::Serial(element_serial.clone()));
             }
-
-            test_cases
         }
         "either" => {
-            let mut test_cases = TestCases::default();
-
-            let mut left = TestCases::new([vec![1]]);
-            left.extend_first(&generate_test_cases_for_stream_codec(
+            let mut left_serial = Vec::new();
+            left_serial.push(Section::from_azalea_var_value(1));
+            generate_test_cases_for_stream_codec(
                 &data["leftCodec"],
                 ctx.inc_depth(),
-            ));
-            test_cases.current.extend(left.current);
+                &mut left_serial,
+            );
 
-            let mut right = TestCases::new([vec![0]]);
-            right.extend_first(&generate_test_cases_for_stream_codec(
+            let mut right_serial = Vec::new();
+            right_serial.push(Section::from_azalea_var_value(0));
+            generate_test_cases_for_stream_codec(
                 &data["rightCodec"],
                 ctx.inc_depth(),
-            ));
-            test_cases.current.extend(right.current);
+                &mut right_serial,
+            );
 
-            test_cases
+            serial.push(Section::Branching(vec![
+                Section::Serial(left_serial),
+                Section::Serial(right_serial),
+            ]));
         }
-        "unit" => TestCases::default(),
+        "unit" => {}
         "idMapper" => {
             if let Some(by_id) = data.get_str("byId") {
                 match by_id {
                     "net.minecraft.world.level.block.state.BlockState" => {
-                        TestCases::from_azalea_values([
+                        serial.push(Section::from_azalea_values([
                             BlockState::try_from(0).unwrap(),
                             BlockState::try_from(1).unwrap(),
                             BlockState::try_from(9999).unwrap(),
                             BlockState::try_from(BlockState::MAX_STATE).unwrap(),
-                        ])
+                        ]));
                     }
                     _ => panic!("unknown idMapper {by_id}"),
                 }
             } else {
                 let variants = data["variants"].as_array().unwrap();
                 println!("doing idmapper with {} variants", variants.len());
-                TestCases::from_azalea_var_values(0..variants.len() as i32)
+                serial.push(Section::from_azalea_var_values(0..variants.len() as i32))
             }
         }
-        "fromCodecWithRegistries" => {
-            TestCases::from_azalea_values([NbtTag::Compound(NbtCompound::default())])
-        }
-        "tagCodec" => TestCases::from_azalea_values([NbtTag::Compound(NbtCompound::default())]),
+        "fromCodecWithRegistries" => serial.push(Section::from_azalea_value(NbtTag::Compound(
+            NbtCompound::default(),
+        ))),
+        "tagCodec" => serial.push(Section::from_azalea_value(NbtTag::Compound(
+            NbtCompound::default(),
+        ))),
         "stringUtf8" => {
             // let limit = data["maxStringLength"].as_u32().unwrap();
-            TestCases::from_azalea_values(["string".to_owned()])
+            serial.push(Section::from_azalea_value("string".to_owned()))
         }
-        // if we're doing recursion then increase the depth a bunch to avoid
-        // being wasteful
-        "recursive" => generate_test_cases_for_stream_codec(&data["factory"], ctx.inc_depth()),
+        "recursive" => {
+            generate_test_cases_for_stream_codec(&data["factory"], ctx.inc_depth(), serial)
+        }
         _ => panic!(
             "unknown method {method}: {}",
             simd_json::to_string(data).unwrap()
@@ -293,41 +414,41 @@ fn generate_test_cases_for_stream_codec<'a>(mut data: &'a Value, mut ctx: Ctx) -
     }
 }
 
-fn hardcoded_impl(ty: &str, mut ctx: Ctx) -> Option<TestCases> {
+fn hardcoded_impl(ty: &str, mut ctx: Ctx) -> Option<Section> {
     Some(match ty {
-        "net.minecraft.world.phys.Vec3::STREAM_CODEC" => TestCases::from_azalea_values([
+        "net.minecraft.world.phys.Vec3::STREAM_CODEC" => Section::from_azalea_values([
             Vec3::new(12345., -999999999., 100000.),
             Vec3::new(0., 0., 0.),
         ]),
         "net.minecraft.network.codec.ByteBufCodecs::INT" => {
             // TestCases::from_azalea_values([0, 1, 2, -2, i32::MAX])
-            TestCases::from_azalea_values([100, 0, 1, 2, -2, i32::MAX])
+            Section::from_azalea_values([100, 0, 1, 2, -2, i32::MAX])
         }
         "net.minecraft.network.codec.ByteBufCodecs::FLOAT" => {
-            TestCases::from_azalea_values([0., 1., f32::MAX, f32::NAN])
+            Section::from_azalea_values([0., 1., f32::MAX, f32::NAN])
         }
         "net.minecraft.network.codec.ByteBufCodecs::DOUBLE" => {
-            TestCases::from_azalea_values([0., 1., f64::MAX, f64::NAN])
+            Section::from_azalea_values([0., 1., f64::MAX, f64::NAN])
         }
         "net.minecraft.network.codec.ByteBufCodecs::VAR_INT" => {
-            TestCases::from_azalea_var_values([99, 1, 2, -2, i32::MAX])
+            Section::from_azalea_var_values([99, 1, 2, -2, i32::MAX])
         }
         "net.minecraft.network.codec.ByteBufCodecs::BOOL" => {
-            TestCases::from_azalea_values([false, true])
+            Section::from_azalea_values([false, true])
         }
-        "net.minecraft.resources.Identifier::STREAM_CODEC" => TestCases::from_azalea_values([
+        "net.minecraft.resources.Identifier::STREAM_CODEC" => Section::from_azalea_values([
             "meow".to_owned(),
             "minecraft:meow".to_owned(),
             "meow:mrrp".to_owned(),
         ]),
         "net.minecraft.core.BlockPos::STREAM_CODEC" => {
-            TestCases::from_azalea_values([BlockPos::ZERO, BlockPos::new(1234, -56, 789)])
+            Section::from_azalea_values([BlockPos::ZERO, BlockPos::new(1234, -56, 789)])
         }
         "net.minecraft.core.UUIDUtil::STREAM_CODEC" => {
-            TestCases::from_azalea_values([Uuid::from_u64_pair(123456789, 987654321)])
+            Section::from_azalea_values([Uuid::from_u64_pair(123456789, 987654321)])
         }
         "net.minecraft.network.codec.ByteBufCodecs::GAME_PROFILE_PROPERTIES" => {
-            TestCases::from_azalea_values([GameProfileProperties {
+            Section::from_azalea_values([GameProfileProperties {
                 map: [(
                     "game profile property name".to_owned(),
                     ProfilePropertyValue {
@@ -340,42 +461,44 @@ fn hardcoded_impl(ty: &str, mut ctx: Ctx) -> Option<TestCases> {
             }])
         }
         "net.minecraft.core.component.DataComponentPatch::STREAM_CODEC" => {
-            let mut samples = vec![ManualDataComponentPatch {
-                positive: vec![],
-                negative: vec![],
-            }];
+            let mut branches = Vec::new();
+
+            let mut empty_serial = Vec::new();
+            // DataComponentPatch
+            empty_serial.push(Section::from_azalea_var_value(0));
+            empty_serial.push(Section::from_azalea_var_value(0));
+            branches.push(Section::Serial(empty_serial));
+
             if !ctx.seen_data_component_patch {
                 ctx.seen_data_component_patch = true;
                 let stream_codecs_map = get_stream_codecs_map();
                 let codec = &stream_codecs_map["net.minecraft.core.component.TypedDataComponent::STREAM_CODEC"];
-                for (idx, component) in codec["variants"]
-                    .as_array()
-                    .unwrap()
-                    .iter()
-                    .enumerate()
-                    .skip(14)
-                    .take(1)
-                {
+                for (idx, component) in codec["variants"].as_array().unwrap().iter().enumerate() {
                     println!("data component {}", component["id"]);
-                    let mut test_cases_with_id = TestCases::from_azalea_var_values([idx as u32]);
-                    test_cases_with_id.extend_first(&generate_test_cases_for_stream_codec(
+                    let mut serial = Vec::new();
+
+                    // DataComponentPatch
+                    serial.push(Section::from_azalea_var_value(1)); // positive
+                    serial.push(Section::from_azalea_var_value(0)); // negative
+
+                    // positive
+                    serial.push(Section::from_azalea_var_value(idx as u32));
+                    generate_test_cases_for_stream_codec(
                         &component["codec"],
                         ctx.inc_depth(),
-                    ));
-                    for test_case in test_cases_with_id.current {
-                        samples.push(ManualDataComponentPatch {
-                            positive: vec![test_case],
-                            negative: vec![],
-                        })
-                    }
+                        &mut serial,
+                    );
+                    // negative (except we don't bother testing negatives)
+
+                    branches.push(Section::Serial(serial));
                 }
             }
 
-            TestCases::from_azalea_values(samples)
+            Section::Branching(branches)
         }
         "net.minecraft.network.chat.ComponentSerialization::STREAM_CODEC"
         | "net.minecraft.network.chat.ComponentSerialization::TRUSTED_STREAM_CODEC" => {
-            TestCases::from_azalea_values(FormattedText::default())
+            Section::from_azalea_values(FormattedText::default())
         }
         _ => return None,
     })
@@ -445,93 +568,3 @@ static DEFAULT_AZBUF_CTX: LazyLock<azalea_buf::Ctx> = LazyLock::new(|| {
         r
     })))
 });
-
-#[derive(Default, Clone)]
-struct TestCases {
-    current: Vec<Vec<u8>>,
-}
-impl TestCases {
-    pub fn new(values: impl IntoIterator<Item = Vec<u8>>) -> Self {
-        Self {
-            current: values.into_iter().collect(),
-        }
-    }
-    pub fn from_azalea_values<T: AzBuf>(values: impl IntoIterator<Item = T>) -> Self {
-        Self {
-            current: values
-                .into_iter()
-                .map(|v| {
-                    let mut out = Vec::new();
-                    v.azalea_write(*DEFAULT_AZBUF_CTX, &mut out).unwrap();
-                    out
-                })
-                .collect(),
-        }
-    }
-    pub fn from_azalea_var_values<T: AzBufVar>(values: impl IntoIterator<Item = T>) -> Self {
-        Self {
-            current: values
-                .into_iter()
-                .map(|v| {
-                    let mut out = Vec::new();
-                    v.azalea_write_var(*DEFAULT_AZBUF_CTX, &mut out).unwrap();
-                    out
-                })
-                .collect(),
-        }
-    }
-
-    pub fn extend_first(&mut self, other: &TestCases) {
-        if self.current.is_empty() {
-            *self = other.clone();
-            return;
-        }
-        if other.current.is_empty() {
-            return;
-        }
-
-        let mut new_test_cases = Vec::new();
-        let prefix = &self.current[0];
-        for suffix in &other.current {
-            let mut new = prefix.clone();
-            new.extend(suffix);
-            new_test_cases.push(new);
-        }
-
-        let suffix = &other.current[0];
-        for prefix in &self.current[1..] {
-            let mut new = prefix.clone();
-            new.extend(suffix);
-            new_test_cases.push(new);
-        }
-
-        self.current = new_test_cases;
-    }
-}
-
-struct ManualDataComponentPatch {
-    positive: Vec<Vec<u8>>,
-    negative: Vec<Vec<u8>>,
-}
-impl AzBuf for ManualDataComponentPatch {
-    fn azalea_read(
-        _: azalea_buf::Ctx,
-        _: &mut Cursor<&[u8]>,
-    ) -> Result<Self, azalea_buf::BufReadError> {
-        unimplemented!()
-    }
-
-    fn azalea_write(&self, ctx: azalea_buf::Ctx, buf: &mut impl Write) -> io::Result<()> {
-        (self.positive.len() as u32).azalea_write_var(ctx, buf)?;
-        (self.negative.len() as u32).azalea_write_var(ctx, buf)?;
-
-        for component in &self.positive {
-            buf.write_all(component)?;
-        }
-        for component in &self.negative {
-            buf.write_all(component)?;
-        }
-
-        Ok(())
-    }
-}
