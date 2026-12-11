@@ -41,6 +41,7 @@ pub use azalea_world as world;
 pub use bevy_app as app;
 pub use bevy_ecs as ecs;
 use bevy_ecs::{component::Component, resource::Resource};
+pub use bevy_log;
 pub use builder::ClientBuilder;
 use futures::future::BoxFuture;
 pub use join_opts::JoinOpts;
