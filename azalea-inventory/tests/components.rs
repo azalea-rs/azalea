@@ -10,7 +10,7 @@ use azalea_core::{
 use azalea_registry::{
     builtin::{Attribute, BlockKind, ItemKind},
     item::{
-        ItemStack,
+        ItemStack, ItemStackTemplate,
         components::{
             AdventureModePredicate, AttributeModifier, AttributeModifierDisplay,
             AttributeModifiers, AttributeModifiersEntry, BlockPredicate, CanPlaceOn,
@@ -148,7 +148,7 @@ fn test_firework_explosion_checksum() {
 #[test]
 fn test_charged_projectile_checksum() {
     let c = ChargedProjectiles {
-        items: vec![ItemStack::from(ItemKind::MusicDiscCat)],
+        items: vec![ItemStackTemplate::from(ItemKind::MusicDiscCat)],
     };
 
     assert_eq!(c.checksum().0, 3435761017);
@@ -162,7 +162,8 @@ fn test_charged_projectile_with_components_checksum() {
                 .with_component::<JukeboxPlayable>(None)
                 .with_component(ChargedProjectiles {
                     items: vec![ItemStack::from(ItemKind::MusicDiscCat)],
-                }),
+                })
+                .into(),
         ],
     };
 

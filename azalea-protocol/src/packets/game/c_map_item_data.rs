@@ -1,4 +1,7 @@
-use std::io::{self, Cursor, Write};
+use std::{
+    io::{self, Cursor, Write},
+    num::NonZeroU8,
+};
 
 use azalea_buf::AzBuf;
 use azalea_chat::FormattedText;
@@ -52,9 +55,20 @@ impl AzBuf for OptionalMapPatch {
 
 #[derive(AzBuf, Clone, Debug, PartialEq)]
 pub struct MapPatch {
-    pub width: u8,
+    pub width: NonZeroU8,
     pub height: u8,
     pub start_x: u8,
     pub start_y: u8,
     pub map_colors: Vec<u8>,
+}
+impl Default for MapPatch {
+    fn default() -> Self {
+        Self {
+            width: 1.try_into().unwrap(),
+            height: 1,
+            start_x: 0,
+            start_y: 0,
+            map_colors: vec![],
+        }
+    }
 }

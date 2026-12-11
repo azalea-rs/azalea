@@ -245,11 +245,11 @@ impl AzBuf for ItemStack {
     fn azalea_read(ctx: azalea_buf::Ctx, buf: &mut Cursor<&[u8]>) -> Result<Self, BufReadError> {
         let count = i32::azalea_read_var(ctx, buf)?;
         if count <= 0 {
-            Ok(ItemStack::Empty)
+            Ok(Self::Empty)
         } else {
             let kind = ItemKind::azalea_read(ctx, buf)?;
             let component_patch = DataComponentPatch::azalea_read(ctx, buf)?;
-            Ok(ItemStack::from(ItemStackData {
+            Ok(Self::from(ItemStackData {
                 count,
                 kind,
                 component_patch,
@@ -258,8 +258,8 @@ impl AzBuf for ItemStack {
     }
     fn azalea_write(&self, ctx: azalea_buf::Ctx, buf: &mut impl Write) -> io::Result<()> {
         match self {
-            ItemStack::Empty => 0_i32.azalea_write_var(ctx, buf)?,
-            ItemStack::Present(i) => {
+            Self::Empty => 0_i32.azalea_write_var(ctx, buf)?,
+            Self::Present(i) => {
                 i.count.azalea_write_var(ctx, buf)?;
                 i.kind.azalea_write(ctx, buf)?;
                 i.component_patch.azalea_write(ctx, buf)?;

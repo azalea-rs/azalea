@@ -6,30 +6,59 @@ use std::{
 
 use azalea_auth::game_profile::{GameProfileProperties, ProfilePropertyValue};
 use azalea_block::BlockState;
-use azalea_buf::{AzBuf, AzBufVar};
+use azalea_buf::{AzBuf, AzBufVar, UnsizedByteArray, primitives::write_varint};
 use azalea_chat::FormattedText;
 use azalea_codec::Codec;
 use azalea_core::{
-    position::{BlockPos, Vec3},
-    sound::CustomSound,
+    delta::LpVec3,
+    position::{BlockPos, ChunkPos, Vec3},
+};
+use azalea_crypto::signing::MessageSignature;
+use azalea_entity::Quaternion;
+use azalea_protocol::{
+    common::{
+        bitset::BitSet,
+        optional_nbt_tag::{OptionalNbtCompound, OptionalNbtTag},
+    },
+    packets::game::{
+        ServerboundPlayerInput,
+        c_commands::BrigadierNodeStub,
+        c_map_item_data::{MapPatch, OptionalMapPatch},
+        c_player_chat::PackedMessageSignature,
+        c_update_advancements::DisplayInfo,
+        c_waypoint::TrackedWaypoint,
+        s_use_item_on::BlockHit,
+    },
 };
 use azalea_registry::{
-    builtin::SoundEvent,
-    holder::{Registries, RegistryType},
+    builtin::SoundEventKind,
+    holder::{Registries, RegistryType, sound::SoundEvent},
 };
 use simd_json::{owned::Value, prelude::*};
 use simdnbt::owned::{NbtCompound, NbtTag};
 use uuid::Uuid;
 
 pub fn test_case<T: AzBuf>(stream_codec_key: &str, ctx: &Ctx) {
-    let codec = &get_stream_codecs_map()[stream_codec_key];
-    if codec["method"] == "ofMember" {
+    let codec = &get_stream_codecs_map()
+        .get(stream_codec_key)
+        .unwrap_or_else(|| panic!("{stream_codec_key} missing"));
+    if codec["method"] == "ofMember" || codec["method"] == "of" {
         println!("{stream_codec_key} has a manual implementation, nothing to do");
         return;
     }
 
+    println!(
+        "testing {stream_codec_key} against {}",
+        std::any::type_name::<T>()
+    );
+
     let mut serial = Vec::new();
-    generate_test_cases_for_stream_codec(codec, ctx.clone(), &mut serial);
+
+    if let Some(section) = hardcoded_impl(stream_codec_key, ctx.inc_depth()) {
+        serial.push(section);
+    } else {
+        generate_test_cases_for_stream_codec(codec, ctx.clone(), &mut serial);
+    }
 
     let mut num_test_cases = 0;
     let mut passed = 0;
@@ -38,11 +67,18 @@ pub fn test_case<T: AzBuf>(stream_codec_key: &str, ctx: &Ctx) {
 
     recursive_test(Section::Serial(serial), &mut |test_case| {
         num_test_cases += 1;
+
+        if num_test_cases > 100_000 {
+            panic!("too many tests");
+        }
+
         let mut buf = Cursor::new(&test_case[..]);
         if T::azalea_read(*DEFAULT_AZBUF_CTX, &mut buf).is_err() {
+            println!("failed on test #{num_test_cases}");
             reread_with_trace::<T>(buf);
         }
         if buf.position() != test_case.len() as u64 {
+            println!("failed on test #{num_test_cases}");
             reread_with_trace::<T>(buf);
         }
         passed += 1;
@@ -123,6 +159,15 @@ fn recursive_test(section: Section, cb: &mut dyn FnMut(&[u8])) {
                 recursive_test(s, cb);
             }
         }
+        Section::LengthPrefixed(section) => {
+            let mut buf = Vec::new();
+            recursive_test(*section, &mut |inner| {
+                buf.clear();
+                write_varint(inner.len() as i32, &mut buf).unwrap();
+                buf.extend(inner);
+                cb(&buf);
+            });
+        }
     }
 }
 
@@ -140,6 +185,7 @@ enum Section {
     Serial(Vec<Section>),
     Bytes(Vec<u8>),
     Branching(Vec<Section>),
+    LengthPrefixed(Box<Section>),
 }
 impl Section {
     fn from_azalea_value(v: impl AzBuf) -> Self {
@@ -171,19 +217,30 @@ fn generate_test_cases_for_stream_codec(
     mut ctx: Ctx,
     serial: &mut Vec<Section>,
 ) {
+    let original_data = data;
+
     // if the type is a string, then it has to be looked up in the map
     if let Some(ty) = data.as_str() {
         // resolve some primitive types
-        if let Some(test_cases) = hardcoded_impl(ty, ctx.inc_depth()) {
-            serial.push(test_cases);
+        if let Some(section) = hardcoded_impl(ty, ctx.inc_depth()) {
+            serial.push(section);
             return;
         }
 
         data = &get_stream_codecs_map()[ty];
     }
 
-    let method = data["method"].as_str().unwrap();
+    if let Some(data) = data.as_str() {
+        if data.starts_with("unknown class:") {
+            panic!("resolving unimplemented type: {data:?}")
+        }
+    }
+
+    let Some(method) = data.get_str("method") else {
+        panic!("missing method on {data:?}")
+    };
     match method {
+        "unit" => {}
         "composite" => {
             for field in data["fields"].as_array().unwrap() {
                 generate_test_cases_for_stream_codec(&field["type"], ctx.inc_depth(), serial);
@@ -294,14 +351,14 @@ fn generate_test_cases_for_stream_codec(
         }
         "holder" => {
             // let registry_key = data["registryKey"].as_str().unwrap();
-            type SpecificHolder = azalea_registry::Holder<SoundEvent, CustomSound>;
+            type SpecificHolder = SoundEvent;
 
             // reference
             let mut branches = Vec::new();
             branches.push(Section::from_azalea_values([
-                SpecificHolder::Reference(SoundEvent::try_from(0).unwrap()),
-                SpecificHolder::Reference(SoundEvent::try_from(1).unwrap()),
-                SpecificHolder::Reference(SoundEvent::try_from(2).unwrap()),
+                SpecificHolder::Reference(SoundEventKind::try_from(0).unwrap()),
+                SpecificHolder::Reference(SoundEventKind::try_from(1).unwrap()),
+                SpecificHolder::Reference(SoundEventKind::try_from(2).unwrap()),
             ]));
 
             // direct
@@ -318,10 +375,10 @@ fn generate_test_cases_for_stream_codec(
         }
         "holderSet" => {
             // let registry_key = data["registryKey"].as_str().unwrap();
-            type SpecificHolderSet = azalea_registry::HolderSet<SoundEvent>;
+            type SpecificHolderSet = azalea_registry::HolderSet<SoundEventKind>;
             serial.push(Section::from_azalea_values([
                 SpecificHolderSet::Direct {
-                    contents: vec![SoundEvent::try_from(1).unwrap()],
+                    contents: vec![SoundEventKind::try_from(1).unwrap()],
                 },
                 SpecificHolderSet::Named {
                     key: "holderset_key".into(),
@@ -392,7 +449,6 @@ fn generate_test_cases_for_stream_codec(
 
             serial.push(Section::Branching(branches));
         }
-        "unit" => {}
         "idMapper" => {
             if let Some(by_id) = data.get_str("byId") {
                 match by_id {
@@ -424,12 +480,27 @@ fn generate_test_cases_for_stream_codec(
         "fromCodecWithRegistries" => serial.push(Section::from_azalea_value(NbtTag::Compound(
             NbtCompound::default(),
         ))),
-        "tagCodec" => serial.push(Section::from_azalea_value(NbtTag::Compound(
-            NbtCompound::default(),
-        ))),
+        "tagCodec" => serial.push(Section::from_azalea_values([
+            NbtTag::Compound(NbtCompound::default()),
+            NbtTag::String("tagCodec string".into()),
+        ])),
+        "fromCodec" => {
+            generate_test_cases_for_stream_codec(&data["original"], ctx.inc_depth(), serial)
+        }
+        "validatedStreamCodec" => {
+            generate_test_cases_for_stream_codec(&data["codec"], ctx.inc_depth(), serial)
+        }
+        "lenientJson" => serial.push(Section::from_azalea_value("\"lenientJson\"".to_owned())),
         "stringUtf8" => {
             // let limit = data["maxStringLength"].as_u32().unwrap();
             serial.push(Section::from_azalea_value("string".to_owned()))
+        }
+        "byteArray" => {
+            // let limit = data["maxSize"].as_u32().unwrap();
+            serial.push(Section::from_azalea_values([
+                vec![],
+                vec![1u8, 2, 254, 255],
+            ]))
         }
         "recursive" => {
             let limited = ctx.check_seen(data);
@@ -440,9 +511,53 @@ fn generate_test_cases_for_stream_codec(
 
             generate_test_cases_for_stream_codec(&data["factory"], ctx.inc_depth(), serial)
         }
+        "createOptionalStreamCodec" => {
+            // specifically for itemstacks
+
+            let mut branching = Vec::new();
+            branching.push(Section::from_azalea_var_value(0));
+
+            let mut present_serial = Vec::new();
+            present_serial.push(Section::from_azalea_var_value(12345)); // this number is the item count
+            generate_test_cases_for_stream_codec(
+                &get_stream_codecs_map()["net.minecraft.world.item.Item::STREAM_CODEC"],
+                ctx.inc_depth(),
+                &mut present_serial,
+            );
+            generate_test_cases_for_stream_codec(
+                &data["patchCodec"],
+                ctx.inc_depth(),
+                &mut present_serial,
+            );
+            branching.push(Section::Serial(present_serial));
+
+            serial.push(Section::Branching(branching));
+        }
+        "fixedBitSet" => {
+            let num_bits = data["size"].as_usize().unwrap();
+            let num_bytes = num_bits.div_ceil(8);
+            serial.push(Section::from_azalea_value(UnsizedByteArray(vec![
+                0u8;
+                num_bytes
+            ])))
+        }
+        "lengthPrefixed" => {
+            // let max_size = data["maxSize"].as_usize().unwrap();
+
+            let original = &data["original"];
+            let mut inner_serial = Vec::new();
+            generate_test_cases_for_stream_codec(original, ctx, &mut inner_serial);
+            serial.push(Section::LengthPrefixed(Box::new(Section::Serial(
+                inner_serial,
+            ))));
+        }
+        "optionalTagCodec" => serial.push(Section::from_azalea_values([
+            OptionalNbtTag(None),
+            OptionalNbtTag(Some(NbtTag::String("optionalTagCodec string".into()))),
+        ])),
         _ => panic!(
             "unknown method {method}: {}",
-            simd_json::to_string(data).unwrap()
+            simd_json::to_string(original_data).unwrap()
         ),
     }
 }
@@ -453,9 +568,17 @@ fn hardcoded_impl(ty: &str, mut ctx: Ctx) -> Option<Section> {
             Vec3::new(12345., -999999999., 100000.),
             Vec3::new(0., 0., 0.),
         ]),
+        "net.minecraft.network.codec.ByteBufCodecs::BYTE" => {
+            Section::from_azalea_values([0, 1, i8::MAX, i8::MIN])
+        }
+        "net.minecraft.network.codec.ByteBufCodecs::SHORT" => {
+            Section::from_azalea_values([0, 1, i16::MAX, i16::MIN])
+        }
         "net.minecraft.network.codec.ByteBufCodecs::INT" => {
-            // TestCases::from_azalea_values([0, 1, 2, -2, i32::MAX])
             Section::from_azalea_values([0, 1, 9999, i32::MAX])
+        }
+        "net.minecraft.network.codec.ByteBufCodecs::LONG" => {
+            Section::from_azalea_values([0, 1, 9999, i64::MAX])
         }
         "net.minecraft.network.codec.ByteBufCodecs::FLOAT" => {
             Section::from_azalea_values([0., 1., f32::MAX, f32::NAN])
@@ -463,12 +586,22 @@ fn hardcoded_impl(ty: &str, mut ctx: Ctx) -> Option<Section> {
         "net.minecraft.network.codec.ByteBufCodecs::DOUBLE" => {
             Section::from_azalea_values([0., 1., f64::MAX, f64::NAN])
         }
-        "net.minecraft.network.codec.ByteBufCodecs::VAR_INT" => {
-            Section::from_azalea_var_values([0, 1, 9999, i32::MAX])
+        "net.minecraft.network.codec.ByteBufCodecs::VAR_INT"
+        | "net.minecraft.network.codec.ByteBufCodecs::CONTAINER_ID" => {
+            Section::from_azalea_var_values([0, 1, 9999, i32::MIN, i32::MAX])
+        }
+        "net.minecraft.network.codec.ByteBufCodecs::VAR_LONG" => {
+            Section::from_azalea_var_values([0, 1, 9999, i64::MIN, i64::MAX])
         }
         "net.minecraft.network.codec.ByteBufCodecs::BOOL" => {
             Section::from_azalea_values([false, true])
         }
+        "net.minecraft.network.codec.ByteBufCodecs::BIT_SET" => Section::from_azalea_values([
+            BitSet::default(),
+            BitSet {
+                data: vec![1, 2, 3].into(),
+            },
+        ]),
         "net.minecraft.resources.Identifier::STREAM_CODEC" => Section::from_azalea_values([
             "meow".to_owned(),
             "minecraft:meow".to_owned(),
@@ -477,9 +610,27 @@ fn hardcoded_impl(ty: &str, mut ctx: Ctx) -> Option<Section> {
         "net.minecraft.core.BlockPos::STREAM_CODEC" => {
             Section::from_azalea_values([BlockPos::ZERO, BlockPos::new(1234, -56, 789)])
         }
+        "net.minecraft.world.level.ChunkPos::STREAM_CODEC" => {
+            Section::from_azalea_values([ChunkPos::ZERO, ChunkPos::new(12345, 98765)])
+        }
         "net.minecraft.core.UUIDUtil::STREAM_CODEC" => {
             Section::from_azalea_values([Uuid::from_u64_pair(123456789, 987654321)])
         }
+        "net.minecraft.network.codec.ByteBufCodecs::BYTE_ARRAY" => {
+            Section::from_azalea_values([vec![], vec![0, 1, -1, i8::MAX, i8::MIN]])
+        }
+        "net.minecraft.network.codec.ByteBufCodecs::LONG_ARRAY" => {
+            Section::from_azalea_values([vec![], vec![0, 1, -1, i64::MAX, i64::MIN]])
+        }
+        "net.minecraft.network.codec.ByteBufCodecs::QUATERNIONF" => Section::from_azalea_values([
+            Quaternion::default(),
+            Quaternion {
+                x: f32::MAX,
+                y: 123456789.,
+                z: 0.,
+                w: f32::MIN,
+            },
+        ]),
         "net.minecraft.network.codec.ByteBufCodecs::GAME_PROFILE_PROPERTIES" => {
             Section::from_azalea_values([GameProfileProperties {
                 map: [(
@@ -492,6 +643,12 @@ fn hardcoded_impl(ty: &str, mut ctx: Ctx) -> Option<Section> {
                 .into_iter()
                 .collect(),
             }])
+        }
+        "net.minecraft.core.component.DataComponentPatch::DELIMITED_STREAM_CODEC" => {
+            Section::LengthPrefixed(Box::new(hardcoded_impl(
+                "net.minecraft.core.component.DataComponentPatch::STREAM_CODEC",
+                ctx,
+            )?))
         }
         "net.minecraft.core.component.DataComponentPatch::STREAM_CODEC" => {
             let mut branches = Vec::new();
@@ -529,8 +686,58 @@ fn hardcoded_impl(ty: &str, mut ctx: Ctx) -> Option<Section> {
             Section::Branching(branches)
         }
         "net.minecraft.network.chat.ComponentSerialization::STREAM_CODEC"
-        | "net.minecraft.network.chat.ComponentSerialization::TRUSTED_STREAM_CODEC" => {
+        | "net.minecraft.network.chat.ComponentSerialization::TRUSTED_STREAM_CODEC"
+        | "net.minecraft.network.chat.ComponentSerialization::TRUSTED_CONTEXT_FREE_STREAM_CODEC" => {
             Section::from_azalea_values(FormattedText::default())
+        }
+        "net.minecraft.network.protocol.game.ClientboundCommandsPacket::ENTRY_STREAM_CODEC" => {
+            // it's a shame that this isn't a stream codec since this packet is
+            // quite weird
+            Section::from_azalea_value(BrigadierNodeStub::default())
+        }
+        "net.minecraft.network.chat.MessageSignature$Packed::STREAM_CODEC" => {
+            Section::from_azalea_value(PackedMessageSignature::Id(0))
+        }
+        "net.minecraft.network.chat.MessageSignature::STREAM_CODEC" => {
+            Section::from_azalea_value(MessageSignature { bytes: [0; 256] })
+        }
+        "net.minecraft.network.codec.ByteBufCodecs::COMPOUND_TAG"
+        | "net.minecraft.network.codec.ByteBufCodecs::TRUSTED_COMPOUND_TAG" => {
+            Section::from_azalea_value(NbtCompound::default())
+        }
+        "net.minecraft.network.codec.ByteBufCodecs::OPTIONAL_COMPOUND_TAG" => {
+            Section::from_azalea_values([
+                OptionalNbtCompound(None),
+                OptionalNbtCompound(Some(Default::default())),
+            ])
+        }
+        "net.minecraft.world.level.saveddata.maps.MapItemSavedData$MapPatch::STREAM_CODEC" => {
+            Section::from_azalea_values([
+                OptionalMapPatch(None),
+                OptionalMapPatch(Some(MapPatch::default())),
+            ])
+        }
+        "net.minecraft.world.phys.Vec3::LP_STREAM_CODEC" => Section::from_azalea_values([
+            LpVec3::Zero,
+            LpVec3::from_vec3(Vec3::new(1., 2., 3.)),
+            LpVec3::from_vec3(Vec3::new(10000000., -99., 0.01)),
+        ]),
+        "net.minecraft.advancements.DisplayInfo::STREAM_CODEC" => {
+            Section::from_azalea_values([DisplayInfo::default()])
+        }
+        "net.minecraft.world.waypoints.TrackedWaypoint::STREAM_CODEC" => {
+            Section::from_azalea_values([TrackedWaypoint::default()])
+        }
+        "net.minecraft.world.entity.player.Input::STREAM_CODEC" => {
+            Section::from_azalea_values([ServerboundPlayerInput::default()])
+        }
+        "net.minecraft.world.phys.BlockHitResult::STREAM_CODEC" => {
+            Section::from_azalea_values([BlockHit::default()])
+        }
+        "net.minecraft.network.protocol.status.ClientboundStatusResponsePacket::STREAM_CODEC" => {
+            // this is needed otherwise we would try a string for the json,
+            // which is invalid for this
+            Section::from_azalea_value("{\"invalid\":1}".to_owned())
         }
         _ => return None,
     })
@@ -539,7 +746,7 @@ fn hardcoded_impl(ty: &str, mut ctx: Ctx) -> Option<Section> {
 #[derive(Default, Clone)]
 pub struct Ctx {
     depth: usize,
-    seen_data_component_patch: bool,
+    pub seen_data_component_patch: bool,
     seen_hashes: Arc<Vec<u64>>,
 }
 impl Ctx {
@@ -569,15 +776,6 @@ static DEFAULT_AZBUF_CTX: LazyLock<azalea_buf::Ctx> = LazyLock::new(|| {
     azalea_buf::Ctx::new(Box::leak(Box::new({
         let mut r = Registries::default();
 
-        r.append(
-            "damage_type".into(),
-            vec![
-                ("damage1".into(), Some(Default::default())),
-                ("damage2".into(), Some(Default::default())),
-                ("damage3".into(), Some(Default::default())),
-            ],
-        );
-
         fn insert_placeholders<T: Codec<NbtTag> + Default>(
             field: &mut RegistryType<T>,
             name: &str,
@@ -589,8 +787,12 @@ static DEFAULT_AZBUF_CTX: LazyLock<azalea_buf::Ctx> = LazyLock::new(|| {
             }
         }
 
-        insert_placeholders(&mut r.damage_type, "damage_type");
+        // TODO: we should have a thing to get the default vanilla server
+        // registry
+        insert_placeholders(&mut r.dimension_type, "dimension_type");
         insert_placeholders(&mut r.enchantment, "enchantment");
+        insert_placeholders(&mut r.damage_type, "damage_type");
+        insert_placeholders(&mut r.chat_type, "chat_type");
         insert_placeholders(&mut r.block_transformer, "block_transformer");
         insert_placeholders(&mut r.trim_material, "trim_material");
         insert_placeholders(&mut r.trim_pattern, "trim_pattern");
@@ -611,6 +813,8 @@ static DEFAULT_AZBUF_CTX: LazyLock<azalea_buf::Ctx> = LazyLock::new(|| {
         insert_placeholders(&mut r.cat_variant, "cat_variant");
         insert_placeholders(&mut r.cat_sound_variant, "cat_sound_variant");
         insert_placeholders(&mut r.decorated_pot_pattern, "decorated_pot_pattern");
+        insert_placeholders(&mut r.world_clock, "world_clock");
+        insert_placeholders(&mut r.dialog, "dialog");
 
         r
     })))

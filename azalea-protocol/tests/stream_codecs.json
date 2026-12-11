@@ -2243,15 +2243,25 @@
     "variants": [
       {
         "id": 0,
-        "serializedName": "pass_through"
+        "serializedName": "pass_through",
+        "streamCodec": {
+          "method": "unit"
+        }
       },
       {
         "id": 1,
-        "serializedName": "fully_filtered"
+        "serializedName": "fully_filtered",
+        "streamCodec": {
+          "method": "unit"
+        }
       },
       {
         "id": 2,
-        "serializedName": "partially_filtered"
+        "serializedName": "partially_filtered",
+        "streamCodec": {
+          "method": "map",
+          "inner": "net.minecraft.network.codec.ByteBufCodecs::BIT_SET"
+        }
       }
     ]
   },
@@ -4225,11 +4235,7 @@
   },
   "net.minecraft.network.protocol.game.ClientboundTrackedWaypointPacket$Operation::STREAM_CODEC": {
     "method": "idMapper",
-    "variants": [
-      {},
-      {},
-      {}
-    ]
+    "variants": [{}, {}, {}]
   },
   "net.minecraft.network.protocol.game.ClientboundTrackedWaypointPacket::STREAM_CODEC": {
     "method": "composite",

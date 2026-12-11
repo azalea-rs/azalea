@@ -13,7 +13,7 @@ use azalea_chat::FormattedText;
 use azalea_codec::{Codec, types::CompactListCodec};
 use azalea_core::{
     attribute_modifier_operation::AttributeModifierOperation, filterable::Filterable,
-    identifier::Identifier, position::GlobalPos, sound::CustomSound,
+    identifier::Identifier, position::GlobalPos,
 };
 use azalea_registry_builtin::builtin::DataComponentPredicateKind;
 use azalea_registry_macros::registry;
@@ -25,9 +25,10 @@ use crate::{
     Holder, HolderSet,
     builtin::{
         Attribute, BlockKind, DataComponentKind, EntityKind, ItemKind, MobEffect, Potion,
-        SoundEvent, VillagerKind,
+        SoundEventKind, VillagerKind,
     },
-    data::{self, BannerPatternKind, DamageKind, Enchantment, TrimMaterial, TrimPattern},
+    data::{self, BannerPatternKind, DamageKind, Enchantment, TrimMaterial, TrimPatternKind},
+    holder::sound::SoundEvent,
     item::{
         ItemStackTemplate,
         checksum::{Checksum, ChecksumOps},
@@ -378,7 +379,7 @@ pub struct BlockPredicate {
     #[codec(optional)]
     pub properties: Option<Vec<BlockStatePropertyMatcher>>,
     #[codec(optional)]
-    pub nbt: Option<NbtCompound>,
+    pub nbt: Option<NbtTag>,
     #[codec(flatten)]
     pub components: DataComponentMatchers,
 }
@@ -690,7 +691,7 @@ pub struct WrittenBookContent {
 #[derive(AzBuf, Clone, Debug, PartialEq, Codec)]
 pub struct Trim {
     pub material: Holder<TrimMaterial, DirectTrimMaterial>,
-    pub pattern: Holder<TrimPattern, DirectTrimPattern>,
+    pub pattern: Holder<TrimPatternKind, DirectTrimPattern>,
 }
 
 #[derive(AzBuf, Clone, Debug, PartialEq, Codec)]
@@ -729,7 +730,7 @@ pub struct Instrument {
 
 #[derive(AzBuf, Clone, Debug, PartialEq, Codec)]
 pub struct InstrumentData {
-    pub sound_event: Holder<SoundEvent, azalea_core::sound::CustomSound>,
+    pub sound_event: SoundEvent,
     pub use_duration: f32,
     pub range: f32,
     #[var]
@@ -907,7 +908,7 @@ pub struct JukeboxPlayable {
 
 #[derive(AzBuf, Clone, Debug, PartialEq, Codec)]
 pub struct JukeboxSongData {
-    pub sound_event: Holder<SoundEvent, CustomSound>,
+    pub sound_event: SoundEvent,
     pub description: FormattedText,
     pub length_in_seconds: f32,
     #[var]
@@ -920,8 +921,8 @@ pub struct Consumable {
     pub consume_seconds: f32,
     #[codec(optional, default = ItemUseAnimation::Eat)]
     pub animation: ItemUseAnimation,
-    #[codec(optional, default = crate::Holder::Reference(SoundEvent::EntityGenericEat))]
-    pub sound: crate::Holder<SoundEvent, CustomSound>,
+    #[codec(optional, default = crate::Holder::Reference(SoundEventKind::EntityGenericEat))]
+    pub sound: SoundEvent,
     #[codec(optional, default = true)]
     pub has_consume_particles: bool,
     #[codec(optional)]
@@ -983,8 +984,8 @@ pub struct DamageResistant {
 #[derive(AzBuf, Clone, Debug, PartialEq, Codec)]
 pub struct Equippable {
     pub slot: EquipmentSlot,
-    #[codec(optional, default = Holder::Reference(SoundEvent::ItemArmorEquipGeneric))]
-    pub equip_sound: Holder<SoundEvent, CustomSound>,
+    #[codec(optional, default = Holder::Reference(SoundEventKind::ItemArmorEquipGeneric))]
+    pub equip_sound: SoundEvent,
     #[codec(optional)]
     pub asset_id: Option<Identifier>,
     #[codec(optional)]
@@ -1001,8 +1002,8 @@ pub struct Equippable {
     pub equip_on_interact: bool,
     #[codec(optional)]
     pub can_be_sheared: bool,
-    #[codec(optional, default = Holder::Reference(SoundEvent::ItemShearsSnip))]
-    pub shearing_sound: Holder<SoundEvent, CustomSound>,
+    #[codec(optional, default = Holder::Reference(SoundEventKind::ItemShearsSnip))]
+    pub shearing_sound: SoundEvent,
 }
 
 /// An enum that represents inventory slots that can hold items.
@@ -1342,9 +1343,9 @@ pub struct BlocksAttacks {
     #[codec(optional)]
     pub bypassed_by: Option<HolderSet<DamageKind>>,
     #[codec(optional)]
-    pub block_sound: Option<crate::Holder<SoundEvent, CustomSound>>,
+    pub block_sound: Option<SoundEvent>,
     #[codec(optional)]
-    pub disabled_sound: Option<crate::Holder<SoundEvent, CustomSound>>,
+    pub disabled_sound: Option<SoundEvent>,
 }
 
 #[derive(AzBuf, Clone, Debug, PartialEq, Codec)]
@@ -1390,6 +1391,7 @@ pub struct DirectTrimPattern {
     pub description: FormattedText,
     pub decal: bool,
 }
+pub type TrimPattern = Holder<TrimPatternKind, DirectTrimPattern>;
 
 #[derive(AzBuf, Clone, Debug, PartialEq, Codec)]
 pub struct MaterialAssetGroup {
@@ -1413,7 +1415,7 @@ pub struct ProvidesBannerPatterns {
 #[derive(AzBuf, Clone, Debug, PartialEq, Codec)]
 #[codec(transparent)]
 pub struct BreakSound {
-    pub sound: crate::Holder<SoundEvent, CustomSound>,
+    pub sound: SoundEvent,
 }
 
 #[derive(AzBuf, Clone, Debug, PartialEq, Codec)]
@@ -1469,9 +1471,9 @@ pub struct PiercingWeapon {
     #[codec(optional)]
     pub dismounts: bool,
     #[codec(optional)]
-    pub sound: Option<Holder<SoundEvent, azalea_core::sound::CustomSound>>,
+    pub sound: Option<SoundEvent>,
     #[codec(optional)]
-    pub hit_sound: Option<Holder<SoundEvent, azalea_core::sound::CustomSound>>,
+    pub hit_sound: Option<SoundEvent>,
 }
 
 #[derive(AzBuf, Clone, Debug, PartialEq, Codec)]
@@ -1493,9 +1495,9 @@ pub struct KineticWeapon {
     #[codec(optional, default = 1.0)]
     pub damage_multiplier: f32,
     #[codec(optional)]
-    pub sound: Option<Holder<SoundEvent, azalea_core::sound::CustomSound>>,
+    pub sound: Option<SoundEvent>,
     #[codec(optional)]
-    pub hit_sound: Option<Holder<SoundEvent, azalea_core::sound::CustomSound>>,
+    pub hit_sound: Option<SoundEvent>,
 }
 
 #[derive(AzBuf, Clone, Debug, PartialEq, Codec)]

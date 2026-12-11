@@ -1,10 +1,10 @@
 use azalea_buf::{AzBuf, assert_same_variants};
 use azalea_codec::Codec;
-use azalea_core::sound::CustomSound;
 
 use crate::{
-    Holder, HolderSet,
-    builtin::{ConsumeEffectKind, MobEffect, SoundEvent},
+    HolderSet,
+    builtin::{ConsumeEffectKind, MobEffect},
+    holder::sound::SoundEvent,
     item::components::MobEffectInstance,
 };
 
@@ -29,7 +29,7 @@ pub enum ConsumeEffect {
         directional_particles: bool,
     },
     PlaySound {
-        sound: Holder<SoundEvent, CustomSound>,
+        sound: SoundEvent,
     },
 }
 const _: () = assert_same_variants::<ConsumeEffect, ConsumeEffectKind>();

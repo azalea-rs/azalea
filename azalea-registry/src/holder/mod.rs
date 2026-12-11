@@ -13,6 +13,7 @@ pub mod enchantment;
 pub mod entity_effect;
 pub mod float_provider;
 pub mod particle;
+pub mod sound;
 pub mod value;
 
 use std::{any::Any, collections::HashMap, sync::LazyLock};
@@ -47,6 +48,7 @@ pub struct Registries {
     pub world_clock: RegistryType<NbtCompound>,
     pub biome: RegistryType<NbtCompound>,
     pub damage_type: RegistryType<NbtCompound>,
+    pub chat_type: RegistryType<NbtCompound>,
     pub block_transformer: RegistryType<NbtCompound>,
     pub trim_material: RegistryType<NbtCompound>,
     pub trim_pattern: RegistryType<NbtCompound>,
@@ -67,6 +69,7 @@ pub struct Registries {
     pub cat_variant: RegistryType<NbtCompound>,
     pub cat_sound_variant: RegistryType<NbtCompound>,
     pub decorated_pot_pattern: RegistryType<NbtCompound>,
+    pub dialog: RegistryType<NbtCompound>,
 
     /// Registries that we haven't implemented deserializable types for.
     ///
@@ -80,6 +83,7 @@ registry_holder_macro::registry_holder!(
     world_clock,
     biome,
     damage_type,
+    chat_type,
     block_transformer,
     trim_material,
     trim_pattern,
@@ -100,6 +104,7 @@ registry_holder_macro::registry_holder!(
     cat_variant,
     cat_sound_variant,
     decorated_pot_pattern,
+    dialog,
 );
 
 // declared like this so we can use the macro before this block :>

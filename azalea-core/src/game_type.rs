@@ -35,7 +35,7 @@ impl GameMode {
         }
     }
 
-    pub fn from_id(id: u8) -> Option<GameMode> {
+    pub fn try_from_id(id: i32) -> Option<GameMode> {
         Some(match id {
             0 => GameMode::Survival,
             1 => GameMode::Creative,
@@ -44,12 +44,16 @@ impl GameMode {
             _ => return None,
         })
     }
+    pub fn from_id(id: i32) -> GameMode {
+        // uses enumCodec which defaults to id 0
+        Self::try_from_id(id).unwrap_or(GameMode::Survival)
+    }
 
-    pub fn from_optional_id(id: i8) -> Option<OptionalGameType> {
+    pub fn from_optional_id(id: i32) -> Option<OptionalGameType> {
         Some(
             match id {
                 -1 => None,
-                id => Some(GameMode::from_id(id as u8)?),
+                id => Some(GameMode::from_id(id)),
             }
             .into(),
         )
@@ -121,10 +125,7 @@ impl AzBuf for GameMode {
             debug!("Unknown game mode id {id}, defaulting to survival");
             0
         });
-        Ok(GameMode::from_id(id).unwrap_or_else(|| {
-            debug!("Unknown game mode id {id}, defaulting to survival");
-            GameMode::Survival
-        }))
+        Ok(GameMode::from_id(id))
     }
     fn azalea_write(&self, ctx: azalea_buf::Ctx, buf: &mut impl Write) -> io::Result<()> {
         u8::azalea_write(&self.to_id(), ctx, buf)
@@ -150,7 +151,7 @@ impl From<OptionalGameType> for Option<GameMode> {
 
 impl AzBuf for OptionalGameType {
     fn azalea_read(ctx: azalea_buf::Ctx, buf: &mut Cursor<&[u8]>) -> Result<Self, BufReadError> {
-        let id = i8::azalea_read(ctx, buf)?;
+        let id = i32::azalea_read_var(ctx, buf)?;
         GameMode::from_optional_id(id)
             .ok_or(BufReadErrorRepr::UnexpectedEnumVariant { id: id as i32 }.into())
     }

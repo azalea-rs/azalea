@@ -1180,8 +1180,8 @@ registry! {
 /// A known type of sound in Minecraft.
 ///
 /// If you need to support custom sounds from resource packs, you should use
-/// `azalea_registry::Holder<SoundEvent, azalea_core::sound::CustomSound>` instead.
-enum SoundEvent => "minecraft:sound_event" {
+/// [`SoundEvent`](azalea_registry::SoundEvent) instead.
+enum SoundEventKind => "minecraft:sound_event" {
     EntityAllayAmbientWithItem => "entity.allay.ambient_with_item",
     EntityAllayAmbientWithoutItem => "entity.allay.ambient_without_item",
     EntityAllayDeath => "entity.allay.death",
