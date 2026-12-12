@@ -47,8 +47,8 @@ impl Effects {
     }
 }
 
-impl<O: azalea_codec::Ops> Codec<O> for Effects {
-    fn codec_read(ops: &O) -> azalea_codec::error::ReadResult<Self> {
+impl Codec for Effects {
+    fn codec_read<O: azalea_codec::Ops>(ops: &O) -> azalea_codec::error::ReadResult<Self> {
         let map = ops.get_map()?;
         let mut items = Vec::new();
         map.for_each(|k, v| {
@@ -63,7 +63,7 @@ impl<O: azalea_codec::Ops> Codec<O> for Effects {
                 .collect::<azalea_codec::error::ReadResult<_>>()?,
         ))
     }
-    fn codec_write(&self) -> azalea_codec::error::WriteResult<O> {
+    fn codec_write<O: azalea_codec::Ops>(&self) -> azalea_codec::error::WriteResult<O> {
         let mut map = Vec::new();
         for (&k, v) in &self.0 {
             assert_eq!(v.kind(), k);

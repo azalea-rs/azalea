@@ -1,8 +1,8 @@
 use azalea_buf::AzBuf;
 use azalea_protocol_macros::ClientboundGamePacket;
-use azalea_registry::builtin::RecipeBookCategory;
+use azalea_registry::{builtin::RecipeBookCategory, holder::recipe::Ingredient};
 
-use crate::common::recipe::{Ingredient, RecipeDisplayData};
+use crate::common::recipe::RecipeDisplayData;
 
 #[derive(AzBuf, ClientboundGamePacket, Clone, Debug, PartialEq)]
 pub struct ClientboundRecipeBookAdd {

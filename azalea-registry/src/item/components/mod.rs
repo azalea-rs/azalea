@@ -27,12 +27,10 @@ use crate::{
         Attribute, BlockKind, DataComponentKind, EntityKind, ItemKind, MobEffect, Potion,
         VillagerKind,
     },
-    data::{self, BannerPatternKind, DamageKind, Enchantment, TrimMaterial, TrimPatternKind},
+    data::{self, BannerPatternKind, DamageKind, Enchantment, TrimMaterialKind, TrimPatternKind},
     holder::sound::SoundEvent,
     item::{
-        ItemStackTemplate,
-        checksum::{Checksum, ChecksumOps},
-        components::patch::DataComponents,
+        ItemStackTemplate, checksum::Checksum, components::patch::DataComponents,
         consume_effect::ConsumeEffect,
     },
 };
@@ -140,7 +138,7 @@ macro_rules! define_data_components {
 }
 
 pub trait DataComponentTrait:
-    Send + Sync + Clone + Into<DataComponent> + Codec<ChecksumOps> + Sized + 'static
+    Send + Sync + Clone + Into<DataComponent> + Codec + Sized + 'static
 {
     const KIND: DataComponentKind;
     fn checksum(&self) -> Checksum {
@@ -690,8 +688,8 @@ pub struct WrittenBookContent {
 
 #[derive(AzBuf, Clone, Debug, PartialEq, Codec)]
 pub struct Trim {
-    pub material: Holder<TrimMaterial, DirectTrimMaterial>,
-    pub pattern: Holder<TrimPatternKind, DirectTrimPattern>,
+    pub material: TrimMaterial,
+    pub pattern: TrimPattern,
 }
 
 #[derive(AzBuf, Clone, Debug, PartialEq, Codec)]
@@ -761,7 +759,7 @@ pub struct LodestoneTracker {
     pub tracked: bool,
 }
 
-#[derive(AzBuf, Clone, Copy, Debug, PartialEq, Codec)]
+#[derive(AzBuf, Clone, Copy, Debug, PartialEq, Eq, Hash, Codec)]
 #[codec(default_snake_case_key)]
 pub enum FireworkExplosionShape {
     SmallBall,
@@ -1377,7 +1375,7 @@ azalea_codec::impl_defaultable!(ItemDamageFunction);
 #[derive(AzBuf, Clone, Debug, PartialEq, Codec)]
 #[codec(transparent)]
 pub struct ProvidesTrimMaterial {
-    pub value: Holder<TrimMaterial, DirectTrimMaterial>,
+    pub value: TrimMaterial,
 }
 
 #[derive(AzBuf, Clone, Debug, PartialEq, Codec)]
@@ -1385,10 +1383,13 @@ pub struct DirectTrimMaterial {
     pub palette_id: Identifier,
     pub description: FormattedText,
 }
+pub type TrimMaterial = Holder<TrimMaterialKind, DirectTrimMaterial>;
+
 #[derive(AzBuf, Clone, Debug, PartialEq, Codec)]
 pub struct DirectTrimPattern {
     pub asset_id: Identifier,
     pub description: FormattedText,
+    // #[codec(optional_always_present)]
     pub decal: bool,
 }
 pub type TrimPattern = Holder<TrimPatternKind, DirectTrimPattern>;

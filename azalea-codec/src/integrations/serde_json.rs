@@ -3,6 +3,7 @@ use serde_json::Value;
 use crate::{
     Codec, MapLike, Number, Ops,
     error::{ReadError, ReadResult, WriteError, WriteResult},
+    impl_mapcodec,
 };
 
 // https://github.com/Mojang/DataFixerUpper/blob/master/src/main/java/com/mojang/serialization/JsonOps.java
@@ -88,8 +89,10 @@ impl Ops for Value {
     }
 }
 
-impl<O: Ops> Codec<O> for serde_json::Map<String, Value> {
-    fn codec_read(ops: &O) -> ReadResult<Self> {
+impl Codec for serde_json::Map<String, Value> {
+    type Incomplete = IncompleteMap;
+
+    fn codec_read<O: Ops>(ops: &O) -> ReadResult<Self> {
         let Ok(map) = ops.get_map() else {
             return Err(ReadError::custom("not a map"));
         };
@@ -102,7 +105,7 @@ impl<O: Ops> Codec<O> for serde_json::Map<String, Value> {
         }
         Ok(values)
     }
-    fn codec_write(&self) -> WriteResult<O> {
+    fn codec_write<O: Ops>(&self) -> WriteResult<O> {
         let mut map = Vec::new();
         for (k, v) in self {
             map.push((k.codec_write()?, v.codec_write()?));
@@ -116,9 +119,10 @@ impl MapLike<Value> for serde_json::Map<String, Value> {
             .for_each(|(k, v)| cb(&Value::String(k.to_owned()), v));
     }
 }
+impl_mapcodec!(serde_json::Map<String, Value>, String: Value, struct IncompleteMap);
 
-impl<O: Ops> Codec<O> for serde_json::Number {
-    fn codec_read(ops: &O) -> ReadResult<Self> {
+impl Codec for serde_json::Number {
+    fn codec_read<O: Ops>(ops: &O) -> ReadResult<Self> {
         let n = ops.get_number()?;
         if let Ok(n) = n.try_into()
             && let Some(n) = Self::from_i128(n)
@@ -130,7 +134,7 @@ impl<O: Ops> Codec<O> for serde_json::Number {
         }
         Err(ReadError::custom("not a number"))
     }
-    fn codec_write(&self) -> WriteResult<O> {
+    fn codec_write<O: Ops>(&self) -> WriteResult<O> {
         let n = if let Some(v) = self.as_i64() {
             Number::Long(v)
         } else if let Some(v) = self.as_f64() {
@@ -142,8 +146,8 @@ impl<O: Ops> Codec<O> for serde_json::Number {
     }
 }
 
-impl<O: Ops> Codec<O> for Value {
-    fn codec_read(ops: &O) -> ReadResult<Self> {
+impl Codec for Value {
+    fn codec_read<O: Ops>(ops: &O) -> ReadResult<Self> {
         if let Ok(v) = String::codec_read(ops) {
             return Ok(Value::String(v));
         }
@@ -161,7 +165,7 @@ impl<O: Ops> Codec<O> for Value {
         }
         Err(ReadError::custom("unknown type"))
     }
-    fn codec_write(&self) -> WriteResult<O> {
+    fn codec_write<O: Ops>(&self) -> WriteResult<O> {
         todo!()
     }
 }

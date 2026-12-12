@@ -4,10 +4,10 @@ use proc_macro::TokenStream;
 use quote::{ToTokens, quote};
 use syn::{
     Attribute, Field, GenericParam, Generics, Ident, Variant, Visibility, punctuated::Punctuated,
-    spanned::Spanned, token::Comma,
+    token::Comma,
 };
 
-use crate::{attrs, utils};
+use crate::{attrs, make_try_from_impl, utils};
 
 pub fn derive_codec_for_enum(
     vis: &Visibility,
@@ -67,7 +67,11 @@ pub fn derive_codec_for_enum(
         };
 
         // unit variants are to be parsed as string literals
-        if variant.fields.is_empty() && enum_attrs.tag.is_none() && !variant_attrs.unit {
+        if variant.fields.is_empty()
+            && enum_attrs.tag.is_none()
+            && !variant_attrs.unit
+            && !variant_attrs.fallback
+        {
             let Some(key_type) = get_variant_key_type() else {
                 return syn::Error::new(
                     variant.ident.span(),
@@ -129,13 +133,6 @@ You must do one of the following:
             &utils::to_snake_case(&variant_name.to_string()),
             variant_name.span(),
         );
-
-        if variant_attrs.fallback && enum_attrs.tag.is_none() {
-            return syn::Error::new(
-                variant.attrs[0].span(),
-                "#[codec(fallback)] is set, but it wouldn't do anything since the enum isn't marked `#[codec(tag = \"...\")]`.",
-            ).to_compile_error().into();
-        }
 
         if is_treated_as_named_enum {
             // named enum
@@ -238,11 +235,12 @@ You must do one of the following:
                 construct_extracted_struct.extend(quote! { #field_name: #field_name.clone(), });
             }
             let construct_extracted_struct = quote! { #field_type { #construct_extracted_struct } };
-            let construct_variant = if is_actually_named_enum {
-                quote! { Self::#variant_name { #comma_separated_field_names } }
+            let construct_variant_inner = if is_actually_named_enum {
+                quote! { { #comma_separated_field_names } }
             } else {
-                quote! { Self::#variant_name(value) }
+                quote! { (value) }
             };
+            let construct_variant = quote! { Self::#variant_name #construct_variant_inner };
 
             codec_read_impl.extend(quote! {
                 match <#field_type>::codec_read(__codec_ops) {
@@ -264,9 +262,14 @@ You must do one of the following:
             codec_write_to_map_impl.extend(quote! {
                 #construct_variant => ::azalea_codec::MapCodec::codec_write_to_map(
                     &#construct_extracted_struct,
-
                     __map
                 ),
+            });
+
+            incomplete_struct_build.extend(quote! {
+                if let Ok(#field_type { #comma_separated_field_names }) = self.#incomplete_variant_field_name.build() {
+                    return Ok(Self::Complete::#variant_name #construct_variant_inner);
+                }
             });
         } else {
             // unnamed enum
@@ -289,7 +292,7 @@ You must do one of the following:
             let construct_variant;
             let value_ident;
             let value_ref;
-            if variant_attrs.unit {
+            if variant_attrs.unit || variant_attrs.fallback {
                 value_ident = quote! { () };
                 value_ref = quote! { &() };
                 construct_variant = quote! { Self::#variant_name };
@@ -316,25 +319,26 @@ You must do one of the following:
             codec_write_to_map_impl.extend(quote! {
                 #construct_variant => ::azalea_codec::MapCodec::codec_write_to_map(#value_ref, __map),
             });
+
+            incomplete_struct_build.extend(quote! {
+                if let Ok(v) = self.#incomplete_variant_field_name.build() {
+                    return Ok(Self::Complete::#variant_name(v));
+                }
+            });
         }
         incomplete_struct.extend(quote! {
-            #incomplete_variant_field_name: <#field_type as ::azalea_codec::Codec<O>>::Incomplete,
+            #incomplete_variant_field_name: <#field_type as ::azalea_codec::Codec>::Incomplete,
         });
         codec_read_map_item_impl.extend(quote! {
-            <#field_type as ::azalea_codec::MapCodec<O>>::codec_read_map_item(&mut incomplete.#incomplete_variant_field_name, k, v);
+            <#field_type as ::azalea_codec::MapCodec>::codec_read_map_item(&mut incomplete.#incomplete_variant_field_name, k, v);
         });
         get_and_reset_result_impl.extend(quote! {
-            if <#field_type as ::azalea_codec::MapCodec<O>>::get_and_reset_result(&mut incomplete.#incomplete_variant_field_name).is_ok() {
+            if <#field_type as ::azalea_codec::MapCodec>::get_and_reset_result::<O>(&mut incomplete.#incomplete_variant_field_name).is_ok() {
                 return Ok(());
             }
         });
         incomplete_struct_new.extend(quote! {
             #incomplete_variant_field_name: ::azalea_codec::Incomplete::new(#debug_field_name_string),
-        });
-        incomplete_struct_build.extend(quote! {
-            if let Ok(v) = self.#incomplete_variant_field_name.build() {
-                return Ok(Self::Complete::#variant_name(v));
-            }
         });
 
         if variant_attrs.key.is_some() && !used_variant_key {
@@ -355,7 +359,7 @@ You must do one of the following:
 
     let (incomplete, incomplete_ty) = if enum_attrs.is_map {
         let ident = Ident::new(&format!("__Incomplete__{ident}"), ident.span());
-        (ident.to_token_stream(), quote! {#ident<O>})
+        (ident.to_token_stream(), quote! {#ident})
     } else {
         (
             quote! {},
@@ -365,25 +369,32 @@ You must do one of the following:
 
     let (_, ty_generics, _) = generics.split_for_impl();
 
-    let mut impl_generics_inner = quote! { O: ::azalea_codec::Ops };
+    let mut impl_generics_inner = quote! {};
     for param in &generics.params {
-        impl_generics_inner.extend(quote! { , #param });
+        if !impl_generics_inner.is_empty() {
+            impl_generics_inner.extend(quote! {,});
+        }
+        impl_generics_inner.extend(quote! { #param });
         if let GenericParam::Type(ty) = param {
             if ty.colon_token.is_some() {
-                impl_generics_inner.extend(quote! { + ::azalea_codec::Codec<O> });
+                impl_generics_inner.extend(quote! { + ::azalea_codec::Codec });
             } else {
-                impl_generics_inner.extend(quote! { : ::azalea_codec::Codec<O> });
+                impl_generics_inner.extend(quote! { : ::azalea_codec::Codec });
             }
         }
     }
+
+    let try_from_impl = make_try_from_impl(&enum_attrs.try_from);
 
     let mut out = quote! {
     #separate_variant_struct_decls
 
     #[automatically_derived]
-    impl <#impl_generics_inner> ::azalea_codec::Codec<O> for #ident #ty_generics {
+    impl <#impl_generics_inner> ::azalea_codec::Codec for #ident #ty_generics {
         type Incomplete = #incomplete_ty;
-        fn codec_read(__codec_ops: &O) -> ::azalea_codec::error::ReadResult<Self> {
+        fn codec_read<O: ::azalea_codec::Ops>(__codec_ops: &O) -> ::azalea_codec::error::ReadResult<Self> {
+            #try_from_impl
+
             let mut __errors = Vec::<(&'static str, ::azalea_codec::error::ReadError)>::new();
 
             #codec_read_impl
@@ -391,7 +402,7 @@ You must do one of the following:
             Err(::azalea_codec::error::ReadError::no_variants_matched(__errors))
         }
 
-        fn codec_write(&self) -> ::azalea_codec::error::WriteResult<O> {
+        fn codec_write<O: ::azalea_codec::Ops>(&self) -> ::azalea_codec::error::WriteResult<O> {
             match self {
                 #codec_write_impl
             }
@@ -404,19 +415,19 @@ You must do one of the following:
         out.extend(quote! {
             #[doc(hidden)]
             #[allow(nonstandard_style)]
-            pub struct #incomplete<O: ::azalea_codec::Ops> {
+            #vis struct #incomplete {
                 #incomplete_struct
             }
             #[automatically_derived]
-            impl<O: ::azalea_codec::Ops> ::azalea_codec::MapCodec<O> for #ident {
-                fn codec_read_map_item(
+            impl ::azalea_codec::MapCodec for #ident {
+                fn codec_read_map_item<O: ::azalea_codec::Ops>(
                     incomplete: &mut #incomplete_ty,
-                            k: &O,
+                    k: &O,
                     v: &O,
                 ) {
                     #codec_read_map_item_impl
                 }
-                fn codec_write_to_map(&self, __map: &mut Vec<(O, O)>) -> ::azalea_codec::error::WriteResult<()> {
+                fn codec_write_to_map<O: ::azalea_codec::Ops>(&self, __map: &mut Vec<(O, O)>) -> ::azalea_codec::error::WriteResult<()> {
                     match self {
                         #codec_write_to_map_impl
                         _ => Err(azalea_codec::error::WriteError::custom(
@@ -424,7 +435,7 @@ You must do one of the following:
                         ))
                     }
                 }
-                fn get_and_reset_result(
+                fn get_and_reset_result<O: ::azalea_codec::Ops>(
                     incomplete: &mut #incomplete_ty,
                 ) -> ::azalea_codec::error::ReadResult<()> {
                     #get_and_reset_result_impl
@@ -435,7 +446,7 @@ You must do one of the following:
             }
 
             #[automatically_derived]
-            impl<O: ::azalea_codec::Ops> ::azalea_codec::Incomplete for #incomplete<O> {
+            impl ::azalea_codec::Incomplete for #incomplete {
                 type Complete = #ident;
                 fn new(_: &str) -> Self {
                     Self {
@@ -451,7 +462,7 @@ You must do one of the following:
             }
 
             #[automatically_derived]
-            impl<O: ::azalea_codec::Ops> ::azalea_codec::NewOk<O> for #incomplete_ty {
+            impl ::azalea_codec::NewOk for #incomplete_ty {
                 fn new_ok() -> Self {
                     <Self as ::azalea_codec::Incomplete>::new_unnamed()
                 }

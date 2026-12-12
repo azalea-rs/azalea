@@ -306,12 +306,12 @@ macro_rules! vec3_impl {
             }
         }
 
-        impl<O: azalea_codec::Ops> Codec<O> for $name {
-            fn codec_read(ops: &O) -> azalea_codec::error::ReadResult<Self> {
+        impl Codec for $name {
+            fn codec_read<O: azalea_codec::Ops>(ops: &O) -> azalea_codec::error::ReadResult<Self> {
                 let [x, y, z] = <[$type; 3]>::codec_read(ops)?;
                 Ok(Self { x, y, z })
             }
-            fn codec_write(&self) -> azalea_codec::error::WriteResult<O> {
+            fn codec_write<O: azalea_codec::Ops>(&self) -> azalea_codec::error::WriteResult<O> {
                 [self.x, self.y, self.z].codec_write()
             }
         }

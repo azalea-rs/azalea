@@ -2,12 +2,14 @@ use std::path::PathBuf;
 
 #[tokio::main]
 async fn main() {
-    env_logger::init();
-
     let cache_file = PathBuf::from("example_cache.json");
 
+    let cache_key = std::env::args()
+        .nth(1)
+        .unwrap_or("example@example.com".to_owned());
+
     let auth_result = azalea_auth::auth(
-        "example@example.com",
+        &cache_key,
         azalea_auth::AuthOpts {
             cache_file: Some(cache_file),
             ..Default::default()
@@ -15,5 +17,6 @@ async fn main() {
     )
     .await
     .unwrap();
+
     println!("{auth_result:?}");
 }

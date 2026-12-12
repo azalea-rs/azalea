@@ -153,8 +153,8 @@ impl AzBuf for DataComponentPatch {
     }
 }
 
-impl<O: azalea_codec::Ops> Codec<O> for DataComponentPatch {
-    fn codec_read(ops: &O) -> azalea_codec::error::ReadResult<Self> {
+impl Codec for DataComponentPatch {
+    fn codec_read<O: azalea_codec::Ops>(ops: &O) -> azalea_codec::error::ReadResult<Self> {
         let map = ops.get_map()?;
         let mut patch = DataComponentPatch::new();
 
@@ -172,7 +172,7 @@ impl<O: azalea_codec::Ops> Codec<O> for DataComponentPatch {
 
         Ok(patch)
     }
-    fn codec_write(&self) -> azalea_codec::error::WriteResult<O> {
+    fn codec_write<O: azalea_codec::Ops>(&self) -> azalea_codec::error::WriteResult<O> {
         let mut entries = Vec::<(O, O)>::with_capacity(self.0.len());
         for (&kind, component) in self.0.iter() {
             if let Some(component) = component {
@@ -195,8 +195,8 @@ enum InvertibleDataComponentKind {
     Present(DataComponentKind),
     Removed(DataComponentKind),
 }
-impl<O: azalea_codec::Ops> Codec<O> for InvertibleDataComponentKind {
-    fn codec_read(ops: &O) -> azalea_codec::error::ReadResult<Self> {
+impl Codec for InvertibleDataComponentKind {
+    fn codec_read<O: azalea_codec::Ops>(ops: &O) -> azalea_codec::error::ReadResult<Self> {
         let ident = Identifier::codec_read(ops)?;
         if ident.namespace().starts_with('!') {
             let ident = Identifier::new(&ident.to_string()[1..]);
@@ -207,7 +207,7 @@ impl<O: azalea_codec::Ops> Codec<O> for InvertibleDataComponentKind {
             DataComponentKind::codec_read(ops).map(Self::Present)
         }
     }
-    fn codec_write(&self) -> azalea_codec::error::WriteResult<O> {
+    fn codec_write<O: azalea_codec::Ops>(&self) -> azalea_codec::error::WriteResult<O> {
         match self {
             InvertibleDataComponentKind::Present(k) => k.codec_write(),
             InvertibleDataComponentKind::Removed(k) => format!("!{k}").codec_write(),
@@ -243,8 +243,8 @@ impl AzBuf for DataComponents {
         Box::<[DataComponent]>::from(self).azalea_write(ctx, buf)
     }
 }
-impl<O: azalea_codec::Ops> Codec<O> for DataComponents {
-    fn codec_read(ops: &O) -> azalea_codec::error::ReadResult<Self> {
+impl Codec for DataComponents {
+    fn codec_read<O: azalea_codec::Ops>(ops: &O) -> azalea_codec::error::ReadResult<Self> {
         let p = DataComponentPatch::codec_read(ops)?;
         let mut map = IndexMap::new();
         for (k, v) in p.0.into_iter() {
@@ -258,7 +258,7 @@ impl<O: azalea_codec::Ops> Codec<O> for DataComponents {
 
         Ok(Self(Box::new(map)))
     }
-    fn codec_write(&self) -> azalea_codec::error::WriteResult<O> {
+    fn codec_write<O: azalea_codec::Ops>(&self) -> azalea_codec::error::WriteResult<O> {
         let mut map = IndexMap::new();
         for (&k, v) in self.0.iter() {
             map.insert(k, Some(v.clone()));

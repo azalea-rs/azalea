@@ -5780,9 +5780,7 @@ registry! {
 /// let is_log = azalea_registry::tags::items::LOGS.contains(&item);
 /// assert!(is_log);
 /// ```
-#[derive(Default)]
 enum ItemKind => "minecraft:item" {
-    #[default]
     Air => "air",
     Stone => "stone",
     Granite => "granite",
@@ -7470,6 +7468,14 @@ enum ItemKind => "minecraft:item" {
     Vault => "vault",
     OminousBottle => "ominous_bottle",
 }
+}
+// codegen/genregistries.py would break the derive. maybe this should be
+// improved at some point
+#[allow(clippy::derivable_impls)]
+impl Default for ItemKind {
+    fn default() -> Self {
+        Self::Air
+    }
 }
 
 registry! {

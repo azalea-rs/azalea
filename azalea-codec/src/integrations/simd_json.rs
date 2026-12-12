@@ -7,6 +7,7 @@ use simd_json::{
 use crate::{
     Codec, MapLike, Number, Ops,
     error::{ReadError, ReadResult, WriteError, WriteResult},
+    impl_mapcodec,
 };
 
 impl Ops for Value {
@@ -88,8 +89,10 @@ impl Ops for Value {
     }
 }
 
-impl<O: Ops> Codec<O> for Object {
-    fn codec_read(ops: &O) -> ReadResult<Self> {
+impl Codec for Object {
+    type Incomplete = IncompleteObject;
+
+    fn codec_read<O: Ops>(ops: &O) -> ReadResult<Self> {
         let Ok(map) = ops.get_map() else {
             return Err(ReadError::custom("not a map"));
         };
@@ -102,7 +105,7 @@ impl<O: Ops> Codec<O> for Object {
         }
         Ok(values)
     }
-    fn codec_write(&self) -> WriteResult<O> {
+    fn codec_write<O: Ops>(&self) -> WriteResult<O> {
         let mut map = Vec::new();
         for (k, v) in self {
             map.push((k.codec_write()?, v.codec_write()?));
@@ -110,15 +113,16 @@ impl<O: Ops> Codec<O> for Object {
         O::create_map(&map)
     }
 }
-impl MapLike<Value> for simd_json::owned::Object {
+impl MapLike<Value> for Object {
     fn for_each(&self, mut cb: impl FnMut(&Value, &Value)) {
         self.iter()
             .for_each(|(k, v)| cb(&Value::String(k.to_owned()), v));
     }
 }
+impl_mapcodec!(Object, String: Value, struct IncompleteObject);
 
-impl<O: Ops> Codec<O> for Value {
-    fn codec_read(ops: &O) -> ReadResult<Self> {
+impl Codec for Value {
+    fn codec_read<O: Ops>(ops: &O) -> ReadResult<Self> {
         let value = if let Ok(v) = String::codec_read(ops) {
             Value::String(v)
         } else if let Ok(n) = i64::codec_read(ops) {
@@ -138,7 +142,7 @@ impl<O: Ops> Codec<O> for Value {
         };
         Ok(value)
     }
-    fn codec_write(&self) -> WriteResult<O> {
+    fn codec_write<O: Ops>(&self) -> WriteResult<O> {
         todo!()
     }
 }

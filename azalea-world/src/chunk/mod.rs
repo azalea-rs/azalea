@@ -320,12 +320,12 @@ mod tests {
         states.set(
             &registries,
             SectionPos::new(1, 2, 3),
-            BlockState::try_from(BlockState::MAX_STATE).unwrap(),
+            BlockState::try_from(BlockState::MAX_ID).unwrap(),
         );
         states.set(
             &registries,
             SectionPos::new(4, 5, 6),
-            BlockState::try_from(BlockState::MAX_STATE).unwrap(),
+            BlockState::try_from(BlockState::MAX_ID).unwrap(),
         );
         let biomes = PalettedContainer::new();
         let section = Section {
@@ -349,7 +349,7 @@ mod tests {
     fn test_set_every_block_state() {
         let mut section = Section::default();
 
-        for id in 0..BlockState::MAX_STATE {
+        for id in 0..BlockState::MAX_ID {
             let pos = ChunkSectionBlockPos::new(0, 0, 0);
             let state = BlockState::try_from(id).unwrap();
             section.get_and_set_block_state(pos, state);

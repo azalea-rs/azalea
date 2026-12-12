@@ -170,8 +170,8 @@ impl<D> From<Vec<D>> for HolderSet<D> {
         Self::Direct { contents }
     }
 }
-impl<D: Codec<O>, O: azalea_codec::Ops> Codec<O> for HolderSet<D> {
-    fn codec_read(ops: &O) -> azalea_codec::error::ReadResult<Self> {
+impl<D: Codec> Codec for HolderSet<D> {
+    fn codec_read<O: azalea_codec::Ops>(ops: &O) -> azalea_codec::error::ReadResult<Self> {
         if let Ok(key) = Identifier::codec_read(ops) {
             return Ok(Self::Named {
                 key,
@@ -187,7 +187,7 @@ impl<D: Codec<O>, O: azalea_codec::Ops> Codec<O> for HolderSet<D> {
 
         Err(azalea_codec::error::ReadError::custom("invalid holderset"))
     }
-    fn codec_write(&self) -> azalea_codec::error::WriteResult<O> {
+    fn codec_write<O: azalea_codec::Ops>(&self) -> azalea_codec::error::WriteResult<O> {
         match self {
             Self::Direct { contents } => {
                 if contents.len() == 1 {
@@ -209,7 +209,7 @@ impl<D: Registry> Default for HolderSet<D> {
     }
 }
 
-impl<O: azalea_codec::Ops, D: Registry + Codec<O>> azalea_codec::Defaultable<O> for HolderSet<D> {
+impl<D: Registry + Codec> azalea_codec::Defaultable for HolderSet<D> {
     fn is_default(&self) -> bool {
         match self {
             Self::Direct { contents } => contents.is_empty(),

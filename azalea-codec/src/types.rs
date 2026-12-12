@@ -14,16 +14,16 @@ use crate::{
 /// This is useful for representing enums with tag fields.
 #[derive(Clone, Copy, Debug, Eq, PartialEq, Default)]
 pub struct StringLiteral<const S: &'static str>;
-impl<const S: &'static str, O: Ops> Codec<O> for StringLiteral<S> {
-    fn codec_read(ops: &O) -> ReadResult<Self> {
+impl<const S: &'static str> Codec for StringLiteral<S> {
+    fn codec_read<O: Ops>(ops: &O) -> ReadResult<Self> {
         let s = ops.get_string()?;
         if s == S {
             Ok(Self)
         } else {
-            Err(ReadError::custom(format!("'{s}' != '{S}'")))
+            Err(ReadError::mismatched_literal(s.into(), S))
         }
     }
-    fn codec_write(&self) -> WriteResult<O> {
+    fn codec_write<O: Ops>(&self) -> WriteResult<O> {
         O::create_string(S)
     }
 }
@@ -39,25 +39,21 @@ impl<const S: &'static str, T> Default for FromLiteral<S, T> {
         }
     }
 }
-impl<const S: &'static str, T: const ConstFromStr + Codec<O> + PartialEq, O: Ops> Codec<O>
-    for FromLiteral<S, T>
-{
-    fn codec_read(ops: &O) -> ReadResult<Self> {
+impl<const S: &'static str, T: const ConstFromStr + Codec + PartialEq> Codec for FromLiteral<S, T> {
+    fn codec_read<O: Ops>(ops: &O) -> ReadResult<Self> {
         let attempt = T::codec_read(ops)?;
         let solution = const { T::const_from_str(S).expect("invalid variant") };
         if attempt == solution {
             Ok(Self::default())
         } else if let Ok(attempt_as_string) = String::codec_read(ops) {
-            Err(ReadError::custom(format!(
-                "mismatching FromLiteral, '{attempt_as_string}' does not match '{S}'"
-            )))
+            Err(ReadError::mismatched_literal(attempt_as_string.into(), S))
         } else {
             Err(ReadError::custom(format!(
                 "mismatching FromLiteral, does not match {S}"
             )))
         }
     }
-    fn codec_write(&self) -> WriteResult<O> {
+    fn codec_write<O: Ops>(&self) -> WriteResult<O> {
         let ident = const { T::const_from_str(S).expect("invalid variant") };
         ident.codec_write()
     }
@@ -72,35 +68,37 @@ pub const trait ConstFromStr: Sized {
 /// A codec that always matches everything and writes nothing.
 #[derive(Clone, Copy, Debug, Eq, PartialEq, Default)]
 pub struct Drain;
-impl<O: Ops> Codec<O> for Drain {
-    fn codec_read(_ops: &O) -> ReadResult<Self> {
+impl Codec for Drain {
+    fn codec_read<O: Ops>(_ops: &O) -> ReadResult<Self> {
         Ok(Self)
     }
-    fn codec_write(&self) -> WriteResult<O> {
+    fn codec_write<O: Ops>(&self) -> WriteResult<O> {
         O::empty()
     }
 }
-impl<O: Ops> MapCodec<O> for Drain {
-    fn codec_read_map_item(
-        _incomplete: &mut <Self as crate::Codec<O>>::Incomplete,
+impl MapCodec for Drain {
+    fn codec_read_map_item<O: Ops>(
+        _incomplete: &mut <Self as crate::Codec>::Incomplete,
         _k: &O,
         _v: &O,
     ) {
     }
-    fn codec_write_to_map(&self, _map: &mut Vec<(O, O)>) -> WriteResult<()> {
+    fn codec_write_to_map<O: Ops>(&self, _map: &mut Vec<(O, O)>) -> WriteResult<()> {
         Ok(())
     }
-    fn get_and_reset_result(_incomplete: &mut <Self as Codec<O>>::Incomplete) -> ReadResult<()> {
+    fn get_and_reset_result<O: Ops>(
+        _incomplete: &mut <Self as Codec>::Incomplete,
+    ) -> ReadResult<()> {
         Ok(())
     }
 }
 
 #[derive(Clone, Debug, PartialEq)]
 pub struct CompactListCodec<T>(pub T);
-impl<O: Ops, T: IntoIterator<Item = V> + FromIterator<V> + Clone, V: Codec<O> + Any> Codec<O>
+impl<T: IntoIterator<Item = V> + FromIterator<V> + Clone, V: Codec + Any> Codec
     for CompactListCodec<T>
 {
-    fn codec_read(ops: &O) -> ReadResult<Self> {
+    fn codec_read<O: Ops>(ops: &O) -> ReadResult<Self> {
         let mut errors = Vec::new();
         match V::codec_read(ops) {
             Ok(v) => {
@@ -114,7 +112,7 @@ impl<O: Ops, T: IntoIterator<Item = V> + FromIterator<V> + Clone, V: Codec<O> + 
         }
         Err(ReadError::no_variants_matched(errors))
     }
-    fn codec_write(&self) -> WriteResult<O> {
+    fn codec_write<O: Ops>(&self) -> WriteResult<O> {
         let v = self.0.clone().into_iter().collect::<Vec<V>>();
         if v.len() == 1 {
             v[0].codec_write()

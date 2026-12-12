@@ -20,6 +20,7 @@ is breaking anyways, semantic versioning is not followed.
 - Added the `TokioRuntimeHandle` resource to allow spawning Tokio tasks in the ECS again.
 - You can now remove accounts from the cache programmatically with `azalea_auth::cache::remove_account_in_cache`. (@EightFactorial)
 - New `azalea-codec` crate for handling Minecraft serialization.
+- The default server registries are now parsed into a `DEFAULT_VANILLA_SERVER_REGISTRIES` static.
 
 ### Changed
 
@@ -31,11 +32,12 @@ is breaking anyways, semantic versioning is not followed.
 - `LocalGameMode` was split into `GameMode` and `PreviousGameMode`.
 - Moved many types from `azalea_inventory` to `azalea_registry`.
 - `azalea_read` and `azalea_write` functions now require registry data to be passed, or `Default::default()`.
+- `azalea` now re-exports `bevy_log`.
 
 ### Fixed
 
 - Several DoS vectors related to parsing and handling packets. (with help from @Rizzener)
-- Incorrect protocol implementations for various types. (@patyhank, @etz, @xpncvr, @Nuulz, @vaperion, @l-koehler)
+- Incorrect protocol implementations for various types. (@patyhank, @etz, @xpncvr, @Nuulz, @vaperion, @l-koehler, @JunkyDeveloper, @fulzzzia)
 - Improved performance for `BlockTrait`. (@urisinger)
 - Optimize reading some byte arrays. (@Hexay)
 - `WalkDirection::Left` and `WalkDirection::Right` were swapped.
@@ -46,7 +48,6 @@ is breaking anyways, semantic versioning is not followed.
 - Compiling on new Rust nightly versions. (@EightFactorial)
 - The `AirSupply` metadata component was defaulting to `0` instead of `300`. (@wbbradley)
 - Codecs, such as chat and registries, are now parsed more consistently.
-- `FormattedText` was failing to parse translation strings containing longs. (@JunkyDeveloper)
 - `find_blocks` would sometimes miss blocks.
 
 ## [0.16.0+mc26.1] - 2026-03-27

@@ -86,31 +86,44 @@ def get_registry_tags(version_id: str, name: str):
     return tags
 
 
-# note that these are different from "builtin" registries
-def get_data_registries(version_id: str):
+def get_data_registry_defaults(version_id: str):
+    """
+    Returns the default values for every data registry entry.
+
+    Note that data registries are decided by the server, and these defaults
+    should not be considered by the client.
+    """
+
     generate_data_from_server_jar(version_id)
     data_registries_dir = get_dir_location(
         f"__cache__/generated-{version_id}/data/minecraft"
     )
-    registries = {}
 
-    def add_entries_in_dir(parent_dir, registry_name):
+    registries = {}
+    registry_defaults = {}
+
+    def add_entries_in_dir(parent_dir: str, registry_name: str):
         entries = []
         for variant_dir in os.listdir(os.path.join(parent_dir, registry_name)):
-            if not variant_dir.endswith(".json"):
-                continue
-            entries.append(variant_dir[:-5])
+            if variant_dir.endswith(".json"):
+                entries.append(variant_dir[:-5])
         if len(entries) > 0:
             registries[registry_name] = entries
+            registry_defaults[registry_name] = {}
+            for entry in entries:
+                entry_dir = os.path.join(parent_dir, registry_name, entry + ".json")
+                with open(entry_dir, "r") as f:
+                    registry_defaults[registry_name][entry] = json.load(f)
 
     for registry_name in os.listdir(data_registries_dir):
         add_entries_in_dir(data_registries_dir, registry_name)
     for registry_name in os.listdir(os.path.join(data_registries_dir, "worldgen")):
-        if registry_name != "biome":
-            continue
-        add_entries_in_dir(data_registries_dir, os.path.join("worldgen", registry_name))
+        if registry_name == "biome":
+            add_entries_in_dir(
+                data_registries_dir, os.path.join("worldgen", registry_name)
+            )
 
-    return registries
+    return registry_defaults
 
 
 python_command = None
