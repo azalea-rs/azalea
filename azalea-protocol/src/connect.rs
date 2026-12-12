@@ -110,10 +110,13 @@ pub struct WriteConnection<W: ProtocolPacket> {
 ///     )
 ///     .await?;
 ///
+///     let mut pending_compression_threshold = 0;
+///     let mut pending_secret_key = None;
+///
 ///     let (conn, game_profile) = loop {
 ///         let packet = conn.read(Default::default()).await?;
 ///         match packet {
-///             ClientboundLoginPacket::Hello(p) => {
+///             ClientboundLoginPacket::Key(p) => {
 ///                 let e = azalea_crypto::encrypt(&p.public_key, &p.challenge).unwrap();
 ///
 ///                 conn.write(
@@ -124,10 +127,21 @@ pub struct WriteConnection<W: ProtocolPacket> {
 ///                     },
 ///                 )
 ///                 .await?;
-///                 conn.set_encryption_key(e.secret_key);
+///                 pending_secret_key = Some(e.secret_key);
 ///             }
-///             ClientboundLoginPacket::LoginCompression(p) => {
-///                 conn.set_compression_threshold(p.compression_threshold);
+///             ClientboundLoginPacket::SetupCompression(p) => {
+///                 pending_compression_threshold = p.compression_threshold;
+///             }
+///             ClientboundLoginPacket::ApplyOptions(p) => {
+///                 if p.options.compression {
+///                     conn.set_compression_threshold(pending_compression_threshold);
+///                 }
+///                 if p.options.encryption {
+///                     let Some(pending_secret_key) = pending_secret_key else {
+///                         return Err("missing secret key".into());
+///                     };
+///                     conn.set_encryption_key(pending_secret_key);
+///                 }
 ///             }
 ///             ClientboundLoginPacket::LoginFinished(p) => {
 ///                 break (conn.config(), p.game_profile);
@@ -488,7 +502,7 @@ impl Connection<ClientboundLoginPacket, ServerboundLoginPacket> {
     /// Authenticate with Minecraft's servers, which is required to join
     /// online-mode servers.
     ///
-    /// This must happen when you get a `ClientboundLoginPacket::Hello` packet.
+    /// This must happen when you get a [`ClientboundLoginPacket::Key`] packet.
     ///
     /// # Examples
     ///
@@ -517,8 +531,9 @@ impl Connection<ClientboundLoginPacket, ServerboundLoginPacket> {
     /// // transition to the login state, in a real program we would have done a handshake first
     /// let mut conn = conn.login();
     ///
+    /// let mut pending_secret_key = None;
     /// match conn.read(Default::default()).await? {
-    ///     ClientboundLoginPacket::Hello(p) => {
+    ///     ClientboundLoginPacket::Key(p) => {
     ///         // tell Mojang we're joining the server & enable encryption
     ///         let e = azalea_crypto::encrypt(&p.public_key, &p.challenge).unwrap();
     ///         conn.authenticate(&access_token, &profile.id, e.secret_key, &p, None)
@@ -531,7 +546,14 @@ impl Connection<ClientboundLoginPacket, ServerboundLoginPacket> {
     ///             },
     ///         )
     ///         .await?;
-    ///         conn.set_encryption_key(e.secret_key);
+    ///     }
+    ///     ClientboundLoginPacket::ApplyOptions(p) => {
+    ///         if p.options.encryption {
+    ///             let Some(pending_secret_key) = pending_secret_key else {
+    ///                 return Err("missing secret key".into());
+    ///             };
+    ///             conn.set_encryption_key(pending_secret_key);
+    ///         }
     ///     }
     ///     _ => {}
     /// }
