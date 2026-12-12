@@ -11,7 +11,7 @@ fn uncached_read_default_registries() -> Registries {
 
     Registries::codec_read(&json).unwrap()
 }
-pub static DEFAULT_SERVER_REGISTRIES: LazyLock<Registries> =
+pub static DEFAULT_VANILLA_SERVER_REGISTRIES: LazyLock<Registries> =
     LazyLock::new(uncached_read_default_registries);
 
 #[cfg(test)]
@@ -20,6 +20,6 @@ mod tests {
 
     #[test]
     fn test_registry_codecs_from_server_registries() {
-        let _ = &*DEFAULT_SERVER_REGISTRIES;
+        let _ = &*DEFAULT_VANILLA_SERVER_REGISTRIES;
     }
 }

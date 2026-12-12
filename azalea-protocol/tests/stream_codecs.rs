@@ -31,7 +31,7 @@ use azalea_protocol::{
 };
 use azalea_registry::{
     builtin::SoundEventKind,
-    holder::{default_server::DEFAULT_SERVER_REGISTRIES, sound::SoundEvent},
+    holder::{default_server::DEFAULT_VANILLA_SERVER_REGISTRIES, sound::SoundEvent},
 };
 use simd_json::{owned::Value, prelude::*};
 use simdnbt::owned::{NbtCompound, NbtTag};
@@ -286,7 +286,7 @@ fn generate_test_cases_for_stream_codec(
         }
         "registry" => {
             let registry_key = data["registryKey"].as_str().unwrap();
-            let num_variants = DEFAULT_SERVER_REGISTRIES
+            let num_variants = DEFAULT_VANILLA_SERVER_REGISTRIES
                 .keys(registry_key.into())
                 .len()
                 // won't be present if it's a builtin registry
@@ -781,4 +781,4 @@ impl Ctx {
 }
 
 static DEFAULT_AZBUF_CTX: LazyLock<azalea_buf::Ctx> =
-    LazyLock::new(|| azalea_buf::Ctx::new(&*DEFAULT_SERVER_REGISTRIES));
+    LazyLock::new(|| azalea_buf::Ctx::new(&*DEFAULT_VANILLA_SERVER_REGISTRIES));
