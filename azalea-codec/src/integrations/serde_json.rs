@@ -3,6 +3,7 @@ use serde_json::Value;
 use crate::{
     Codec, MapLike, Number, Ops,
     error::{ReadError, ReadResult, WriteError, WriteResult},
+    impl_mapcodec,
 };
 
 // https://github.com/Mojang/DataFixerUpper/blob/master/src/main/java/com/mojang/serialization/JsonOps.java
@@ -89,6 +90,8 @@ impl Ops for Value {
 }
 
 impl Codec for serde_json::Map<String, Value> {
+    type Incomplete = IncompleteMap;
+
     fn codec_read<O: Ops>(ops: &O) -> ReadResult<Self> {
         let Ok(map) = ops.get_map() else {
             return Err(ReadError::custom("not a map"));
@@ -116,6 +119,7 @@ impl MapLike<Value> for serde_json::Map<String, Value> {
             .for_each(|(k, v)| cb(&Value::String(k.to_owned()), v));
     }
 }
+impl_mapcodec!(serde_json::Map<String, Value>, String: Value, struct IncompleteMap);
 
 impl Codec for serde_json::Number {
     fn codec_read<O: Ops>(ops: &O) -> ReadResult<Self> {

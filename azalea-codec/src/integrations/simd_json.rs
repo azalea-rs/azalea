@@ -7,6 +7,7 @@ use simd_json::{
 use crate::{
     Codec, MapLike, Number, Ops,
     error::{ReadError, ReadResult, WriteError, WriteResult},
+    impl_mapcodec,
 };
 
 impl Ops for Value {
@@ -89,6 +90,8 @@ impl Ops for Value {
 }
 
 impl Codec for Object {
+    type Incomplete = IncompleteObject;
+
     fn codec_read<O: Ops>(ops: &O) -> ReadResult<Self> {
         let Ok(map) = ops.get_map() else {
             return Err(ReadError::custom("not a map"));
@@ -110,12 +113,13 @@ impl Codec for Object {
         O::create_map(&map)
     }
 }
-impl MapLike<Value> for simd_json::owned::Object {
+impl MapLike<Value> for Object {
     fn for_each(&self, mut cb: impl FnMut(&Value, &Value)) {
         self.iter()
             .for_each(|(k, v)| cb(&Value::String(k.to_owned()), v));
     }
 }
+impl_mapcodec!(Object, String: Value, struct IncompleteObject);
 
 impl Codec for Value {
     fn codec_read<O: Ops>(ops: &O) -> ReadResult<Self> {

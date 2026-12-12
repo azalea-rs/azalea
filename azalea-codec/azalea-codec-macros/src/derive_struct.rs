@@ -244,7 +244,6 @@ pub fn derive_codec_for_named_fields_struct(
         fn build(self) -> ::azalea_codec::error::ReadResult<Self::Complete> {
             self.__result?;
             #incomplete_struct_build_extra
-
             Ok(#ident {
                 #incomplete_struct_build
             })

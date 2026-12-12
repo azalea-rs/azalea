@@ -4,7 +4,7 @@ use simdnbt::{
 };
 
 use crate::{
-    Codec, Incomplete, MapLike, NewOk, Number, Ops,
+    Codec, MapLike, Number, Ops,
     error::{ReadError, ReadResult, WriteError, WriteResult},
     impl_defaultable, impl_mapcodec,
 };
@@ -226,5 +226,5 @@ impl Codec for NbtCompound {
         O::create_map(&map)
     }
 }
-impl_mapcodec!(NbtCompound, IncompleteNbtCompound, Mutf8String: NbtTag);
+impl_mapcodec!(NbtCompound, Mutf8String: NbtTag, struct IncompleteNbtCompound);
 impl_defaultable!(NbtCompound);
