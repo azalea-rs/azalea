@@ -3433,8 +3433,8 @@ dependencies = [
 
 [[package]]
 name = "simdnbt"
-version = "0.10.0"
-source = "git+https://github.com/azalea-rs/simdnbt#4c92e461e96b29113a100b2ff69d60c9d924b61a"
+version = "0.11.0"
+source = "git+https://github.com/azalea-rs/simdnbt#13c7eee4b8e1b35b839ce4838e608a0d744d9423"
 dependencies = [
  "byteorder",
  "simd_cesu8",
