@@ -108,8 +108,8 @@ macro_rules! impl_codec_from {
 /// See [`impl_codec_from`].
 #[macro_export]
 macro_rules! impl_mapcodec_from {
-    ($(<$($generic:ident$(: $constraint:ident $(+ $constraint2:ident)*  )?),*>)? $this:ident $(<$($this_generic:ident),+>)?, $other:ty) => {
-        impl$(<$($generic: $crate::Codec $(+ $constraint $(+$constraint2)*)*),*>)? $crate::MapCodec for $this $(<$($this_generic),*>)? {
+    ($(<$($generic:ident$(: $constraint:ident $(+ $constraint2:ident)*  )?),*>)? $this:path, $other:ty) => {
+        impl$(<$($generic: $crate::Codec $(+ $constraint $(+$constraint2)*)*),*>)? $crate::MapCodec for $this {
             fn codec_read_map_item<O: $crate::Ops>(
                 incomplete: &mut <Self as $crate::Codec>::Incomplete,
                 k: &O,
@@ -132,9 +132,22 @@ macro_rules! impl_mapcodec_from {
     };
 }
 
+/// Implement [`MapCodec`] for a type based on and it's *key* and *value* types,
+/// and the name of a new `Incomplete` struct.
+///
+/// ```ignore
+/// impl_mapcodec!(NbtCompound, Mutf8String: NbtTag, struct IncompleteNbtCompound);
+///
+/// impl Codec for NbtCompound {
+///     type Incomplete = IncompleteNbtCompound;
+///     // ...
+/// }
+/// ```
+///
+/// The generics `K` and `V` are available inside of the macro, if necessary.
 #[macro_export]
 macro_rules! impl_mapcodec {
-    ($t:ty, $incomplete:ident $(<$($generic:ident$(: $constraint:ident $(+ $constraint2:ident)*  )?),*>)?, $k:ty : $v:ty) => {
+    ($t:ty, $k:ty : $v:ty, struct $incomplete:ident $(<$($generic:ident$(: $constraint:ident $(+ $constraint2:ident)*  )?),*>)?) => {
         pub struct $incomplete $(<$($generic),*>)? {
             result: $crate::error::ReadResult<()>,
             map: $t,
@@ -174,7 +187,7 @@ macro_rules! impl_mapcodec {
                 result
             }
         }
-        impl<$($($generic $(: $constraint $(+ $constraint2)*)?),*)?> Incomplete for $incomplete $(<$($generic),*>)? {
+        impl<$($($generic $(: $constraint $(+ $constraint2)*)?),*)?> $crate::Incomplete for $incomplete $(<$($generic),*>)? {
             type Complete = $t;
             fn new(name: &'static str) -> Self {
                 Self {
@@ -186,8 +199,8 @@ macro_rules! impl_mapcodec {
                 self.result.map(|_| self.map)
             }
         }
-        impl $(<$($generic: Codec $(+ $constraint $(+ $constraint2)*)?),*>)? NewOk for $incomplete $(<$($generic),*>)?
-            where Self: Incomplete
+        impl $(<$($generic: Codec $(+ $constraint $(+ $constraint2)*)?),*>)? $crate::NewOk for $incomplete $(<$($generic),*>)?
+            where Self: $crate::Incomplete
         {
             fn new_ok() -> Self {
                 Self {

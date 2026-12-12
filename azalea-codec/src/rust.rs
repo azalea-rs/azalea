@@ -5,7 +5,7 @@ use std::{
 };
 
 use crate::{
-    Codec, Defaultable, Incomplete, MapCodec, MapLike, NewOk, Ops,
+    Codec, Defaultable, Incomplete, MapCodec, MapLike, Ops,
     error::{ReadError, ReadResult, WriteResult},
     impl_codec_from, impl_defaultable, impl_mapcodec, impl_mapcodec_from,
 };
@@ -188,7 +188,7 @@ impl<K, V> Default for UnorderedMap<K, V> {
         Self(Default::default())
     }
 }
-impl_mapcodec!(UnorderedMap<K, V>, IncompleteUnorderedMap<K, V>, K: V);
+impl_mapcodec!(UnorderedMap<K, V>, K: V, struct IncompleteUnorderedMap<K, V>);
 
 impl<K, V> From<HashMap<K, V>> for UnorderedMap<K, V> {
     fn from(m: HashMap<K, V>) -> Self {

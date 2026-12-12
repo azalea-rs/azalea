@@ -4,7 +4,7 @@ use proc_macro::TokenStream;
 use quote::{ToTokens, quote};
 use syn::{
     Attribute, Field, GenericParam, Generics, Ident, Variant, Visibility, punctuated::Punctuated,
-    spanned::Spanned, token::Comma,
+    token::Comma,
 };
 
 use crate::{attrs, utils};
@@ -67,7 +67,11 @@ pub fn derive_codec_for_enum(
         };
 
         // unit variants are to be parsed as string literals
-        if variant.fields.is_empty() && enum_attrs.tag.is_none() && !variant_attrs.unit {
+        if variant.fields.is_empty()
+            && enum_attrs.tag.is_none()
+            && !variant_attrs.unit
+            && !variant_attrs.fallback
+        {
             let Some(key_type) = get_variant_key_type() else {
                 return syn::Error::new(
                     variant.ident.span(),
@@ -129,13 +133,6 @@ You must do one of the following:
             &utils::to_snake_case(&variant_name.to_string()),
             variant_name.span(),
         );
-
-        if variant_attrs.fallback && enum_attrs.tag.is_none() {
-            return syn::Error::new(
-                variant.attrs[0].span(),
-                "#[codec(fallback)] is set, but it wouldn't do anything since the enum isn't marked `#[codec(tag = \"...\")]`.",
-            ).to_compile_error().into();
-        }
 
         if is_treated_as_named_enum {
             // named enum
@@ -238,11 +235,12 @@ You must do one of the following:
                 construct_extracted_struct.extend(quote! { #field_name: #field_name.clone(), });
             }
             let construct_extracted_struct = quote! { #field_type { #construct_extracted_struct } };
-            let construct_variant = if is_actually_named_enum {
-                quote! { Self::#variant_name { #comma_separated_field_names } }
+            let construct_variant_inner = if is_actually_named_enum {
+                quote! { { #comma_separated_field_names } }
             } else {
-                quote! { Self::#variant_name(value) }
+                quote! { (value) }
             };
+            let construct_variant = quote! { Self::#variant_name #construct_variant_inner };
 
             codec_read_impl.extend(quote! {
                 match <#field_type>::codec_read(__codec_ops) {
@@ -264,9 +262,14 @@ You must do one of the following:
             codec_write_to_map_impl.extend(quote! {
                 #construct_variant => ::azalea_codec::MapCodec::codec_write_to_map(
                     &#construct_extracted_struct,
-
                     __map
                 ),
+            });
+
+            incomplete_struct_build.extend(quote! {
+                if let Ok(#field_type { #comma_separated_field_names }) = self.#incomplete_variant_field_name.build() {
+                    return Ok(Self::Complete::#variant_name #construct_variant_inner);
+                }
             });
         } else {
             // unnamed enum
@@ -289,7 +292,7 @@ You must do one of the following:
             let construct_variant;
             let value_ident;
             let value_ref;
-            if variant_attrs.unit {
+            if variant_attrs.unit || variant_attrs.fallback {
                 value_ident = quote! { () };
                 value_ref = quote! { &() };
                 construct_variant = quote! { Self::#variant_name };
@@ -316,6 +319,12 @@ You must do one of the following:
             codec_write_to_map_impl.extend(quote! {
                 #construct_variant => ::azalea_codec::MapCodec::codec_write_to_map(#value_ref, __map),
             });
+
+            incomplete_struct_build.extend(quote! {
+                if let Ok(v) = self.#incomplete_variant_field_name.build() {
+                    return Ok(Self::Complete::#variant_name(v));
+                }
+            });
         }
         incomplete_struct.extend(quote! {
             #incomplete_variant_field_name: <#field_type as ::azalea_codec::Codec>::Incomplete,
@@ -330,11 +339,6 @@ You must do one of the following:
         });
         incomplete_struct_new.extend(quote! {
             #incomplete_variant_field_name: ::azalea_codec::Incomplete::new(#debug_field_name_string),
-        });
-        incomplete_struct_build.extend(quote! {
-            if let Ok(v) = self.#incomplete_variant_field_name.build() {
-                return Ok(Self::Complete::#variant_name(v));
-            }
         });
 
         if variant_attrs.key.is_some() && !used_variant_key {
@@ -407,7 +411,7 @@ You must do one of the following:
         out.extend(quote! {
             #[doc(hidden)]
             #[allow(nonstandard_style)]
-            pub struct #incomplete {
+            #vis struct #incomplete {
                 #incomplete_struct
             }
             #[automatically_derived]

@@ -14,13 +14,13 @@ pub struct FieldAttrs {
     pub rename: Option<String>,
     pub flatten: bool,
     pub optional: bool,
+    pub lenient: bool,
     /// If this is set, then we compare against this value instead of using
     /// Defaultable.
     pub default: Option<TokenStream>,
-    pub lenient: bool,
     /// Use the given wrapper type to read and write this field.
     ///
-    /// E.g. `#[codec(with = CompactListCodec)]`
+    /// E.g. `#[codec(with = CompactListCodec::<_>)]`
     pub with: Option<Path>,
 }
 impl Parse for FieldAttrs {

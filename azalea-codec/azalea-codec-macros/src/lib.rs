@@ -11,11 +11,12 @@ use syn::{Attribute, DeriveInput, Field, Generics, Ident, parse_macro_input};
 
 use crate::attrs::{parse_field_attrs, parse_struct_attrs};
 
-/// Automatically implement the `Codec` trait for arbitrary structs or enums.
+/// Automatically implement the [`Codec`](../azalea_codec/trait.Codec.html)
+/// trait for arbitrary structs or enums.
 ///
 /// ## Structs
 ///
-/// Structs are typically represented as maps.
+/// Maps are represented with structs.
 /// ```
 /// # use azalea_codec::Codec;
 /// # use serde_json::json;
@@ -30,20 +31,155 @@ use crate::attrs::{parse_field_attrs, parse_struct_attrs};
 /// );
 /// ```
 ///
-/// You can also use structs with a single item to pass-through to another type,
-/// like so:
+/// ### Field attributes
+///
+/// Individual fields can be renamed with `#[codec(rename = "...")]`.
+///
+/// ```
+/// # use azalea_codec::Codec;
+/// # use serde_json::json;
+/// #[derive(Codec, Debug, PartialEq)]
+/// struct Thing {
+///     #[codec(rename = "Meowing")]
+///     meow: String,
+/// }
+/// assert_eq!(
+///     Thing::codec_read(&json!({"Meowing": ":3"})).unwrap(),
+///     Thing { meow: ":3".into() }
+/// );
+/// ```
+///
+/// Fields can be marked as optional with `#[codec(optional)]`. To make it
+/// optional *and* allow invalid values for the type, you can use
+/// `#[codec(lenient)]` instead.
+///
+/// When using either of these attributes, you can also choose to set a
+/// `#[codec(default = ...)]`. Otherwise the `Default` implementation is used,
+/// though the type must implement
+/// [`Defaultable`](../azalea_codec/trait.Defaultable.html).
+///
+/// ```
+/// # use azalea_codec::Codec;
+/// # use serde_json::json;
+/// #[derive(Codec, Debug, PartialEq)]
+/// struct Thing {
+///     #[codec(optional)]
+///     maybe: i32,
+///     #[codec(lenient)]
+///     perhaps: i32,
+///     #[codec(optional, default = 100)]
+///     possibly: i32,
+/// }
+/// assert_eq!(
+///     Thing::codec_read(&json!({"perhaps": "not a number"})).unwrap(),
+///     Thing { maybe: 0, perhaps: 0, possibly: 100 }
+/// );
+/// ```
+///
+/// If a struct needs to extend another map type, this can be accomplished with
+/// `#[codec(flatten)]`.
+///
+/// ```
+/// # use azalea_codec::Codec;
+/// # use serde_json::json;
+/// #[derive(Codec, Debug, PartialEq)]
+/// struct Thing {
+///     meow: String,
+///     #[codec(flatten)]
+///     base: Base
+/// }
+/// #[derive(Codec, Debug, PartialEq)]
+/// struct Base {
+///     awawa: String,
+/// }
+/// assert_eq!(
+///     Thing::codec_read(&json!({"meow": "!!!", "awawa": "asdf"})).unwrap(),
+///     Thing { meow: "!!!".into(), base: Base { awawa: "asdf".into() } }
+/// );
+/// ```
+///
+/// If you want a certain field to be serialized differently, without changing
+/// its type, you can use `#[codec(with = OtherType)]`. Your type must be
+/// `From<OtherType> + Into<OtherType>`, or
+/// [`Interchangeable`](../azalea_codec/trait.Interchangeable.html).
+///
+/// Also see
+/// [`CompactListCodec`](../azalea_codec/types/struct.CompactListCodec.html).
+///
+/// ### Struct attributes
+///
+/// If your struct only has one item, and you want it to act as a wrapper, you
+/// can add `#[codec(transparent)]`. Alternatively, define it as a newtype.
 /// ```
 /// # use azalea_codec::Codec;
 /// #[derive(Codec)]
-/// struct Thing(String);
-/// #[derive(Codec)]
-/// #[codec(transparent)] // this attribute is required since the field is named
-/// struct SameThing {
-///     thing: Thing,
+/// #[codec(transparent)]
+/// struct Thing {
+///     thing: String,
 /// }
+/// #[derive(Codec)]
+/// struct SameThing(String);
 /// ```
 ///
-/// TODO: it's 4am i'm tired i can finish writing this later
+/// By default, all fields are required, and extra fields are not allowed. To
+/// allow extra fields, you can annotate your struct with
+/// `#[allow_unknown_keys]`.
+///
+/// ```
+/// # use azalea_codec::Codec;
+/// # use serde_json::json;
+/// #[derive(Codec, Debug, PartialEq)]
+/// #[codec(allow_unknown_keys)]
+/// struct Thing {
+///     meow: String,
+/// }
+/// assert_eq!(
+///     Thing::codec_read(&json!({"meow": "mrrp", "woof": 100})).unwrap(),
+///     Thing { meow: "mrrp".into() }
+/// );
+/// ```
+///
+/// Alternatively, you can also use `#[codec(flatten)]` with a map type to
+/// preserve unknown fields.
+///
+/// ```
+/// # use std::collections::HashMap;
+/// # use azalea_codec::Codec;
+/// # use serde_json::json;
+/// #[derive(Codec, Debug, PartialEq)]
+/// struct Thing {
+///     meow: String,
+///     #[codec(flatten)]
+///     extra: HashMap<String, serde_json::Value>,
+/// }
+/// assert_eq!(
+///     Thing::codec_read(&json!({"meow": "mrrp", "woof": 100})).unwrap(),
+///     Thing {
+///         meow: "mrrp".into(),
+///         extra: HashMap::from_iter([("woof".into(), 100.into())])
+///     }
+/// );
+/// ```
+///
+/// If you have an extra field that you don't want to include in the struct
+/// itself, but still want to be treated as if it were there, you can use
+/// `#[codec(virt(name: Type)]`. This is especially useful in combination with
+/// [`StringLiteral`](../azalea_codec/types/struct.StringLiteral.html).
+///
+/// ```
+/// # use azalea_codec::types::StringLiteral;
+/// # use azalea_codec::Codec;
+/// # use serde_json::json;
+/// #[derive(Codec, Debug, PartialEq)]
+/// #[codec(virt(id: StringLiteral<"meowing">))]
+/// struct Thing {
+///     meow: String,
+/// }
+/// assert_eq!(
+///     Thing::codec_read(&json!({"id": "meowing", "meow": ":3"})).unwrap(),
+///     Thing { meow: ":3".into() }
+/// );
+/// ```
 ///
 /// ## Enums
 ///
@@ -58,40 +194,18 @@ use crate::attrs::{parse_field_attrs, parse_struct_attrs};
 /// }
 /// ```
 ///
-/// You can easily represent enums that are serialized as strings with
-/// #[codec(key = "...")].
-/// ```
-/// # use azalea_codec::Codec;
-/// #[derive(Codec)]
-/// enum Thing {
-///     #[codec(key = "first")]
-///     A,
-///     #[codec(key = "second")]
-///     B,
-/// }
-/// ```
+/// Variant types are not required to be a single-item tuple; they can also be
+/// named In this case, all struct and field attributes are additionally
+/// allowed.
 ///
-/// On occasion, you may want keys in variants that are maps.
-/// ```
-/// # use azalea_codec::Codec;
-/// # use serde_json::json;
-/// #[derive(Codec, Debug, PartialEq)]
-/// #[codec(tag = "type")]
-/// enum Thing {
-///     #[codec(key = "first")]
-///     A { value: i32 },
-///     #[codec(key = "second")]
-///     B { value: String },
-/// }
-/// assert_eq!(
-///     Thing::codec_read(&json!({"type": "first", "value": 1})).unwrap(),
-///     Thing::A { value:1 }
-/// );
-/// ```
+/// ### Enum attributes
 ///
-/// You may not want to manually write keys for every variant if their key
-/// should be obvious from the variant name. For this, there is
-/// `#[codec(default_snake_case_key)]`
+/// If all of your variants are maps, you can have there be an extra field which
+/// indicates which type is in use, through `#[codec(tag = "...`)].
+///
+/// You must either set the individual keys for variants with `#[codec(key =
+/// "...")]`, or do them all at once by marking the enum with
+/// `#[codec(default_snake_case_key)]`. These two can be mixed, if you wish.
 ///
 /// ```
 /// # use azalea_codec::Codec;
@@ -99,20 +213,26 @@ use crate::attrs::{parse_field_attrs, parse_struct_attrs};
 /// #[codec(tag = "type")]
 /// #[codec(default_snake_case_key)]
 /// enum Thing {
-///     A { value: i32 },
-///     B { value: String },
+///     // implicitly #[codec(key = "a")]
+///     A {
+///         value: i32,
+///     },
+///     #[codec(key = "bee")]
+///     B {
+///         value: String,
+///     },
 /// }
 /// ```
 ///
-/// If the key should be read as a different static `Codec`, this is supported
-/// too. Your keys are validated against that `const_from_str` at build-time, by
-/// the way.
+/// If the key should be read as a different static `Codec`, you may use
+/// `#[codec(tag_as = OtherType)]`. The other type must implement
+/// `ConstFromStr`, and it will be validated with it at build-time.
+///
 /// ```
 /// #![feature(const_trait_impl, const_cmp)]
 /// # use azalea_codec::Codec;
 /// # use serde_json::json;
 /// # use std::fmt::{self, Display};
-/// use azalea_codec::types::ConstFromStr;
 /// #[derive(Codec, Debug, PartialEq)]
 /// #[codec(tag = "type", tag_as = Key)]
 /// #[codec(default_snake_case_key)]
@@ -126,7 +246,7 @@ use crate::attrs::{parse_field_attrs, parse_struct_attrs};
 ///     First,
 ///     Second,
 /// }
-/// const impl ConstFromStr for Key {
+/// const impl azalea_codec::types::ConstFromStr for Key {
 ///     fn const_from_str(s: &str) -> Option<Self> {
 ///         if s == "a" { Some(Self::First) }
 ///         else if s == "b" { Some(Self::Second) }
@@ -143,22 +263,76 @@ use crate::attrs::{parse_field_attrs, parse_struct_attrs};
 /// );
 /// ```
 ///
-/// Sadly, implementing `ConstFromStr` requires enabling a Nightly-only feature:
-/// [`const_trait_impl`](https://doc.rust-lang.org/beta/unstable-book/language-features/const-trait-impl.html).
+/// If every variant in your enum is a map, and you have another type elsewhere
+/// that tries to flatten this enum, then it will not compile unless you also
+/// mark the enum with `#[codec(is_map)]`.
 ///
-/// Named variants are treated exactly the same as structs, and support all of
-/// their `#[codec(...)]` attributes.
 /// ```
 /// # use azalea_codec::Codec;
-/// #[derive(Codec)]
-/// #[codec(tag = "id", default_snake_case_key)]
+/// #[derive(Codec, Debug, PartialEq)]
+/// struct Other {
+///     #[codec(flatten)]
+///     thing: Thing,
+/// }
+/// #[derive(Codec, Debug, PartialEq)]
+/// #[codec(is_map)]
 /// enum Thing {
-///     #[codec(allow_unknown_keys)]
-///     A { value: i32 },
-///     B {
-///         #[codec(lenient)]
-///         value: Option<String>,
+///     A { a: i32 },
+///     B(B),
+/// }
+/// #[derive(Codec, Debug, PartialEq)]
+/// struct B {
+///     b: String,
+/// }
+/// ```
+///
+/// ### Enum variants
+///
+/// If you have a unit variant, and you want it to be treated as an empty map,
+/// you can use `#[codec(unit)]`.
+///
+/// ```
+/// # use azalea_codec::Codec;
+/// #[derive(Codec, Debug, PartialEq)]
+/// enum Item {
+///     Some {
+///         id: String,
 ///     },
+///     #[codec(unit)]
+///     None,
+/// }
+/// ```
+///
+/// If there is an enum variant should *always* match, regardless of fields,
+/// then there is `#[codec(fallback)]`. You should make sure that it's the last
+/// variant.
+///
+/// ```
+/// # use azalea_codec::Codec;
+/// #[derive(Codec, Debug, PartialEq)]
+/// enum Types {
+///     Int(i32),
+///     String(String),
+///     #[codec(fallback)]
+///     Unknown,
+/// }
+/// ```
+///
+/// If you have a variant which must be in the enum but that shouldn't be used
+/// by `azalea-codec`, then you may use `#[codec(skip)]`. Attempting to write
+/// this variant will result in an error.
+///
+/// ```
+/// # use azalea_codec::Codec;
+/// #[derive(Debug, PartialEq)]
+/// struct NotCodec;
+///
+/// #[derive(Codec, Debug, PartialEq)]
+/// enum Thing {
+///     A(String),
+///     B(Vec<u8>),
+///     #[codec(skip)]
+///     InternalType(NotCodec),
 /// }
 /// ```
 #[proc_macro_derive(Codec, attributes(codec))]
