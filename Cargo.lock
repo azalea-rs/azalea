@@ -198,7 +198,7 @@ dependencies = [
 
 [[package]]
 name = "azalea"
-version = "0.16.0+mc26.4-snapshot-8"
+version = "0.16.0+mc26.4-snapshot-9"
 dependencies = [
  "azalea-auth",
  "azalea-block",
@@ -239,7 +239,7 @@ dependencies = [
 
 [[package]]
 name = "azalea-auth"
-version = "0.16.0+mc26.4-snapshot-8"
+version = "0.16.0+mc26.4-snapshot-9"
 dependencies = [
  "azalea-buf",
  "azalea-codec",
@@ -260,7 +260,7 @@ dependencies = [
 
 [[package]]
 name = "azalea-block"
-version = "0.16.0+mc26.4-snapshot-8"
+version = "0.16.0+mc26.4-snapshot-9"
 dependencies = [
  "azalea-block-macros",
  "azalea-buf",
@@ -272,7 +272,7 @@ dependencies = [
 
 [[package]]
 name = "azalea-block-macros"
-version = "0.16.0+mc26.4-snapshot-8"
+version = "0.16.0+mc26.4-snapshot-9"
 dependencies = [
  "proc-macro2",
  "quote",
@@ -281,7 +281,7 @@ dependencies = [
 
 [[package]]
 name = "azalea-brigadier"
-version = "0.16.0+mc26.4-snapshot-8"
+version = "0.16.0+mc26.4-snapshot-9"
 dependencies = [
  "azalea-buf",
  "azalea-chat",
@@ -292,7 +292,7 @@ dependencies = [
 
 [[package]]
 name = "azalea-buf"
-version = "0.16.0+mc26.4-snapshot-8"
+version = "0.16.0+mc26.4-snapshot-9"
 dependencies = [
  "azalea-buf-macros",
  "azalea-codec",
@@ -308,7 +308,7 @@ dependencies = [
 
 [[package]]
 name = "azalea-buf-macros"
-version = "0.16.0+mc26.4-snapshot-8"
+version = "0.16.0+mc26.4-snapshot-9"
 dependencies = [
  "proc-macro2",
  "quote",
@@ -317,7 +317,7 @@ dependencies = [
 
 [[package]]
 name = "azalea-chat"
-version = "0.16.0+mc26.4-snapshot-8"
+version = "0.16.0+mc26.4-snapshot-9"
 dependencies = [
  "azalea-buf",
  "azalea-codec",
@@ -330,7 +330,7 @@ dependencies = [
 
 [[package]]
 name = "azalea-client"
-version = "0.16.0+mc26.4-snapshot-8"
+version = "0.16.0+mc26.4-snapshot-9"
 dependencies = [
  "async-compat",
  "azalea-auth",
@@ -369,7 +369,7 @@ dependencies = [
 
 [[package]]
 name = "azalea-codec"
-version = "0.16.0+mc26.4-snapshot-8"
+version = "0.16.0+mc26.4-snapshot-9"
 dependencies = [
  "azalea-codec-macros",
  "indexmap",
@@ -383,7 +383,7 @@ dependencies = [
 
 [[package]]
 name = "azalea-codec-macros"
-version = "0.16.0+mc26.4-snapshot-8"
+version = "0.16.0+mc26.4-snapshot-9"
 dependencies = [
  "azalea-codec",
  "proc-macro2",
@@ -394,7 +394,7 @@ dependencies = [
 
 [[package]]
 name = "azalea-core"
-version = "0.16.0+mc26.4-snapshot-8"
+version = "0.16.0+mc26.4-snapshot-9"
 dependencies = [
  "azalea-buf",
  "azalea-chat",
@@ -412,12 +412,14 @@ dependencies = [
 
 [[package]]
 name = "azalea-crypto"
-version = "0.16.0+mc26.4-snapshot-8"
+version = "0.16.0+mc26.4-snapshot-9"
 dependencies = [
  "aes",
  "azalea-buf",
+ "base32",
  "cfb8",
  "criterion",
+ "hmac-sha256",
  "md-5 0.11.0",
  "num-bigint 0.5.1",
  "rand 0.10.4",
@@ -425,12 +427,14 @@ dependencies = [
  "rsa_public_encrypt_pkcs1",
  "sha1",
  "sha2",
+ "spki",
  "uuid",
+ "x25519-dalek",
 ]
 
 [[package]]
 name = "azalea-entity"
-version = "0.16.0+mc26.4-snapshot-8"
+version = "0.16.0+mc26.4-snapshot-9"
 dependencies = [
  "azalea-block",
  "azalea-buf",
@@ -461,7 +465,7 @@ dependencies = [
 
 [[package]]
 name = "azalea-inventory"
-version = "0.16.0+mc26.4-snapshot-8"
+version = "0.16.0+mc26.4-snapshot-9"
 dependencies = [
  "azalea-auth",
  "azalea-buf",
@@ -480,7 +484,7 @@ dependencies = [
 
 [[package]]
 name = "azalea-inventory-macros"
-version = "0.16.0+mc26.4-snapshot-8"
+version = "0.16.0+mc26.4-snapshot-9"
 dependencies = [
  "proc-macro2",
  "quote",
@@ -489,7 +493,7 @@ dependencies = [
 
 [[package]]
 name = "azalea-language"
-version = "0.16.0+mc26.4-snapshot-8"
+version = "0.16.0+mc26.4-snapshot-9"
 dependencies = [
  "compact_str",
  "serde_json",
@@ -497,7 +501,7 @@ dependencies = [
 
 [[package]]
 name = "azalea-physics"
-version = "0.16.0+mc26.4-snapshot-8"
+version = "0.16.0+mc26.4-snapshot-9"
 dependencies = [
  "azalea-block",
  "azalea-core",
@@ -515,7 +519,7 @@ dependencies = [
 
 [[package]]
 name = "azalea-physics-collision"
-version = "0.16.0+mc26.4-snapshot-8"
+version = "0.16.0+mc26.4-snapshot-9"
 dependencies = [
  "azalea-block",
  "azalea-core",
@@ -524,7 +528,7 @@ dependencies = [
 
 [[package]]
 name = "azalea-protocol"
-version = "0.16.0+mc26.4-snapshot-8"
+version = "0.16.0+mc26.4-snapshot-9"
 dependencies = [
  "azalea-auth",
  "azalea-block",
@@ -555,6 +559,7 @@ dependencies = [
  "simd-json",
  "simdnbt",
  "socks5-impl",
+ "spki",
  "thiserror 2.0.21",
  "tokio",
  "tokio-util",
@@ -565,7 +570,7 @@ dependencies = [
 
 [[package]]
 name = "azalea-protocol-macros"
-version = "0.16.0+mc26.4-snapshot-8"
+version = "0.16.0+mc26.4-snapshot-9"
 dependencies = [
  "proc-macro2",
  "quote",
@@ -574,7 +579,7 @@ dependencies = [
 
 [[package]]
 name = "azalea-registry"
-version = "0.16.0+mc26.4-snapshot-8"
+version = "0.16.0+mc26.4-snapshot-9"
 dependencies = [
  "azalea-auth",
  "azalea-block",
@@ -596,7 +601,7 @@ dependencies = [
 
 [[package]]
 name = "azalea-registry-builtin"
-version = "0.16.0+mc26.4-snapshot-8"
+version = "0.16.0+mc26.4-snapshot-9"
 dependencies = [
  "azalea-buf",
  "azalea-codec",
@@ -607,7 +612,7 @@ dependencies = [
 
 [[package]]
 name = "azalea-registry-macros"
-version = "0.16.0+mc26.4-snapshot-8"
+version = "0.16.0+mc26.4-snapshot-9"
 dependencies = [
  "quote",
  "syn 3.0.10",
@@ -615,7 +620,7 @@ dependencies = [
 
 [[package]]
 name = "azalea-world"
-version = "0.16.0+mc26.4-snapshot-8"
+version = "0.16.0+mc26.4-snapshot-9"
 dependencies = [
  "azalea-block",
  "azalea-buf",
@@ -652,6 +657,12 @@ name = "base16ct"
 version = "1.0.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "fd307490d624467aa6f74b0eabb77633d1f758a7b25f12bceb0b22e08d9726f6"
+
+[[package]]
+name = "base32"
+version = "0.5.1"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "022dfe9eb35f19ebbcb51e0b40a5ab759f46ad60cadf7297e0bd085afb50e076"
 
 [[package]]
 name = "base64"
@@ -1383,6 +1394,32 @@ dependencies = [
 ]
 
 [[package]]
+name = "curve25519-dalek"
+version = "5.1.0"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "94c1aa5a9b7626ed65ac0cf5ea9d4f1547af89017fbac20bd4de40022fff516f"
+dependencies = [
+ "cfg-if",
+ "cpufeatures",
+ "curve25519-dalek-derive",
+ "fiat-crypto",
+ "rustc_version",
+ "subtle",
+ "zeroize",
+]
+
+[[package]]
+name = "curve25519-dalek-derive"
+version = "0.1.1"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "f46882e17999c6cc590af592290432be3bce0428cb0d5f8b6715e4dc7b383eb3"
+dependencies = [
+ "proc-macro2",
+ "quote",
+ "syn 2.0.119",
+]
+
+[[package]]
 name = "data-encoding"
 version = "2.11.1"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -1567,6 +1604,12 @@ name = "fastrand"
 version = "2.5.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "da7c62ceae207dd37ea5b845da6a0696c799f85e97da1ab5b7910be3c1c80223"
+
+[[package]]
+name = "fiat-crypto"
+version = "0.3.0"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "64cd1e32ddd350061ae6edb1b082d7c54915b5c672c389143b9a63403a109f24"
 
 [[package]]
 name = "find-msvc-tools"
@@ -1936,6 +1979,12 @@ checksum = "6303bc9732ae41b04cb554b844a762b4115a61bfaa81e3e83050991eeb56863f"
 dependencies = [
  "digest 0.11.3",
 ]
+
+[[package]]
+name = "hmac-sha256"
+version = "1.1.15"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "1ad320b3b96fb2a455a0726d16efe0a5afdbd34b71dea5bc53b05ea057714d4e"
 
 [[package]]
 name = "http"
@@ -4354,6 +4403,18 @@ name = "writeable"
 version = "0.6.4"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "3ad82d2a33cdc9674dc7465672f271e096168fcdbe0f799d9e6db8c5892679dc"
+
+[[package]]
+name = "x25519-dalek"
+version = "3.0.0"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "e7e8131a03190127fb2263afc72b322ecadae46b6ff8c6f399ff5d02f5559af6"
+dependencies = [
+ "curve25519-dalek",
+ "getrandom 0.4.4",
+ "rand_core 0.10.1",
+ "zeroize",
+]
 
 [[package]]
 name = "yoke"

@@ -12,7 +12,11 @@ use azalea_auth::{
     game_profile::GameProfile,
     sessionserver::{ClientSessionServerError, ServerSessionServerError},
 };
-use azalea_crypto::{Aes128CfbDec, Aes128CfbEnc};
+use azalea_crypto::{
+    Aes128CfbDec, Aes128CfbEnc,
+    key_exchange::{IvPair, SessionKeys},
+    new_inbound_keys, new_outbound_keys,
+};
 use thiserror::Error;
 use tokio::{
     io::{AsyncWriteExt, BufStream},
@@ -21,12 +25,10 @@ use tokio::{
         tcp::{OwnedReadHalf, OwnedWriteHalf, ReuniteError},
     },
 };
-use tracing::{error, info};
+use tracing::{error, info, trace};
 #[cfg(feature = "online-mode")]
 use uuid::Uuid;
 
-#[cfg(feature = "online-mode")]
-use crate::packets::login::ClientboundKey;
 use crate::{
     packets::{
         ProtocolPacket,
@@ -44,13 +46,13 @@ pub struct RawReadConnection {
     pub read_stream: OwnedReadHalf,
     pub buffer: Cursor<Vec<u8>>,
     pub compression_threshold: Option<u32>,
-    pub dec_cipher: Option<Aes128CfbDec>,
+    pub dec_cipher: Option<Box<Aes128CfbDec>>,
 }
 
 pub struct RawWriteConnection {
     pub write_stream: OwnedWriteHalf,
     pub compression_threshold: Option<u32>,
-    pub enc_cipher: Option<Aes128CfbEnc>,
+    pub enc_cipher: Option<Box<Aes128CfbEnc>>,
 }
 
 /// The read half of a connection.
@@ -481,13 +483,15 @@ impl Connection<ClientboundLoginPacket, ServerboundLoginPacket> {
         }
     }
 
-    /// Set the encryption key that is used to encrypt and decrypt packets.
-    ///
-    /// It's the same for both reading and writing.
-    pub fn set_encryption_key(&mut self, key: [u8; 16]) {
-        let (enc_cipher, dec_cipher) = azalea_crypto::create_cipher(&key);
-        self.reader.raw.dec_cipher = Some(dec_cipher);
-        self.writer.raw.enc_cipher = Some(enc_cipher);
+    /// Set the encryption keys for encrypting and decrypting packets.
+    pub fn set_encryption_key(&mut self, session_keys: &SessionKeys, iv_seeds: &IvPair) {
+        trace!("Enabled protocol encryption");
+
+        let inbound_keys = new_inbound_keys(session_keys, iv_seeds);
+        let outbound_keys = new_outbound_keys(session_keys, iv_seeds);
+
+        self.reader.raw.dec_cipher = Some(Box::new(inbound_keys));
+        self.writer.raw.enc_cipher = Some(Box::new(outbound_keys));
     }
 
     /// Change our state from login to configuration.
@@ -565,18 +569,15 @@ impl Connection<ClientboundLoginPacket, ServerboundLoginPacket> {
         &self,
         access_token: &str,
         uuid: &Uuid,
-        private_key: [u8; 16],
-        packet: &ClientboundKey,
+        digest: &str,
         sessionserver_proxy: Option<Proxy>,
     ) -> Result<(), ClientSessionServerError> {
         use azalea_auth::sessionserver::{self, SessionServerJoinOpts};
 
         sessionserver::join(SessionServerJoinOpts {
             access_token,
-            public_key: &packet.public_key,
-            private_key: &private_key,
             uuid,
-            server_id: &packet.server_id,
+            digest,
             proxy: sessionserver_proxy.map(Proxy::into),
         })
         .await
@@ -618,13 +619,15 @@ impl Connection<ServerboundLoginPacket, ClientboundLoginPacket> {
         }
     }
 
-    /// Set the encryption key that is used to encrypt and decrypt packets.
-    ///
-    /// It's the same for both reading and writing.
-    pub fn set_encryption_key(&mut self, key: [u8; 16]) {
-        let (enc_cipher, dec_cipher) = azalea_crypto::create_cipher(&key);
-        self.reader.raw.dec_cipher = Some(dec_cipher);
-        self.writer.raw.enc_cipher = Some(enc_cipher);
+    /// Set the encryption keys for encrypting and decrypting packets.
+    pub fn set_encryption_key(&mut self, session_keys: &SessionKeys, iv_seeds: &IvPair) {
+        trace!("Enabled protocol encryption");
+
+        let inbound_keys = new_inbound_keys(session_keys, iv_seeds);
+        let outbound_keys = new_outbound_keys(session_keys, iv_seeds);
+
+        self.reader.raw.dec_cipher = Some(Box::new(inbound_keys));
+        self.writer.raw.enc_cipher = Some(Box::new(outbound_keys));
     }
 
     /// Change our state from login to game.

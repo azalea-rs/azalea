@@ -157,11 +157,11 @@ impl LoginPacketHandler<'_> {
                     net_conn.set_compression_threshold(pending_opts.compression_threshold);
                 }
                 if p.options.encryption {
-                    let Some(secret_key) = pending_opts.secret_key else {
+                    let Some((session_keys, iv_seeds)) = pending_opts.encryption.as_deref() else {
                         warn!("secret key not initialized");
                         return;
                     };
-                    net_conn.set_encryption_key(secret_key);
+                    net_conn.set_encryption_key(session_keys, iv_seeds);
                 }
             }
         })

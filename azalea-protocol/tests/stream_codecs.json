@@ -514,6 +514,12 @@
         }
       },
       {
+        "id": "minecraft:greedy_string",
+        "codec": {
+          "method": "unit"
+        }
+      },
+      {
         "id": "minecraft:heightmap",
         "codec": {
           "method": "unit"
@@ -652,6 +658,12 @@
         "codec": "net.minecraft.commands.arguments.PatternStringArgument::STREAM_CODEC"
       },
       {
+        "id": "minecraft:quoted_string",
+        "codec": {
+          "method": "unit"
+        }
+      },
+      {
         "id": "minecraft:resource",
         "codec": "net.minecraft.commands.arguments.ResourceArgument::STREAM_CODEC"
       },
@@ -696,10 +708,6 @@
             }
           ]
         }
-      },
-      {
-        "id": "minecraft:string",
-        "codec": "net.minecraft.commands.arguments.StringArgument::STREAM_CODEC"
       },
       {
         "id": "minecraft:style",
@@ -760,32 +768,12 @@
       {
         "id": "minecraft:vec3",
         "codec": "net.minecraft.commands.arguments.coordinates.Vec3Argument::STREAM_CODEC"
-      }
-    ]
-  },
-  "net.minecraft.commands.arguments.StringArgument$StringType::STREAM_CODEC": {
-    "method": "enumCodec",
-    "variants": [
-      {
-        "id": 0,
-        "name": "word"
       },
       {
-        "id": 1,
-        "name": "quoted"
-      },
-      {
-        "id": 2,
-        "name": "greedy"
-      }
-    ]
-  },
-  "net.minecraft.commands.arguments.StringArgument::STREAM_CODEC": {
-    "method": "composite",
-    "fields": [
-      {
-        "name": "type",
-        "type": "net.minecraft.commands.arguments.StringArgument$StringType::STREAM_CODEC"
+        "id": "minecraft:word",
+        "codec": {
+          "method": "unit"
+        }
       }
     ]
   },
@@ -1314,6 +1302,12 @@
         "codec": "net.minecraft.world.food.VillagerFood::STREAM_CODEC"
       },
       {
+        "id": "minecraft:dispense_behavior",
+        "codec": {
+          "method": "fromCodecWithRegistries"
+        }
+      },
+      {
         "id": "minecraft:stored_enchantments",
         "codec": "net.minecraft.world.item.enchantment.ItemEnchantments::STREAM_CODEC"
       },
@@ -1719,6 +1713,15 @@
             "ops": "unknown class: net.minecraft.nbt.NbtOps"
           }
         }
+      }
+    ]
+  },
+  "net.minecraft.core.particles.BubbleColumnUpParticleOptions::STREAM_CODEC": {
+    "method": "composite",
+    "fields": [
+      {
+        "name": "popChance",
+        "type": "net.minecraft.network.codec.ByteBufCodecs::FLOAT"
       }
     ]
   },
@@ -2326,15 +2329,11 @@
       },
       {
         "id": "minecraft:current_down",
-        "codec": {
-          "method": "unit"
-        }
+        "codec": "net.minecraft.core.particles.WaterCurrentDownParticleOptions::STREAM_CODEC"
       },
       {
         "id": "minecraft:bubble_column_up",
-        "codec": {
-          "method": "unit"
-        }
+        "codec": "net.minecraft.core.particles.BubbleColumnUpParticleOptions::STREAM_CODEC"
       },
       {
         "id": "minecraft:nautilus",
@@ -2641,6 +2640,15 @@
       {
         "name": "arrivalInTicks",
         "type": "net.minecraft.network.codec.ByteBufCodecs::VAR_INT"
+      }
+    ]
+  },
+  "net.minecraft.core.particles.WaterCurrentDownParticleOptions::STREAM_CODEC": {
+    "method": "composite",
+    "fields": [
+      {
+        "name": "radius",
+        "type": "net.minecraft.network.codec.ByteBufCodecs::FLOAT"
       }
     ]
   },
@@ -2987,7 +2995,7 @@
       }
     ]
   },
-  "net.minecraft.network.codec.ByteBufCodecs::GAME_PROFILE_PROPERTIES": "unknown class: net.minecraft.network.codec.ByteBufCodecs$36",
+  "net.minecraft.network.codec.ByteBufCodecs::GAME_PROFILE_PROPERTIES": "unknown class: net.minecraft.network.codec.ByteBufCodecs$37",
   "net.minecraft.network.codec.ByteBufCodecs::INSTANT": {
     "method": "map",
     "inner": "net.minecraft.network.codec.ByteBufCodecs::LONG"
@@ -3008,15 +3016,8 @@
     "method": "stringUtf8",
     "maxStringLength": 16
   },
-  "net.minecraft.network.codec.ByteBufCodecs::PUBLIC_KEY": {
-    "method": "map",
-    "inner": {
-      "method": "byteArray",
-      "maxSize": 512
-    }
-  },
   "net.minecraft.network.codec.ByteBufCodecs::QUATERNIONF": "unknown class: net.minecraft.network.codec.ByteBufCodecs$23",
-  "net.minecraft.network.codec.ByteBufCodecs::RGB_COLOR": "unknown class: net.minecraft.network.codec.ByteBufCodecs$37",
+  "net.minecraft.network.codec.ByteBufCodecs::RGB_COLOR": "unknown class: net.minecraft.network.codec.ByteBufCodecs$38",
   "net.minecraft.network.codec.ByteBufCodecs::ROTATION_BYTE": {
     "method": "map",
     "inner": "net.minecraft.network.codec.ByteBufCodecs::BYTE"
@@ -3045,6 +3046,20 @@
   "net.minecraft.network.codec.ByteBufCodecs::VAR_INT": "unknown class: net.minecraft.network.codec.ByteBufCodecs$6",
   "net.minecraft.network.codec.ByteBufCodecs::VAR_LONG": "unknown class: net.minecraft.network.codec.ByteBufCodecs$8",
   "net.minecraft.network.codec.ByteBufCodecs::VECTOR3F": "unknown class: net.minecraft.network.codec.ByteBufCodecs$22",
+  "net.minecraft.network.codec.ByteBufCodecs::X509_RSA_PUBLIC_KEY": {
+    "method": "map",
+    "inner": {
+      "method": "byteArray",
+      "maxSize": 512
+    }
+  },
+  "net.minecraft.network.codec.ByteBufCodecs::X509_XDH_PUBLIC_KEY": {
+    "method": "map",
+    "inner": {
+      "method": "byteArray",
+      "maxSize": 384
+    }
+  },
   "net.minecraft.network.protocol.common.ClientboundClearDialogPacket::STREAM_CODEC": {
     "method": "unit"
   },
@@ -5819,6 +5834,10 @@
     "method": "composite",
     "fields": [
       {
+        "name": "salt",
+        "type": "net.minecraft.network.codec.ByteBufCodecs::LONG"
+      },
+      {
         "name": "serverId",
         "type": {
           "method": "stringUtf8",
@@ -5826,12 +5845,8 @@
         }
       },
       {
-        "name": "publicKey",
-        "type": "net.minecraft.network.codec.ByteBufCodecs::BYTE_ARRAY"
-      },
-      {
-        "name": "challenge",
-        "type": "net.minecraft.network.codec.ByteBufCodecs::BYTE_ARRAY"
+        "name": "serverKey",
+        "type": "net.minecraft.network.codec.ByteBufCodecs::X509_XDH_PUBLIC_KEY"
       },
       {
         "name": "shouldAuthenticate",
@@ -5894,12 +5909,15 @@
     "method": "composite",
     "fields": [
       {
-        "name": "encryptedSecretKey",
-        "type": "net.minecraft.network.codec.ByteBufCodecs::BYTE_ARRAY"
+        "name": "clientKey",
+        "type": "net.minecraft.network.codec.ByteBufCodecs::X509_XDH_PUBLIC_KEY"
       },
       {
-        "name": "encryptedChallenge",
-        "type": "net.minecraft.network.codec.ByteBufCodecs::BYTE_ARRAY"
+        "name": "signature",
+        "type": {
+          "method": "fixedSizeByteArray",
+          "size": 32
+        }
       }
     ]
   },
@@ -7772,7 +7790,7 @@
       },
       {
         "name": "key",
-        "type": "net.minecraft.network.codec.ByteBufCodecs::PUBLIC_KEY"
+        "type": "net.minecraft.network.codec.ByteBufCodecs::X509_RSA_PUBLIC_KEY"
       },
       {
         "name": "keySignature",

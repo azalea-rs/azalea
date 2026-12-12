@@ -86,10 +86,13 @@ pub fn test_case<T: AzBuf>(stream_codec_key: &str, ctx: &Ctx) {
 }
 
 fn reread_with_trace<T: AzBuf>(mut buf: Cursor<&[u8]>) -> ! {
-    // you should set AZALEA_LOG_ALL_PACKET_FIELDS=1 for this to be useful
     tracing_subscriber::fmt()
         .with_max_level(tracing::Level::TRACE)
         .init();
+    // meow :3
+    unsafe {
+        *azalea_buf::internal::LOG_ALL_PACKET_FIELDS = true;
+    }
 
     buf.set_position(0);
     let err = T::azalea_read(*DEFAULT_AZBUF_CTX, &mut buf);
@@ -467,7 +470,7 @@ fn generate_test_cases_for_stream_codec(
                         BlockState::try_from(0).unwrap(),
                         BlockState::try_from(1).unwrap(),
                         BlockState::try_from(9999).unwrap(),
-                        BlockState::try_from(BlockState::MAX_STATE).unwrap(),
+                        BlockState::try_from(BlockState::MAX_ID).unwrap(),
                     ]));
                 }
                 _ => {

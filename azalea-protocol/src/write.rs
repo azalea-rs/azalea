@@ -19,7 +19,7 @@ pub async fn write_packet<P, W>(
     packet: &P,
     stream: &mut W,
     compression_threshold: Option<u32>,
-    cipher: &mut Option<Aes128CfbEnc>,
+    cipher: &mut Option<Box<Aes128CfbEnc>>,
 ) -> io::Result<()>
 where
     P: ProtocolPacket + Debug,
@@ -52,7 +52,7 @@ pub async fn write_raw_packet<W>(
     raw_packet: &[u8],
     stream: &mut W,
     compression_threshold: Option<u32>,
-    cipher: &mut Option<Aes128CfbEnc>,
+    cipher: &mut Option<Box<Aes128CfbEnc>>,
 ) -> io::Result<()>
 where
     W: AsyncWrite + Unpin + Send,
@@ -66,7 +66,7 @@ pub async fn write_raw_packets<W>(
     raw_packets: impl Iterator<Item = &[u8]>,
     stream: &mut W,
     compression_threshold: Option<u32>,
-    cipher: &mut Option<Aes128CfbEnc>,
+    cipher: &mut Option<Box<Aes128CfbEnc>>,
 ) -> io::Result<()>
 where
     W: AsyncWrite + Unpin + Send,
@@ -87,7 +87,7 @@ pub fn encode_to_network_packet(
     ctx: azalea_buf::Ctx<'_>,
     raw_packet: &[u8],
     compression_threshold: Option<u32>,
-    cipher: &mut Option<Aes128CfbEnc>,
+    cipher: &mut Option<Box<Aes128CfbEnc>>,
 ) -> Vec<u8> {
     trace!("Writing raw packet: {raw_packet:?}");
     let mut raw_packet = raw_packet.to_vec();

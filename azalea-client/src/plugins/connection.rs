@@ -12,7 +12,11 @@ use std::{
     },
 };
 
-use azalea_crypto::Aes128CfbEnc;
+use azalea_crypto::{
+    Aes128CfbEnc,
+    key_exchange::{IvPair, SessionKeys},
+    new_inbound_keys, new_outbound_keys,
+};
 use azalea_protocol::{
     connect::{RawReadConnection, RawWriteConnection},
     packets::{
@@ -260,7 +264,7 @@ pub struct RawConnection {
 #[derive(Default, Clone)]
 pub struct PendingConnectionOpts {
     pub compression_threshold: Option<u32>,
-    pub secret_key: Option<[u8; 16]>,
+    pub encryption: Option<Box<(SessionKeys, IvPair)>>,
 }
 
 impl RawConnection {
@@ -390,7 +394,7 @@ pub fn handle_raw_packet(
 pub struct NetworkConnection {
     reader: RawReadConnection,
     // compression threshold is in the RawReadConnection
-    pub enc_cipher: Option<Aes128CfbEnc>,
+    pub enc_cipher: Option<Box<Aes128CfbEnc>>,
 
     pub writer_task: bevy_tasks::Task<()>,
     /// A queue of raw TCP packets to send.
@@ -439,14 +443,15 @@ impl NetworkConnection {
         trace!("Set compression threshold to {threshold:?}");
         self.reader.compression_threshold = threshold;
     }
-    /// Set the encryption key that is used to encrypt and decrypt packets.
-    ///
-    /// The same key is used for both reading and writing.
-    pub fn set_encryption_key(&mut self, key: [u8; 16]) {
+    /// Set the encryption keys for encrypting and decrypting packets.
+    pub fn set_encryption_key(&mut self, session_keys: &SessionKeys, iv_seeds: &IvPair) {
         trace!("Enabled protocol encryption");
-        let (enc_cipher, dec_cipher) = azalea_crypto::create_cipher(&key);
-        self.reader.dec_cipher = Some(dec_cipher);
-        self.enc_cipher = Some(enc_cipher);
+
+        let inbound_keys = new_inbound_keys(session_keys, iv_seeds);
+        let outbound_keys = new_outbound_keys(session_keys, iv_seeds);
+
+        self.reader.dec_cipher = Some(Box::new(inbound_keys));
+        self.enc_cipher = Some(Box::new(outbound_keys));
     }
 }
 

@@ -208,6 +208,7 @@ define_data_components!(
     AdditionalTradeCost,
     BlockTransformer,
     VillagerFood,
+    DispenseBehavior,
     StoredEnchantments,
     Dye,
     DyedColor,
@@ -530,8 +531,8 @@ pub struct EnchantmentGlintOverride {
 
 #[derive(AzBuf, Clone, Debug, PartialEq, Codec)]
 #[codec(transparent)]
-// this is a unit struct, but mojang forgot the networkSynchronized so it
-// defaults to fromCodecWithRegistries in the stream codec
+// this is a unit struct, but mojang seemingly forgot the networkSynchronized so
+// it defaults to fromCodecWithRegistries in the stream codec
 pub struct IntangibleProjectile(#[codec(optional)] NbtTag);
 
 #[derive(AzBuf, Clone, Debug, PartialEq, Codec)]
@@ -1686,3 +1687,9 @@ pub struct Waxed;
 
 #[derive(Clone, PartialEq, AzBuf, Debug, Codec)]
 pub struct CushionColor(pub DyeColor);
+
+#[derive(Clone, PartialEq, AzBuf, Debug, Codec)]
+#[codec(transparent)]
+pub struct DispenseBehavior {
+    pub data: NbtTag,
+}

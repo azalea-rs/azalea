@@ -4,7 +4,7 @@ import requests
 import json
 import os
 
-PUMPKIN_EXTRACTOR_COMMIT = "b2baf438ee43191e49d97e415a98c549c58b6f67"
+PUMPKIN_EXTRACTOR_COMMIT = "ca408d4bbaedfc5ec9fa8ecf270723bb660bb973"
 BURGER_COMMIT = "2f94a1610966de7188ba35d8a2d5619a76b2e04a"
 
 

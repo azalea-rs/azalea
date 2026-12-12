@@ -2569,6 +2569,7 @@ data_registry! {
 enum BlockTransformer => "block_transformer" {
     Axe => "axe",
     Hoe => "hoe",
+    Honeycomb => "honeycomb",
     Shovel => "shovel",
 }
 }
@@ -2617,6 +2618,7 @@ enum BlockSoundSet => "block_sound_set" {
     DeepslateTiles => "deepslate_tiles",
     DriedGhast => "dried_ghast",
     DripstoneBlock => "dripstone_block",
+    Fire => "fire",
     FloweringAzalea => "flowering_azalea",
     Froglight => "froglight",
     Frogspawn => "frogspawn",
@@ -2712,5 +2714,37 @@ enum BlockSoundSet => "block_sound_set" {
     WetSponge => "wet_sponge",
     Wood => "wood",
     Wool => "wool",
+}
+}
+
+data_registry! {
+enum DispenseBehavior => "dispense_behavior" {
+    ArmorStand => "armor_stand",
+    Boat => "boat",
+    BoneMeal => "bone_meal",
+    Brush => "brush",
+    CarvedPumpkin => "carved_pumpkin",
+    Chest => "chest",
+    Default => "default",
+    DefaultProjectile => "default_projectile",
+    Dropper => "dropper",
+    EmptyBucket => "empty_bucket",
+    Equipment => "equipment",
+    FilledBucket => "filled_bucket",
+    FireCharge => "fire_charge",
+    FireworkRocket => "firework_rocket",
+    FlintAndSteel => "flint_and_steel",
+    GlassBottle => "glass_bottle",
+    Glowstone => "glowstone",
+    Honeycomb => "honeycomb",
+    Minecart => "minecart",
+    Potion => "potion",
+    Shears => "shears",
+    ShulkerBox => "shulker_box",
+    SpawnEgg => "spawn_egg",
+    ThrownPotion => "thrown_potion",
+    Tnt => "tnt",
+    WindCharge => "wind_charge",
+    WitherSkeletonSkull => "wither_skeleton_skull",
 }
 }

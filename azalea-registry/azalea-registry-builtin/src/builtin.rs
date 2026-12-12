@@ -200,6 +200,7 @@ enum CommandArgumentKind => "minecraft:command_argument_type" {
     Function => "function",
     GameProfile => "game_profile",
     Gamemode => "gamemode",
+    GreedyString => "greedy_string",
     Heightmap => "heightmap",
     HexColor => "hex_color",
     IntRange => "int_range",
@@ -221,6 +222,7 @@ enum CommandArgumentKind => "minecraft:command_argument_type" {
     Operation => "operation",
     Particle => "particle",
     Pattern => "pattern",
+    QuotedString => "quoted_string",
     Resource => "resource",
     ResourceLocation => "resource_location",
     ResourceOrTag => "resource_or_tag",
@@ -229,7 +231,6 @@ enum CommandArgumentKind => "minecraft:command_argument_type" {
     ScoreHolder => "score_holder",
     ScoreboardSlot => "scoreboard_slot",
     SlotSource => "slot_source",
-    String => "string",
     Style => "style",
     SwingAnimation => "swing_animation",
     Swizzle => "swizzle",
@@ -241,6 +242,7 @@ enum CommandArgumentKind => "minecraft:command_argument_type" {
     Uuid => "uuid",
     Vec2 => "vec2",
     Vec3 => "vec3",
+    Word => "word",
 }
 }
 
@@ -1335,7 +1337,6 @@ enum SoundEventKind => "minecraft:sound_event" {
     BlockBubbleColumnUpwardsInside => "block.bubble_column.upwards_inside",
     BlockBubbleColumnWhirlpoolAmbient => "block.bubble_column.whirlpool_ambient",
     BlockBubbleColumnWhirlpoolInside => "block.bubble_column.whirlpool_inside",
-    UiHudBubblePop => "ui.hud.bubble_pop",
     ItemBucketEmpty => "item.bucket.empty",
     ItemBucketEmptyAxolotl => "item.bucket.empty_axolotl",
     ItemBucketEmptyFish => "item.bucket.empty_fish",
@@ -1733,6 +1734,7 @@ enum SoundEventKind => "minecraft:sound_event" {
     EntityHappyGhastDeath => "entity.happy_ghast.death",
     EntityHappyGhastHurt => "entity.happy_ghast.hurt",
     EntityHappyGhastRiding => "entity.happy_ghast.riding",
+    UiHudBubblePop => "ui.hud.bubble_pop",
     BlockTrialSpawnerSpawnMob => "block.trial_spawner.spawn_mob",
     BlockTrialSpawnerAboutToSpawnItem => "block.trial_spawner.about_to_spawn_item",
     BlockTrialSpawnerSpawnItem => "block.trial_spawner.spawn_item",
@@ -5059,6 +5061,7 @@ enum DataComponentKind => "minecraft:data_component_type" {
     AdditionalTradeCost => "additional_trade_cost",
     BlockTransformer => "block_transformer",
     VillagerFood => "villager_food",
+    DispenseBehavior => "dispense_behavior",
     StoredEnchantments => "stored_enchantments",
     Dye => "dye",
     DyedColor => "dyed_color",
@@ -7695,5 +7698,34 @@ enum CommandSuggestionKind => "minecraft:command_suggestion_type" {
     SummonableEntities => "summonable_entities",
     PostEffects => "post_effects",
     Literal => "literal",
+}
+}
+
+registry! {
+enum DispenseBehaviorKind => "minecraft:dispense_behavior_type" {
+    BrushArmadillo => "brush_armadillo",
+    ChargeRespawnAnchor => "charge_respawn_anchor",
+    ConvertToMud => "convert_to_mud",
+    DropItem => "drop_item",
+    EmptyBucket => "empty_bucket",
+    Equip => "equip",
+    EquipChest => "equip_chest",
+    EquipSulfurCube => "equip_sulfur_cube",
+    FillBottle => "fill_bottle",
+    FillBucket => "fill_bucket",
+    GrowPlant => "grow_plant",
+    Ignite => "ignite",
+    InsertIntoContainer => "insert_into_container",
+    PlaceArmorStand => "place_armor_stand",
+    PlaceBoat => "place_boat",
+    PlaceMinecart => "place_minecart",
+    PlaceBlock => "place_block",
+    Shear => "shear",
+    ShootProjectile => "shoot_projectile",
+    SpawnGolemFromCarvedPumpkin => "spawn_golem_from_carved_pumpkin",
+    SpawnMob => "spawn_mob",
+    SpawnTnt => "spawn_tnt",
+    SpawnWitherFromWitherSkeletonSkull => "spawn_wither_from_wither_skeleton_skull",
+    TransformBlock => "transform_block",
 }
 }

@@ -24,7 +24,7 @@ resolver = "3"
 # --- Workspace Settings ---
 
 [workspace.package]
-version = "0.16.0+mc26.4-snapshot-8"
+version = "0.16.0+mc26.4-snapshot-9"
 edition = "2024"
 license = "MIT"
 repository = "https://github.com/azalea-rs/azalea"
@@ -86,6 +86,10 @@ tracing = "0.1.44"
 tracing-subscriber = "0.3.23"
 uuid = "1.29.1"
 radix-heap = "0.4.2"
+x25519-dalek = "3.0.0"
+hmac-sha256 = "1.1.15"
+base32 = "0.5.1"
+spki = "0.8.1"
 
 azalea-block-macros = { path = "azalea-block/azalea-block-macros", version = "0.16.0", default-features = false }
 azalea-block = { path = "azalea-block", version = "0.16.0", default-features = false }

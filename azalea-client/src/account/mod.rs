@@ -114,12 +114,10 @@ pub trait AccountTrait: Send + Sync + Debug {
     #[cfg(feature = "online-mode")]
     fn join<'a>(
         &'a self,
-        public_key: &'a [u8],
-        private_key: &'a [u8; 16],
-        server_id: &'a str,
+        digest: &'a str,
         proxy: Option<reqwest::Proxy>,
     ) -> BoxFuture<'a, Result<(), ClientSessionServerError>> {
-        let _ = (public_key, private_key, server_id, proxy);
+        let _ = (digest, proxy);
         Box::pin(async { Ok(()) })
     }
     /// Typically used to tell Mojang's sessionserver that we are going to join

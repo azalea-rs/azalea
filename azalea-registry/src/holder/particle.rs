@@ -101,8 +101,8 @@ pub enum Particle {
     Splash,
     Witch,
     BubblePop,
-    CurrentDown,
-    BubbleColumnUp,
+    CurrentDown(CurrentDownParticle),
+    BubbleColumnUp(BubbleColumnUpParticle),
     Nautilus,
     Dolphin,
     CampfireCosySmoke,
@@ -253,4 +253,14 @@ pub struct SpellParticle {
     pub color: RgbColor,
     #[codec(optional, default = 1.0)]
     pub power: f32,
+}
+
+#[derive(AzBuf, Clone, Debug, Default, PartialEq, Codec)]
+pub struct CurrentDownParticle {
+    pub radius: f32,
+}
+#[derive(AzBuf, Clone, Debug, Default, PartialEq, Codec)]
+pub struct BubbleColumnUpParticle {
+    #[codec(optional)]
+    pub pop_chance: f32,
 }

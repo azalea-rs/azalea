@@ -1,6 +1,6 @@
 use std::io::{self, Cursor, Write};
 
-use azalea_buf::{AzBuf, AzBufVar, BufReadError, impl_azbuf_bitset};
+use azalea_buf::{AzBuf, AzBufVar, BufReadError, assert_same_variants, impl_azbuf_bitset};
 use azalea_codec::Codec;
 use azalea_core::{bitset::FixedBitSet, identifier::Identifier};
 use azalea_protocol_macros::ClientboundGamePacket;
@@ -172,19 +172,6 @@ struct ArgumentNodeStubWithoutSuggestion {
     argument: CommandArgument,
 }
 
-#[derive(AzBuf, Clone, Copy, Debug, Eq, PartialEq, Codec)]
-#[codec(default_snake_case_key)]
-pub enum StringArgument {
-    /// Reads a single word
-    Word = 0,
-    // If it starts with a ", keeps reading until another " (allowing escaping
-    // with \). Otherwise behaves the same as SINGLE_WORD
-    Quoted = 1,
-    // Reads the rest of the content after the cursor. Quotes will not be
-    // removed.
-    Greedy = 2,
-}
-
 // see ArgumentTypeInfos.java
 /// A [CommandArgumentKind] with data attached to it.
 #[derive(AzBuf, Clone, Debug, PartialEq, Codec)]
@@ -211,6 +198,7 @@ pub enum CommandArgument {
     Function,
     GameProfile,
     Gamemode,
+    GreedyString,
     Heightmap,
     HexColor,
     IntRange,
@@ -232,26 +220,15 @@ pub enum CommandArgument {
     Operation,
     Particle,
     Pattern,
-    Resource {
-        registry_key: Identifier,
-    },
+    QuotedString,
+    Resource { registry_key: Identifier },
     ResourceLocation,
-    ResourceOrTag {
-        registry_key: Identifier,
-    },
-    ResourceSelector {
-        registry_key: Identifier,
-    },
+    ResourceOrTag { registry_key: Identifier },
+    ResourceSelector { registry_key: Identifier },
     Rotation,
-    ScoreHolder {
-        allows_multiple: bool,
-    },
+    ScoreHolder { allows_multiple: bool },
     ScoreboardSlot,
     SlotSource,
-    String {
-        #[codec(rename = "type")]
-        kind: StringArgument,
-    },
     Style,
     SwingAnimation,
     Swizzle,
@@ -259,13 +236,14 @@ pub enum CommandArgument {
     TeamColor,
     TemplateMirror,
     TemplateRotation,
-    Time {
-        min: i32,
-    },
+    Time { min: i32 },
     Uuid,
     Vec2,
     Vec3,
+    Word,
 }
+const _: () = assert_same_variants::<CommandArgument, CommandArgumentKind>();
+
 #[derive(AzBuf, Clone, Debug, PartialEq, Codec)]
 #[codec(tag = "type", tag_as = CommandSuggestionKind)]
 #[codec(default_snake_case_key)]
@@ -276,6 +254,7 @@ pub enum CommandSuggestion {
     PostEffects,
     Literal { values: Vec<String> },
 }
+const _: () = assert_same_variants::<CommandSuggestion, CommandSuggestionKind>();
 
 #[derive(Clone, Debug, Eq, PartialEq, Codec)]
 pub struct EntityArgument {

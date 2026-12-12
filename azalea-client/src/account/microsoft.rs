@@ -125,19 +125,15 @@ impl AccountTrait for MicrosoftAccount {
     }
     fn join<'a>(
         &'a self,
-        public_key: &'a [u8],
-        private_key: &'a [u8; 16],
-        server_id: &'a str,
+        digest: &'a str,
         proxy: Option<reqwest::Proxy>,
     ) -> BoxFuture<'a, Result<(), ClientSessionServerError>> {
         Box::pin(async move {
             let access_token = self.access_token.lock().clone();
             sessionserver::join(SessionServerJoinOpts {
                 access_token: &access_token,
-                public_key,
-                private_key,
                 uuid: &self.uuid(),
-                server_id,
+                digest,
                 proxy,
             })
             .await
@@ -230,19 +226,15 @@ impl AccountTrait for MicrosoftWithAccessTokenAccount {
     }
     fn join<'a>(
         &'a self,
-        public_key: &'a [u8],
-        private_key: &'a [u8; 16],
-        server_id: &'a str,
+        digest: &'a str,
         proxy: Option<reqwest::Proxy>,
     ) -> BoxFuture<'a, Result<(), ClientSessionServerError>> {
         Box::pin(async move {
             let access_token = self.access_token.lock().clone();
             sessionserver::join(SessionServerJoinOpts {
                 access_token: &access_token,
-                public_key,
-                private_key,
                 uuid: &self.uuid(),
-                server_id,
+                digest,
                 proxy,
             })
             .await
