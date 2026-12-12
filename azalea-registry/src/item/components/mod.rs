@@ -759,7 +759,7 @@ pub struct LodestoneTracker {
     pub tracked: bool,
 }
 
-#[derive(AzBuf, Clone, Copy, Debug, PartialEq, Codec)]
+#[derive(AzBuf, Clone, Copy, Debug, PartialEq, Eq, Hash, Codec)]
 #[codec(default_snake_case_key)]
 pub enum FireworkExplosionShape {
     SmallBall,
@@ -1389,6 +1389,7 @@ pub type TrimMaterial = Holder<TrimMaterialKind, DirectTrimMaterial>;
 pub struct DirectTrimPattern {
     pub asset_id: Identifier,
     pub description: FormattedText,
+    // #[codec(optional_always_present)]
     pub decal: bool,
 }
 pub type TrimPattern = Holder<TrimPatternKind, DirectTrimPattern>;

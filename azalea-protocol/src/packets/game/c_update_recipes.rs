@@ -3,9 +3,9 @@ use std::collections::HashMap;
 use azalea_buf::AzBuf;
 use azalea_core::identifier::Identifier;
 use azalea_protocol_macros::ClientboundGamePacket;
-use azalea_registry::builtin::ItemKind;
+use azalea_registry::{builtin::ItemKind, holder::recipe::Ingredient};
 
-use crate::common::recipe::{Ingredient, SlotDisplayData};
+use crate::common::recipe::SlotDisplayData;
 
 #[derive(AzBuf, ClientboundGamePacket, Clone, Debug, PartialEq)]
 pub struct ClientboundUpdateRecipes {

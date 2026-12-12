@@ -18,6 +18,19 @@ impl Codec for String {
         O::create_string(self)
     }
 }
+impl_defaultable!(String);
+impl Codec for char {
+    fn codec_read<O: Ops>(ops: &O) -> ReadResult<Self> {
+        let s = String::codec_read(ops)?;
+        if s.chars().count() != 1 {
+            return Err(ReadError::custom("not a char"));
+        }
+        Ok(s.chars().next().unwrap())
+    }
+    fn codec_write<O: Ops>(&self) -> WriteResult<O> {
+        self.to_string().codec_write()
+    }
+}
 
 impl Codec for bool {
     fn codec_read<O: Ops>(ops: &O) -> ReadResult<Self> {

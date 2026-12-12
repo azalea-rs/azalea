@@ -412,20 +412,23 @@ impl<O: Default> NewOk for ReadResult<O> {
 pub trait Defaultable: Codec {
     fn is_default(&self) -> bool;
 }
-/// Automatically implements [`Defaultable`] on the given type, allowing it to
-/// be supported by `#[codec(optional)]` fields.
+/// Implement [`Defaultable`] on the given type, allowing it to be used in
+/// `#[codec(optional)]` fields.
 #[macro_export]
 macro_rules! impl_defaultable {
-    (<$($generic_name:ident$(: $generic_constraint:ident $(+ $constraint2:ident)* )?)*> for $t:ty, $self:ident, $($check:tt)*) => {
+    (<$($generic_name:ident$(: $generic_constraint:tt $(+ $constraint2:path)* )?)*> for $t:ty, $self:ident, $($check:tt)*) => {
         impl<$($generic_name$(: $generic_constraint $(+ $constraint2)*)?)*> $crate::Defaultable for $t {
             fn is_default(&$self) -> bool {
                 $($check)*
             }
         }
     };
+    (<$($generic_name:ident$(: $generic_constraint:tt $(+ $constraint2:path)* )?)*> for $t:ty) => {
+        $crate::impl_defaultable!(<$($generic_name$(:$generic_constraint$(+$constraint2)*)?)*> for $t, self, self == &<Self as Default>::default());
+    };
 
     ($t:ty) => {
-        $crate::impl_defaultable!($t, self, self == &Self::default());
+        $crate::impl_defaultable!($t, self, self == &<Self as Default>::default());
     };
     ($t:ty, $self:ident, $($check:tt)*) => {
         impl $crate::Defaultable for $t {

@@ -14,6 +14,7 @@ pub mod enchantment;
 pub mod entity_effect;
 pub mod float_provider;
 pub mod particle;
+pub mod recipe;
 pub mod sound;
 pub mod value;
 
@@ -46,6 +47,8 @@ pub struct Registries {
     #[codec(optional)]
     pub enchantment: RegistryType<enchantment::EnchantmentData>,
     #[codec(optional)]
+    pub recipe: RegistryType<recipe::RecipeData>,
+    #[codec(optional)]
     pub biome: RegistryType<NbtTag>,
 
     /// Registries that we haven't implemented deserializable types for.
@@ -55,7 +58,7 @@ pub struct Registries {
     #[codec(flatten)]
     pub extra: Box<IndexMap<Identifier, RegistryType<NbtTag>>>,
 }
-registry_holder_macro::registry_holder!(dimension_type, enchantment, biome);
+registry_holder_macro::registry_holder!(dimension_type, enchantment, recipe, biome);
 
 // declared like this so we can use the macro before this block :>
 mod registry_holder_macro {

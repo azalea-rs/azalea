@@ -56,11 +56,6 @@ pub struct SmithingRecipeDisplay {
     pub crafting_station: SlotDisplayData,
 }
 
-#[derive(AzBuf, Clone, Debug, PartialEq)]
-pub struct Ingredient {
-    pub allowed: HolderSet<ItemKind>,
-}
-
 /// [`azalea_registry::builtin::SlotDisplay`]
 #[derive(AzBuf, Clone, Debug, PartialEq)]
 pub enum SlotDisplayData {

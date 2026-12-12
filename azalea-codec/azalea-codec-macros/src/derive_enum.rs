@@ -7,7 +7,7 @@ use syn::{
     token::Comma,
 };
 
-use crate::{attrs, utils};
+use crate::{attrs, make_try_from_impl, utils};
 
 pub fn derive_codec_for_enum(
     vis: &Visibility,
@@ -384,6 +384,8 @@ You must do one of the following:
         }
     }
 
+    let try_from_impl = make_try_from_impl(&enum_attrs.try_from);
+
     let mut out = quote! {
     #separate_variant_struct_decls
 
@@ -391,6 +393,8 @@ You must do one of the following:
     impl <#impl_generics_inner> ::azalea_codec::Codec for #ident #ty_generics {
         type Incomplete = #incomplete_ty;
         fn codec_read<O: ::azalea_codec::Ops>(__codec_ops: &O) -> ::azalea_codec::error::ReadResult<Self> {
+            #try_from_impl
+
             let mut __errors = Vec::<(&'static str, ::azalea_codec::error::ReadError)>::new();
 
             #codec_read_impl
