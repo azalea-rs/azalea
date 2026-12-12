@@ -86,7 +86,7 @@ def get_registry_tags(version_id: str, name: str):
     return tags
 
 
-def get_data_registry_defaults(version_id: str):
+def get_data_registry_vanilla_defaults(version_id: str):
     """
     Returns the default values for every data registry entry.
 
@@ -104,7 +104,7 @@ def get_data_registry_defaults(version_id: str):
 
     def add_entries_in_dir(parent_dir: str, registry_name: str):
         entries = []
-        for variant_dir in os.listdir(os.path.join(parent_dir, registry_name)):
+        for variant_dir in sorted(os.listdir(os.path.join(parent_dir, registry_name))):
             if variant_dir.endswith(".json"):
                 entries.append(variant_dir[:-5])
         if len(entries) > 0:
@@ -115,9 +115,9 @@ def get_data_registry_defaults(version_id: str):
                 with open(entry_dir, "r") as f:
                     registry_defaults[registry_name][entry] = json.load(f)
 
-    for registry_name in os.listdir(data_registries_dir):
+    for registry_name in sorted(os.listdir(data_registries_dir)):
         add_entries_in_dir(data_registries_dir, registry_name)
-    for registry_name in os.listdir(os.path.join(data_registries_dir, "worldgen")):
+    for registry_name in sorted(os.listdir(os.path.join(data_registries_dir, "worldgen"))):
         if registry_name == "biome":
             add_entries_in_dir(
                 data_registries_dir, os.path.join("worldgen", registry_name)

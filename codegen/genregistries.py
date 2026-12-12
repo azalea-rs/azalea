@@ -8,7 +8,7 @@ import lib.extract
 
 def generate(version_id: str):
     builtin_registries = lib.extract.get_builtin_registries_report(version_id)
-    data_registries = lib.extract.get_data_registry_defaults(version_id)
+    data_registries = lib.extract.get_data_registry_vanilla_defaults(version_id)
 
     lib.code.registry.generate_builtin_registries(builtin_registries)
     lib.code.registry.generate_data_registries(data_registries)
