@@ -220,6 +220,9 @@ impl_mapcodec_from!(<K: Ord + Clone, V: Clone> BTreeMap<K, V>, UnorderedMap<K, V
 
 impl<T: Codec> Codec for Option<T> {
     fn codec_read<O: Ops>(ops: &O) -> ReadResult<Self> {
+        if <()>::codec_read(ops).is_ok() {
+            return Ok(None);
+        }
         T::codec_read(ops).map(Some)
     }
     fn codec_write<O: Ops>(&self) -> WriteResult<O> {
