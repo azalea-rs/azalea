@@ -20,7 +20,7 @@ impl<const S: &'static str> Codec for StringLiteral<S> {
         if s == S {
             Ok(Self)
         } else {
-            Err(ReadError::custom(format!("'{s}' != '{S}'")))
+            Err(ReadError::mismatched_literal(s.into(), S))
         }
     }
     fn codec_write<O: Ops>(&self) -> WriteResult<O> {
@@ -46,9 +46,7 @@ impl<const S: &'static str, T: const ConstFromStr + Codec + PartialEq> Codec for
         if attempt == solution {
             Ok(Self::default())
         } else if let Ok(attempt_as_string) = String::codec_read(ops) {
-            Err(ReadError::custom(format!(
-                "mismatching FromLiteral, '{attempt_as_string}' does not match '{S}'"
-            )))
+            Err(ReadError::mismatched_literal(attempt_as_string.into(), S))
         } else {
             Err(ReadError::custom(format!(
                 "mismatching FromLiteral, does not match {S}"

@@ -586,6 +586,7 @@ dependencies = [
  "azalea-registry-macros",
  "crc32c",
  "indexmap",
+ "serde_json",
  "simd-json",
  "simdnbt",
  "thiserror 2.0.21",

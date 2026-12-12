@@ -100,6 +100,10 @@ pub struct StructAttrs {
     pub transparent: bool,
     /// When reading, pretend as if this field were there.
     pub virt: Vec<(Vec<Attribute>, Ident, Type)>,
+
+    /// A list of `Codec + Into<Self>` types that we will try reading before the
+    /// main codec, and if any are successful, they will be converted into Self.
+    pub try_from: Vec<Type>,
 }
 impl Parse for StructAttrs {
     fn parse(input: ParseStream) -> syn::Result<Self> {
@@ -117,6 +121,11 @@ impl Parse for StructAttrs {
                     content.parse::<Token![:]>()?;
                     let ty = content.parse::<Type>()?;
                     attrs.virt.push((virt_attrs, ident, ty));
+                }
+                "try_from" => {
+                    input.parse::<syn::Token![=]>()?;
+                    let ty = input.parse::<Type>()?;
+                    attrs.try_from.push(ty);
                 }
                 attr => {
                     return Err(syn::Error::new(
@@ -137,10 +146,12 @@ pub fn parse_struct_attrs(attrs: &[syn::Attribute]) -> syn::Result<StructAttrs> 
             allow_unknown_keys,
             transparent,
             virt,
+            try_from,
         } = attr.parse_args()?;
         a.allow_unknown_keys |= allow_unknown_keys;
         a.transparent |= transparent;
         a.virt.extend(virt);
+        a.try_from.extend(try_from);
     }
     if a.transparent && a.allow_unknown_keys {
         panic!("conflicting 'transparent' and 'allow_unknown_keys'")
@@ -241,6 +252,10 @@ pub struct EnumAttrs {
     pub tag_as: Option<Type>,
     pub default_snake_case_key: bool,
     pub is_map: bool,
+
+    /// A list of `Codec + Into<Self>` types that we will try reading before the
+    /// main codec, and if any are successful, they will be converted into Self.
+    pub try_from: Vec<Type>,
 }
 impl Parse for EnumAttrs {
     fn parse(input: ParseStream) -> syn::Result<Self> {
@@ -260,6 +275,11 @@ impl Parse for EnumAttrs {
                 }
                 "default_snake_case_key" => attrs.default_snake_case_key = true,
                 "is_map" => attrs.is_map = true,
+                "try_from" => {
+                    input.parse::<syn::Token![=]>()?;
+                    let ty = input.parse::<Type>()?;
+                    attrs.try_from.push(ty);
+                }
                 attr => {
                     return Err(syn::Error::new(
                         attr_ident.span(),
@@ -280,11 +300,14 @@ pub fn parse_enum_attrs(attrs: &[syn::Attribute]) -> syn::Result<EnumAttrs> {
             tag_as,
             default_snake_case_key,
             is_map,
+            try_from,
         } = attr.parse_args()?;
         a.tag = tag.or(a.tag);
         a.tag_as = tag_as.or(a.tag_as);
         a.default_snake_case_key |= default_snake_case_key;
         a.is_map |= is_map;
+        a.try_from.extend(try_from);
     }
+
     Ok(a)
 }

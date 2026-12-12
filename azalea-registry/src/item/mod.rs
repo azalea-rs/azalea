@@ -299,11 +299,15 @@ impl From<(ItemKind, i32)> for ItemStackData {
     }
 }
 
-#[derive(Clone, Default, Debug, PartialEq, AzBuf)]
+#[derive(Codec, Clone, Default, Debug, PartialEq, AzBuf)]
+#[codec(try_from = ItemKind)]
 pub struct ItemStackTemplate {
+    #[codec(rename = "id")]
     pub kind: ItemKind,
     #[var]
+    #[codec(optional, default = 1)]
     pub count: i32,
+    #[codec(optional, rename = "components")]
     pub component_patch: DataComponentPatch,
 }
 impl ItemStackTemplate {
@@ -323,43 +327,6 @@ impl From<ItemKind> for ItemStackTemplate {
             kind,
             count: 1,
             component_patch: Default::default(),
-        }
-    }
-}
-#[derive(Codec)]
-enum ItemStackTemplateCodec {
-    Item(ItemKind),
-    Map {
-        id: ItemKind,
-        #[codec(optional, default = 1)]
-        count: i32,
-        #[codec(optional)]
-        components: DataComponentPatch,
-    },
-}
-azalea_codec::impl_codec_from!(ItemStackTemplate, ItemStackTemplateCodec, struct IncompleteItemStackTemplate);
-impl From<ItemStackTemplate> for ItemStackTemplateCodec {
-    fn from(i: ItemStackTemplate) -> Self {
-        Self::Map {
-            id: i.kind,
-            count: i.count,
-            components: i.component_patch,
-        }
-    }
-}
-impl From<ItemStackTemplateCodec> for ItemStackTemplate {
-    fn from(i: ItemStackTemplateCodec) -> Self {
-        match i {
-            ItemStackTemplateCodec::Item(kind) => kind.into(),
-            ItemStackTemplateCodec::Map {
-                id,
-                count,
-                components,
-            } => Self {
-                kind: id,
-                count,
-                component_patch: components,
-            },
         }
     }
 }

@@ -7,7 +7,7 @@ mod utils;
 
 use proc_macro::TokenStream;
 use quote::quote;
-use syn::{Attribute, DeriveInput, Field, Generics, Ident, parse_macro_input};
+use syn::{Attribute, DeriveInput, Field, Generics, Ident, Type, parse_macro_input};
 
 use crate::attrs::{parse_field_attrs, parse_struct_attrs};
 
@@ -108,8 +108,8 @@ use crate::attrs::{parse_field_attrs, parse_struct_attrs};
 ///
 /// ### Struct attributes
 ///
-/// If your struct only has one item, and you want it to act as a wrapper, you
-/// can add `#[codec(transparent)]`. Alternatively, define it as a newtype.
+/// If your struct only has one item, and you want it to act as a wrapper, add
+/// `#[codec(transparent)]`. Alternatively, define it as a newtype.
 /// ```
 /// # use azalea_codec::Codec;
 /// #[derive(Codec)]
@@ -121,9 +121,8 @@ use crate::attrs::{parse_field_attrs, parse_struct_attrs};
 /// struct SameThing(String);
 /// ```
 ///
-/// By default, all fields are required, and extra fields are not allowed. To
-/// allow extra fields, you can annotate your struct with
-/// `#[allow_unknown_keys]`.
+/// By default, extra fields are not allowed. To allow extra fields, you can
+/// annotate your struct with `#[allow_unknown_keys]`.
 ///
 /// ```
 /// # use azalea_codec::Codec;
@@ -181,6 +180,10 @@ use crate::attrs::{parse_field_attrs, parse_struct_attrs};
 /// );
 /// ```
 ///
+/// If your type can optionally be read with a different type that's `Codec
+/// + Into<YourType>`, use `#[codec(try_from = OtherType)]`. This also works for
+/// enums.
+///
 /// ## Enums
 ///
 /// When `Codec` is derived on an enum, reading will attempt each variant
@@ -201,7 +204,8 @@ use crate::attrs::{parse_field_attrs, parse_struct_attrs};
 /// ### Enum attributes
 ///
 /// If all of your variants are maps, you can have there be an extra field which
-/// indicates which type is in use, through `#[codec(tag = "...`)].
+/// explicitly indicates which variant is in use, through `#[codec(tag =
+/// "...`)].
 ///
 /// You must either set the individual keys for variants with `#[codec(key =
 /// "...")]`, or do them all at once by marking the enum with
@@ -221,6 +225,19 @@ use crate::attrs::{parse_field_attrs, parse_struct_attrs};
 ///     B {
 ///         value: String,
 ///     },
+/// }
+/// ```
+///
+/// Enums where every variant is a unit are not allowed, unless the variants
+/// have a key (and not a tag), in which case they will be treated as strings.
+///
+/// ```
+/// # use azalea_codec::Codec;
+/// #[derive(Codec, Debug, PartialEq)]
+/// #[codec(default_snake_case_key)]
+/// enum Thing {
+///     A,
+///     B,
 /// }
 /// ```
 ///
@@ -436,4 +453,16 @@ fn derive_unit_struct_impl(ident: &Ident) -> TokenStream {
         }
     }
     .into()
+}
+
+pub(crate) fn make_try_from_impl(try_from: &[Type]) -> proc_macro2::TokenStream {
+    let mut out = quote! {};
+    for ty in try_from {
+        out.extend(quote! {
+            if let Ok(other) = <#ty>::codec_read(__codec_ops) {
+                return Ok(other.into());
+            }
+        })
+    }
+    out
 }

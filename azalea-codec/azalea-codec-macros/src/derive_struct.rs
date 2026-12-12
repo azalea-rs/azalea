@@ -4,7 +4,7 @@ use proc_macro::TokenStream;
 use quote::quote;
 use syn::{Attribute, Field, FieldsNamed, GenericParam, Generics, Ident, Visibility};
 
-use crate::{attrs, derive_transparent_impl};
+use crate::{attrs, derive_transparent_impl, make_try_from_impl};
 
 pub fn derive_codec_for_named_fields_struct(
     vis: &Visibility,
@@ -45,11 +45,13 @@ pub fn derive_codec_for_named_fields_struct(
         __result: Ok(()),
     });
 
-    let mut fields = fields.named.clone();
     let mut virtual_fields = HashSet::new();
+    let mut new_fields = Vec::new();
     for (virt_attrs, virt_ident, virt_ty) in attrs.virt {
         virtual_fields.insert(virt_ident.clone());
-        fields.push(Field {
+        // put the virtual fields before the actual ones so they get matched
+        // earlier
+        new_fields.push(Field {
             attrs: virt_attrs,
             vis: Visibility::Inherited,
             modifiers: Default::default(),
@@ -59,6 +61,8 @@ pub fn derive_codec_for_named_fields_struct(
             default: None,
         });
     }
+    new_fields.extend(fields.named.clone());
+    let fields = new_fields;
 
     for field in &fields {
         let field_name = field.ident.as_ref().expect("fields must be named");
@@ -157,6 +161,9 @@ pub fn derive_codec_for_named_fields_struct(
             codec_read_map_item_impl.extend(quote! {
                 #field_name_string => {
                     incomplete.#field_name = <#field_type as ::azalea_codec::Codec> #read_fn;
+                    if let Err(e) = &incomplete.#field_name {
+                        incomplete.__result = Err(e.clone());
+                    }
                 }
             });
         }
@@ -227,6 +234,8 @@ pub fn derive_codec_for_named_fields_struct(
         quote! { <#impl_generics> }
     };
 
+    let try_from_impl = make_try_from_impl(&attrs.try_from);
+
     quote! {
     #[doc(hidden)]
     #[allow(nonstandard_style)]
@@ -263,6 +272,10 @@ pub fn derive_codec_for_named_fields_struct(
             k: &O,
             v: &O,
         ) {
+            if incomplete.__result.is_err() {
+                return;
+            }
+
             match k.get_string().unwrap_or_default().as_str() {
                 #codec_read_map_item_impl
                 name => {
@@ -287,6 +300,8 @@ pub fn derive_codec_for_named_fields_struct(
     impl #impl_generics ::azalea_codec::Codec for #ident #ty_generics {
         type Incomplete = #incomplete #ty_generics;
         fn codec_read<O: ::azalea_codec::Ops>(__codec_ops: &O) -> ::azalea_codec::error::ReadResult<Self> {
+            #try_from_impl
+
             use ::azalea_codec::{Incomplete, MapCodec, MapLike};
 
             let __codec_map = __codec_ops.get_map()?;

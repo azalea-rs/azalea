@@ -7,7 +7,9 @@ use crate::holder::Registries;
 fn uncached_read_default_registries() -> Registries {
     let data = include_str!("registries.json");
     let mut data = data.to_owned().into_bytes();
-    let json = simd_json::from_slice::<simd_json::OwnedValue>(&mut data).unwrap();
+
+    // serde_json instead of simd_json because of https://github.com/simd-lite/simd-json/issues/378
+    let json = serde_json::from_slice::<serde_json::Value>(&mut data).unwrap();
 
     Registries::codec_read(&json).unwrap()
 }

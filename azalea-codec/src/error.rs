@@ -21,6 +21,10 @@ pub enum ReadErrorKind {
     NoVariantsMatched(Box<[(&'static str, ReadError)]>),
     WhileReadingKey(Cow<'static, str>, Box<ReadErrorKind>),
     NumberTooBig(Number),
+    MismatchedLiteral {
+        got: Box<str>,
+        expected: &'static str,
+    },
     Custom(Box<str>),
 }
 
@@ -46,6 +50,9 @@ impl ReadError {
     pub fn number_too_big(n: Number) -> Self {
         ReadErrorKind::NumberTooBig(n).into()
     }
+    pub fn mismatched_literal(got: Box<str>, expected: &'static str) -> Self {
+        ReadErrorKind::MismatchedLiteral { got, expected }.into()
+    }
     pub fn custom(message: impl Into<Box<str>>) -> Self {
         ReadErrorKind::Custom(message.into()).into()
     }
@@ -56,7 +63,7 @@ impl ReadError {
     }
 }
 impl ReadErrorKind {
-    fn relevance(&self) -> usize {
+    fn relevance(&self) -> isize {
         match self {
             ReadErrorKind::NoVariantsMatched(items) => items
                 .iter()
@@ -65,6 +72,7 @@ impl ReadErrorKind {
                 .unwrap_or_default(),
             ReadErrorKind::WhileReadingKey(_, e) => e.relevance() + 1,
             ReadErrorKind::MissingKey(_) => 1,
+            ReadErrorKind::MismatchedLiteral { .. } => -10,
             _ => 10,
         }
     }
