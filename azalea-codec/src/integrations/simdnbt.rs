@@ -6,7 +6,7 @@ use simdnbt::{
 use crate::{
     Codec, Incomplete, MapLike, NewOk, Number, Ops,
     error::{ReadError, ReadResult, WriteError, WriteResult},
-    impl_mapcodec,
+    impl_defaultable, impl_mapcodec,
 };
 
 // NbtOps.java
@@ -227,5 +227,4 @@ impl Codec for NbtCompound {
     }
 }
 impl_mapcodec!(NbtCompound, IncompleteNbtCompound, Mutf8String: NbtTag);
-
-crate::impl_defaultable!(NbtCompound);
+impl_defaultable!(NbtCompound);

@@ -76,8 +76,9 @@ serde_json = { version = "1.0.154", features = ["preserve_order"] }
 simd-json = "0.19.0"
 sha1 = "0.11.0"
 sha2 = "0.11.1"
-simdnbt = "0.10.0"
-# simdnbt = { git = "https://github.com/azalea-rs/simdnbt" }
+# simdnbt = "0.10.0"
+simdnbt = { git = "https://github.com/azalea-rs/simdnbt" }
+# simdnbt = { path = "../simdnbt" }
 socks5-impl = "0.10.3"
 syn = "3.0.10"
 thiserror = "2.0.21"
