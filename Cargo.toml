@@ -24,7 +24,7 @@ resolver = "3"
 # --- Workspace Settings ---
 
 [workspace.package]
-version = "0.16.0+mc26.4"
+version = "0.17.0+mc26.4"
 edition = "2024"
 license = "MIT"
 repository = "https://github.com/azalea-rs/azalea"
@@ -90,30 +90,30 @@ hmac-sha256 = "1.1.15"
 base32 = "0.5.1"
 spki = "0.8.1"
 
-azalea-block-macros = { path = "azalea-block/azalea-block-macros", version = "0.16.0", default-features = false }
-azalea-block = { path = "azalea-block", version = "0.16.0", default-features = false }
-azalea-auth = { path = "azalea-auth", version = "0.16.0", default-features = false }
-azalea-brigadier = { path = "azalea-brigadier", version = "0.16.0", default-features = false }
-azalea-buf-macros = { path = "azalea-buf/azalea-buf-macros", version = "0.16.0", default-features = false }
-azalea-buf = { path = "azalea-buf", version = "0.16.0", default-features = false }
-azalea-chat = { path = "azalea-chat", version = "0.16.0", default-features = false }
-azalea-client = { path = "azalea-client", version = "0.16.0", default-features = false }
-azalea-codec = { path = "azalea-codec", version = "0.16.0", default-features = false }
-azalea-codec-macros = { path = "azalea-codec/azalea-codec-macros", version = "0.16.0", default-features = false }
-azalea-core = { path = "azalea-core", version = "0.16.0", default-features = false }
-azalea-crypto = { path = "azalea-crypto", version = "0.16.0", default-features = false }
-azalea-entity = { path = "azalea-entity", version = "0.16.0", default-features = false }
-azalea-inventory-macros = { path = "azalea-inventory/azalea-inventory-macros", version = "0.16.0", default-features = false }
-azalea-inventory = { path = "azalea-inventory", version = "0.16.0", default-features = false }
-azalea-language = { path = "azalea-language", version = "0.16.0", default-features = false }
-azalea-physics = { path = "azalea-physics", version = "0.16.0", default-features = false }
-azalea-physics-collision = { path = "azalea-physics/azalea-physics-collision", version = "0.16.0", default-features = false }
-azalea-protocol-macros = { path = "azalea-protocol/azalea-protocol-macros", version = "0.16.0", default-features = false }
-azalea-protocol = { path = "azalea-protocol", version = "0.16.0", default-features = false }
-azalea-registry-macros = { path = "azalea-registry/azalea-registry-macros", version = "0.16.0", default-features = false }
-azalea-registry = { path = "azalea-registry", version = "0.16.0", default-features = false }
-azalea-registry-builtin = { path = "azalea-registry/azalea-registry-builtin", version = "0.16.0", default-features = false }
-azalea-world = { path = "azalea-world", version = "0.16.0", default-features = false }
+azalea-block-macros = { path = "azalea-block/azalea-block-macros", version = "0.17.0", default-features = false }
+azalea-block = { path = "azalea-block", version = "0.17.0", default-features = false }
+azalea-auth = { path = "azalea-auth", version = "0.17.0", default-features = false }
+azalea-brigadier = { path = "azalea-brigadier", version = "0.17.0", default-features = false }
+azalea-buf-macros = { path = "azalea-buf/azalea-buf-macros", version = "0.17.0", default-features = false }
+azalea-buf = { path = "azalea-buf", version = "0.17.0", default-features = false }
+azalea-chat = { path = "azalea-chat", version = "0.17.0", default-features = false }
+azalea-client = { path = "azalea-client", version = "0.17.0", default-features = false }
+azalea-codec = { path = "azalea-codec", version = "0.17.0", default-features = false }
+azalea-codec-macros = { path = "azalea-codec/azalea-codec-macros", version = "0.17.0", default-features = false }
+azalea-core = { path = "azalea-core", version = "0.17.0", default-features = false }
+azalea-crypto = { path = "azalea-crypto", version = "0.17.0", default-features = false }
+azalea-entity = { path = "azalea-entity", version = "0.17.0", default-features = false }
+azalea-inventory-macros = { path = "azalea-inventory/azalea-inventory-macros", version = "0.17.0", default-features = false }
+azalea-inventory = { path = "azalea-inventory", version = "0.17.0", default-features = false }
+azalea-language = { path = "azalea-language", version = "0.17.0", default-features = false }
+azalea-physics = { path = "azalea-physics", version = "0.17.0", default-features = false }
+azalea-physics-collision = { path = "azalea-physics/azalea-physics-collision", version = "0.17.0", default-features = false }
+azalea-protocol-macros = { path = "azalea-protocol/azalea-protocol-macros", version = "0.17.0", default-features = false }
+azalea-protocol = { path = "azalea-protocol", version = "0.17.0", default-features = false }
+azalea-registry-macros = { path = "azalea-registry/azalea-registry-macros", version = "0.17.0", default-features = false }
+azalea-registry = { path = "azalea-registry", version = "0.17.0", default-features = false }
+azalea-registry-builtin = { path = "azalea-registry/azalea-registry-builtin", version = "0.17.0", default-features = false }
+azalea-world = { path = "azalea-world", version = "0.17.0", default-features = false }
 
 [workspace.lints.clippy]
 # https://users.rust-lang.org/t/to-string-vs-to-owned-for-string-literals/1441

@@ -1,5 +1,6 @@
 [package]
 name = "azalea-codec"
+description = "Serialization/deserialization of Minecraft data structures."
 version.workspace = true
 edition.workspace = true
 license.workspace = true
