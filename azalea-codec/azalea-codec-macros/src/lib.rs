@@ -180,9 +180,9 @@ use crate::attrs::{parse_field_attrs, parse_struct_attrs};
 /// );
 /// ```
 ///
-/// If your type can optionally be read with a different type that's `Codec
-/// + Into<YourType>`, use `#[codec(try_from = OtherType)]`. This also works for
-/// enums.
+/// If your type can optionally be read with a different type that's
+/// `Codec + Into<YourType>`, use `#[codec(try_from = OtherType)]`. This also
+/// works for enums.
 ///
 /// ## Enums
 ///
@@ -204,8 +204,8 @@ use crate::attrs::{parse_field_attrs, parse_struct_attrs};
 /// ### Enum attributes
 ///
 /// If all of your variants are maps, you can have there be an extra field which
-/// explicitly indicates which variant is in use, through `#[codec(tag =
-/// "...`)].
+/// explicitly indicates which variant is in use, through
+/// `#[codec(tag ="...")]`.
 ///
 /// You must either set the individual keys for variants with `#[codec(key =
 /// "...")]`, or do them all at once by marking the enum with

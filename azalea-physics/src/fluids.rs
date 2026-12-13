@@ -40,6 +40,7 @@ pub fn update_in_water_state_and_do_fluid_pushing(
 
         let is_fast_lava = world
             .registries
+            .contents
             .dimension_type
             .map
             .get(&**world_name)

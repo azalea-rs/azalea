@@ -88,7 +88,7 @@ impl PalletedContainerKind for BiomeId {
         bits_per_entry: u8,
     ) -> u8 {
         if let PaletteKind::Global = palette_kind {
-            let count = registries.biome.map.len();
+            let count = registries.contents.biome.map.len();
             return (u32::BITS - (count as u32).leading_zeros()) as u8;
         }
         bits_per_entry

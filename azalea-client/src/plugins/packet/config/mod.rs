@@ -77,7 +77,7 @@ impl ConfigPacketHandler<'_> {
             let mut world = world_holder.shared.write();
 
             // add the new registry data
-            world.registries.append(
+            world.registries.contents.append(
                 p.registry_id.clone(),
                 p.entries
                     .iter()
@@ -85,6 +85,14 @@ impl ConfigPacketHandler<'_> {
                     .map(|(ident, tag)| (ident, tag.map(|t| t.into())))
                     .collect(),
             )
+        });
+    }
+    pub fn update_tags(&mut self, p: &ClientboundUpdateTags) {
+        debug!("Got update tags packet");
+        as_system::<Query<&WorldHolder>>(self.ecs, |mut query| {
+            let world_holder = query.get_mut(self.player).unwrap();
+            let mut world = world_holder.shared.write();
+            world.registries.tags.extend(&p.tags)
         });
     }
 
@@ -181,10 +189,6 @@ impl ConfigPacketHandler<'_> {
 
     pub fn update_enabled_features(&mut self, p: &ClientboundUpdateEnabledFeatures) {
         debug!("Got update enabled features packet {p:?}");
-    }
-
-    pub fn update_tags(&mut self, _p: &ClientboundUpdateTags) {
-        debug!("Got update tags packet");
     }
 
     pub fn cookie_request(&mut self, p: &ClientboundCookieRequest) {

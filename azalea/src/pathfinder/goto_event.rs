@@ -26,7 +26,7 @@ pub struct GotoEvent {
 }
 
 impl GotoEvent {
-    pub fn new(entity: Entity, goal: impl Goal + 'static, opts: PathfinderOpts) -> Self {
+    pub fn new(entity: Entity, goal: impl Goal, opts: PathfinderOpts) -> Self {
         Self {
             entity,
             goal: Arc::new(goal),

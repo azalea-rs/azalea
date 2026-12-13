@@ -297,7 +297,9 @@ impl GamePacketHandler<'_> {
                     let client_registries = world_holder.shared.read().registries.clone();
                     let shared_registries = &mut weak_world.write().registries;
                     // add the registries from this world to the weak world
-                    shared_registries.extend(client_registries);
+                    shared_registries
+                        .contents
+                        .extend(client_registries.contents);
                 }
                 world_holder.shared = weak_world;
 
@@ -395,8 +397,15 @@ impl GamePacketHandler<'_> {
         debug!("Got set cursor item packet {p:?}");
     }
 
-    pub fn update_tags(&mut self, _p: &ClientboundUpdateTags) {
+    pub fn update_tags(&mut self, p: &ClientboundUpdateTags) {
         debug!("Got update tags packet");
+        as_system::<Query<&WorldHolder>>(self.ecs, |mut query| {
+            let world_holder = query.get_mut(self.player).unwrap();
+            let mut world = world_holder.shared.write();
+            // vanilla does a thing where it calls .apply() on the new tags, but
+            // i don't think that's relevant for us?
+            world.registries.tags.extend(&p.tags)
+        });
     }
 
     pub fn disconnect(&mut self, p: &ClientboundDisconnect) {
