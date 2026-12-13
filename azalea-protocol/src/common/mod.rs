@@ -10,4 +10,3 @@ pub mod optional_nbt_tag;
 pub mod player_spawn_info;
 pub mod recipe;
 pub mod sign_text_slot;
-pub mod tags;

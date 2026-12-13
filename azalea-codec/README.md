@@ -13,13 +13,13 @@ interact with the rest of the Azalea ecosystem to use this crate. Thus, this
 library should be possible to integrate into other protocol implementations
 without too much difficulty.
 
-You can implement arbitrary data types with the [`Codec`](azalea_codec_macros::Codec) trait/macro, and
-arbitrary serialization formats with the [`Ops`] trait. A few
+You can implement arbitrary data types with the [`Codec`](azalea_codec_macros::Codec)
+trait/macro, and arbitrary serialization formats with the [`Ops`] trait. A few
 serialization formats come built-in as optional features.
 
 ## Features
 
-- `serde_json`: support for `serve_json::Value` as a serialization format.
+- `serde_json`: support for `serde_json::Value` as a serialization format.
 - `simd-json`: support for `simd_json::OwnedValue` as a serialization format.
 - `simdnbt`: support for `simdnbt::owned::NbtTag` as a serialization format.
 - `uuid`: support for `uuid::Uuid` as a data type.

@@ -16,6 +16,7 @@ pub mod float_provider;
 pub mod particle;
 pub mod recipe;
 pub mod sound;
+pub mod tags;
 pub mod value;
 
 use std::{any::Any, sync::LazyLock};
@@ -26,6 +27,8 @@ use indexmap::IndexMap;
 use simdnbt::owned::{NbtCompound, NbtTag};
 use tracing::error;
 
+use crate::holder::tags::TagContents;
+
 /// The base of the registry.
 ///
 /// This is the registry that is sent to the client upon login.
@@ -34,8 +37,14 @@ use tracing::error;
 /// per-client like you might expect. This is an optimization for swarms to
 /// reduce memory usage, since registries are expected to be the same for every
 /// client in a world.
-#[derive(Clone, Debug, Default, Codec)]
+#[derive(Clone, Debug, Default)]
 pub struct Registries {
+    pub contents: RegistryContents,
+    pub tags: TagContents,
+}
+
+#[derive(Clone, Debug, Default, Codec)]
+pub struct RegistryContents {
     // if you add new fields here, don't forget to also update
     // `Registries::append`, `protocol_id_to_identifier`, and
     // `define_default_deserializes_to!` in `data_registry.rs`.
@@ -58,14 +67,19 @@ pub struct Registries {
     #[codec(flatten)]
     pub extra: Box<IndexMap<Identifier, RegistryType<NbtTag>>>,
 }
-registry_holder_macro::registry_holder!(dimension_type, enchantment, recipe, biome);
+registry_holder_macro::registry_holder!(
+    dimension_type: dimension_type::DimensionKindElement,
+    enchantment: enchantment::EnchantmentData,
+    recipe: recipe::RecipeData,
+    biome
+);
 
 // declared like this so we can use the macro before this block :>
 mod registry_holder_macro {
     #[macro_export]
     macro_rules! registry_holder {
-        ($($registry:ident),* $(,)?) => {
-            impl Registries {
+        ($($registry:ident $(: $ty:ty)?),* $(,)?) => {
+            impl RegistryContents {
                 pub fn append(
                     &mut self,
                     id: Identifier,
@@ -103,7 +117,7 @@ mod registry_holder_macro {
                     self.extra.get(&id).map(|r| r.map.keys().cloned().collect()).unwrap_or_default()
                 }
 
-                pub fn extend(&mut self, other: Registries) {
+                pub fn extend(&mut self, other: RegistryContents) {
                     $(
                         self.$registry = other.$registry;
                     )*
@@ -164,7 +178,28 @@ mod registry_holder_macro {
                         .map(|i| i as u32)
                 }
             }
-        };
+
+            $( $(
+                impl RegistryDeserializesTo for $ty {
+                    fn get_for_registry<'a>(
+                        registries: &'a RegistryContents,
+                        registry_name: &'static str,
+                        protocol_id: u32,
+                    ) -> Option<&'a Self> {
+                        if registry_name != stringify!($registry) {
+                            error!(
+                                "called RegistryDeserializesTo::get_for_registry with the wrong registry: {registry_name}"
+                            );
+                        }
+                        registries
+                            .$registry
+                            .map
+                            .get_index(protocol_id as usize)
+                            .map(|i| i.1)
+                    }
+                }
+            )? )*
+            };
     }
 
     pub use registry_holder;
@@ -217,7 +252,7 @@ impl<T: Codec + Clone> RegistryType<T> {
 
 pub trait RegistryDeserializesTo {
     fn get_for_registry<'a>(
-        registries: &'a Registries,
+        registries: &'a RegistryContents,
         registry_name: &'static str,
         protocol_id: u32,
     ) -> Option<&'a Self>;
@@ -225,49 +260,13 @@ pub trait RegistryDeserializesTo {
 
 impl RegistryDeserializesTo for NbtTag {
     fn get_for_registry<'a>(
-        registries: &'a Registries,
+        registries: &'a RegistryContents,
         registry_name: &'static str,
         protocol_id: u32,
     ) -> Option<&'a Self> {
         registries
             .extra
             .get(&Identifier::new(registry_name))?
-            .map
-            .get_index(protocol_id as usize)
-            .map(|i| i.1)
-    }
-}
-impl RegistryDeserializesTo for dimension_type::DimensionKindElement {
-    fn get_for_registry<'a>(
-        registries: &'a Registries,
-        registry_name: &'static str,
-        protocol_id: u32,
-    ) -> Option<&'a Self> {
-        if registry_name != "dimension_type" {
-            error!(
-                "called RegistryDeserializesTo::get_for_registry with the wrong registry: {registry_name}"
-            );
-        }
-        registries
-            .dimension_type
-            .map
-            .get_index(protocol_id as usize)
-            .map(|i| i.1)
-    }
-}
-impl RegistryDeserializesTo for enchantment::EnchantmentData {
-    fn get_for_registry<'a>(
-        registries: &'a Registries,
-        registry_name: &'static str,
-        protocol_id: u32,
-    ) -> Option<&'a Self> {
-        if registry_name != "enchantment" {
-            error!(
-                "called RegistryDeserializesTo::get_for_registry with the wrong registry: {registry_name}"
-            );
-        }
-        registries
-            .enchantment
             .map
             .get_index(protocol_id as usize)
             .map(|i| i.1)

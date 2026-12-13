@@ -15,7 +15,7 @@ use crate::pathfinder::{
     moves::BARITONE_COMPAT,
 };
 
-pub trait Goal: Debug + Send + Sync {
+pub trait Goal: Debug + Send + Sync + 'static {
     #[must_use]
     fn heuristic(&self, n: BlockPos) -> f32;
     #[must_use]

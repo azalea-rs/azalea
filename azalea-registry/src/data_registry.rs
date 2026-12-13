@@ -13,8 +13,9 @@ pub(crate) fn protocol_id_to_registry<R: Registry>(
     ctx: azalea_buf::Ctx,
     id: u32,
 ) -> Result<R, BufReadError> {
-    let registry_holder = <&Registries>::from(ctx);
-    let ident = registry_holder
+    let registries = <&Registries>::from(ctx);
+    let ident = registries
+        .contents
         .protocol_id_to_identifier(R::NAME.into(), id)
         .ok_or_else(|| {
             BufReadError::custom(format!(
@@ -29,9 +30,10 @@ pub(crate) fn registry_to_protocol_id<R: Registry>(
     registry: &R,
     ctx: azalea_buf::Ctx,
 ) -> io::Result<u32> {
-    let registry_holder = <&Registries>::from(ctx);
+    let registries = <&Registries>::from(ctx);
     let ident = registry.clone().into();
-    let id = registry_holder
+    let id = registries
+        .contents
         .identifier_to_protocol_id(R::NAME, ident.clone())
         .ok_or_else(|| {
             io::Error::other(format!(
@@ -47,7 +49,7 @@ pub trait DeserializableDataRegistry: Registry {
 
     fn resolve<'a>(&self, registries: &'a Registries) -> Option<&'a Self::DeserializesTo> {
         let protocol_id = registry_to_protocol_id(self, azalea_buf::Ctx::new(registries)).ok()?;
-        Self::DeserializesTo::get_for_registry(registries, Self::NAME, protocol_id)
+        Self::DeserializesTo::get_for_registry(&registries.contents, Self::NAME, protocol_id)
     }
 }
 

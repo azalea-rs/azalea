@@ -1,11 +1,11 @@
 use std::{
-    collections::HashMap,
+    collections::{HashMap, HashSet},
     hash::Hash,
     io::{self, Cursor, Write},
     sync::Arc,
 };
 
-use indexmap::IndexMap;
+use indexmap::{IndexMap, IndexSet};
 use simdnbt::owned::{NbtCompound, NbtTag};
 
 use crate::{
@@ -75,8 +75,8 @@ impl_for_map_type!(HashMap);
 impl_for_map_type!(IndexMap);
 
 macro_rules! impl_for_list_type {
-    ($ty: ty) => {
-        impl<T: AzBuf> AzBuf for $ty {
+    ($(<T: $constraint:ident $(+ $constraint2:ident)*>)? $this:ident $(<$($this_generic:ty),+>)?) => {
+        impl<T: AzBuf $(+ $constraint $(+$constraint2)*)?> AzBuf for $this $(<$($this_generic),*>)? {
             default fn azalea_read(
                 ctx: crate::Ctx,
                 buf: &mut Cursor<&[u8]>,
@@ -87,7 +87,7 @@ macro_rules! impl_for_list_type {
                 for _ in 0..length {
                     contents.push(T::azalea_read(ctx, buf)?);
                 }
-                Ok(contents.into())
+                Ok(contents.into_iter().collect())
             }
             default fn azalea_write(
                 &self,
@@ -101,7 +101,7 @@ macro_rules! impl_for_list_type {
                 Ok(())
             }
         }
-        impl<T: AzBufVar> AzBufVar for $ty {
+        impl<T: AzBufVar $(+ $constraint $(+$constraint2)*)?> AzBufVar for $this $(<$($this_generic),*>)? {
             fn azalea_read_var(
                 ctx: $crate::Ctx,
                 buf: &mut Cursor<&[u8]>,
@@ -111,7 +111,7 @@ macro_rules! impl_for_list_type {
                 for _ in 0..length {
                     contents.push(T::azalea_read_var(ctx, buf)?);
                 }
-                Ok(contents.into())
+                Ok(contents.into_iter().collect())
             }
             fn azalea_write_var(&self, ctx: crate::Ctx, buf: &mut impl Write) -> io::Result<()> {
                 (self.len() as u32).azalea_write_var(ctx, buf)?;
@@ -121,7 +121,7 @@ macro_rules! impl_for_list_type {
                 Ok(())
             }
         }
-        impl<T: AzBuf> AzBufLimited for $ty {
+        impl<T: AzBuf $(+ $constraint $(+$constraint2)*)?> AzBufLimited for $this $(<$($this_generic),*>)? {
             fn azalea_read_limited(
                 ctx: $crate::Ctx,
                 buf: &mut Cursor<&[u8]>,
@@ -140,7 +140,7 @@ macro_rules! impl_for_list_type {
                 for _ in 0..length {
                     contents.push(T::azalea_read(ctx, buf)?);
                 }
-                Ok(contents.into())
+                Ok(contents.into_iter().collect())
             }
         }
     };
@@ -148,6 +148,9 @@ macro_rules! impl_for_list_type {
 
 impl_for_list_type!(Vec<T>);
 impl_for_list_type!(Box<[T]>);
+impl_for_list_type!(<T: Hash + Eq> HashSet<T>);
+impl_for_list_type!(<T: Hash + Eq> IndexSet<T>);
+
 // `Arc<[T]>` is deliberately not implemented here, because converting a
 // `Vec<T>` to `Arc<[T]>` results in allocations (since `Arc` stores the
 // counters on the heap) and we'd like to avoid that. for us it's typically

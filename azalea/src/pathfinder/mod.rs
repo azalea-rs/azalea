@@ -173,7 +173,7 @@ pub trait PathfinderClientExt {
     /// bot.goto(BlockPosGoal(BlockPos::new(0, 70, 0))).await;
     /// # }
     /// ```
-    fn goto(&self, goal: impl Goal + 'static) -> impl Future<Output = ()>;
+    fn goto(&self, goal: impl Goal) -> impl Future<Output = ()>;
     /// Same as [`Self::goto`], but allows you to set custom options for
     /// pathfinding, including disabling mining and setting custom moves.
     ///
@@ -188,11 +188,7 @@ pub trait PathfinderClientExt {
     /// .await;
     /// # }
     /// ```
-    fn goto_with_opts(
-        &self,
-        goal: impl Goal + 'static,
-        opts: PathfinderOpts,
-    ) -> impl Future<Output = ()>;
+    fn goto_with_opts(&self, goal: impl Goal, opts: PathfinderOpts) -> impl Future<Output = ()>;
     /// Start pathfinding to a given goal.
     ///
     /// ```
@@ -202,13 +198,13 @@ pub trait PathfinderClientExt {
     /// bot.start_goto(BlockPosGoal(BlockPos::new(0, 70, 0)));
     /// # }
     /// ```
-    fn start_goto(&self, goal: impl Goal + 'static);
+    fn start_goto(&self, goal: impl Goal);
     /// Same as [`Self::start_goto`], but allows you to set custom
     /// options for pathfinding, including disabling mining and setting custom
     /// moves.
     ///
     /// Also see [`Self::goto_with_opts`].
-    fn start_goto_with_opts(&self, goal: impl Goal + 'static, opts: PathfinderOpts);
+    fn start_goto_with_opts(&self, goal: impl Goal, opts: PathfinderOpts);
     /// Stop calculating a path, and stop moving once the current movement is
     /// finished.
     ///
@@ -238,17 +234,17 @@ pub trait PathfinderClientExt {
 }
 
 impl PathfinderClientExt for Client {
-    async fn goto(&self, goal: impl Goal + 'static) {
+    async fn goto(&self, goal: impl Goal) {
         self.goto_with_opts(goal, PathfinderOpts::new()).await;
     }
-    async fn goto_with_opts(&self, goal: impl Goal + 'static, opts: PathfinderOpts) {
+    async fn goto_with_opts(&self, goal: impl Goal, opts: PathfinderOpts) {
         self.start_goto_with_opts(goal, opts);
         self.wait_until_goto_target_reached().await;
     }
-    fn start_goto(&self, goal: impl Goal + 'static) {
+    fn start_goto(&self, goal: impl Goal) {
         self.start_goto_with_opts(goal, PathfinderOpts::new());
     }
-    fn start_goto_with_opts(&self, goal: impl Goal + 'static, opts: PathfinderOpts) {
+    fn start_goto_with_opts(&self, goal: impl Goal, opts: PathfinderOpts) {
         self.ecs
             .write()
             .write_message(GotoEvent::new(self.entity, goal, opts));
