@@ -7,7 +7,7 @@ use std::{
 };
 
 use azalea_block::{BlockState, fluid_state::FluidState};
-use azalea_core::position::{BlockPos, ChunkBiomePos, ChunkBlockPos, ChunkPos};
+use azalea_core::position::{BlockPos, ChunkBlockPos, ChunkPos};
 use nohash_hasher::IntMap;
 use parking_lot::RwLock;
 
@@ -66,7 +66,7 @@ pub trait ChunkStorageTrait: Send + Sync + Any {
     fn get_biome_id(&self, pos: BlockPos) -> Option<BiomeId> {
         let chunk = self.get(&ChunkPos::from(pos))?;
         let chunk = chunk.read();
-        chunk.get_biome_id(ChunkBiomePos::from(pos), self.min_y())
+        chunk.get_biome_id(ChunkBlockPos::from(pos), self.min_y())
     }
 }
 impl ChunkStorage {

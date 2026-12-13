@@ -12,7 +12,7 @@ use azalea_block::block_state::{BlockState, BlockStateIntegerRepr};
 use azalea_buf::{AzBuf, BufReadError};
 use azalea_core::{
     heightmap_kind::HeightmapKind,
-    position::{ChunkBiomePos, ChunkBlockPos, ChunkSectionBiomePos, ChunkSectionBlockPos},
+    position::{ChunkBlockPos, ChunkSectionBlockPos},
 };
 use azalea_registry::{data::Biome, holder::Registries};
 use tracing::warn;
@@ -145,7 +145,7 @@ impl Chunk {
 
     /// Get the [`BiomeId`] at the given position, or `None` if it's out of
     /// bounds.
-    pub fn get_biome_id(&self, pos: ChunkBiomePos, min_y: i32) -> Option<BiomeId> {
+    pub fn get_biome_id(&self, pos: ChunkBlockPos, min_y: i32) -> Option<BiomeId> {
         if pos.y < min_y {
             // y position is out of bounds
             return None;
@@ -155,7 +155,7 @@ impl Chunk {
             warn!("Tried to get biome at out-of-bounds relative chunk position {pos:?}",);
             return None;
         };
-        let chunk_section_pos = ChunkSectionBiomePos::from(pos);
+        let chunk_section_pos = ChunkSectionBlockPos::from(pos);
         Some(section.get_biome_id(chunk_section_pos))
     }
 
@@ -165,7 +165,7 @@ impl Chunk {
     pub fn get_biome(
         &self,
         registries: &Registries,
-        pos: ChunkBiomePos,
+        pos: ChunkBlockPos,
         min_y: i32,
     ) -> Option<Biome> {
         self.get_biome_id(pos, min_y)
@@ -260,13 +260,13 @@ impl Section {
         previous_state
     }
 
-    pub fn get_biome_id(&self, pos: ChunkSectionBiomePos) -> BiomeId {
+    pub fn get_biome_id(&self, pos: ChunkSectionBlockPos) -> BiomeId {
         self.biomes.get(pos)
     }
     pub fn set_biome_id(
         &mut self,
         registries: &Registries,
-        pos: ChunkSectionBiomePos,
+        pos: ChunkSectionBlockPos,
         biome: BiomeId,
     ) {
         self.biomes.set(registries, pos, biome);
@@ -274,7 +274,7 @@ impl Section {
     pub fn get_and_set_biome_id(
         &mut self,
         registries: &Registries,
-        pos: ChunkSectionBiomePos,
+        pos: ChunkSectionBlockPos,
         biome: BiomeId,
     ) -> BiomeId {
         self.biomes.get_and_set(registries, pos, biome)

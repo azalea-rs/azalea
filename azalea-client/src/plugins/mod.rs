@@ -17,6 +17,7 @@ pub mod join;
 pub mod loading;
 pub mod login;
 pub mod mining;
+pub mod mod_list;
 pub mod movement;
 pub mod packet;
 pub mod pong;
@@ -53,6 +54,7 @@ impl PluginGroup for DefaultPlugins {
             .add(tick_end::TickEndPlugin)
             .add(loading::PlayerLoadedPlugin)
             .add(brand::BrandPlugin)
+            .add(mod_list::ModListPlugin)
             .add(client_information::ClientInformationPlugin)
             .add(tick_counter::TickCounterPlugin)
             .add(pong::PongPlugin)

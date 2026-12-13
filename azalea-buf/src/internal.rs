@@ -1,7 +1,17 @@
-use std::fmt::Debug;
+use std::{env, fmt::Debug, sync::LazyLock};
 
 // re-export because the AzBuf macro will sometimes use this
 pub use tracing;
+
+// this is mutable so it can be set in the stream codec test :>
+pub static mut LOG_ALL_PACKET_FIELDS: LazyLock<bool> = LazyLock::new(|| {
+    env::var("AZALEA_LOG_ALL_PACKET_FIELDS")
+        .map(|s| s == "1" || s == "true")
+        .unwrap_or(false)
+});
+pub fn log_all_packet_fields() -> bool {
+    unsafe { *LOG_ALL_PACKET_FIELDS }
+}
 
 pub trait DebugUnknown {
     fn internal_fmt(&self) -> String;

@@ -2,13 +2,14 @@ use std::sync::Arc;
 
 use azalea_entity::{LocalEntity, indexing::EntityUuidIndex};
 use azalea_protocol::{
+    account::Account,
     address::ResolvedAddr,
     common::client_information::ClientInformation,
     connect::{Connection, ConnectionError, Proxy},
     packets::{
         ClientIntention, ConnectionProtocol, PROTOCOL_VERSION,
         handshake::ServerboundIntention,
-        login::{ClientboundLoginPacket, ServerboundHello, ServerboundLoginPacket},
+        login::{ClientboundLoginPacket, ServerboundLoginPacket},
     },
 };
 use azalea_world::World;
@@ -21,7 +22,6 @@ use tracing::{debug, warn};
 
 use crate::{
     LocalPlayerBundle,
-    account::Account,
     connection::RawConnection,
     local_player::WorldHolder,
     packet::login::{InLoginState, SendLoginPacketEvent},
@@ -237,13 +237,7 @@ pub fn poll_create_connection_task(
                 InLoginState,
             ));
 
-            commands.trigger(SendLoginPacketEvent::new(
-                entity,
-                ServerboundHello {
-                    name: account.username().to_owned(),
-                    profile_id: account.uuid(),
-                },
-            ));
+            commands.trigger(SendLoginPacketEvent::new(entity, account.hello_packet()));
         }
     }
 }

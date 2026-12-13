@@ -114,6 +114,8 @@ pub struct DebugGoal {
 pub struct DebugPathInfo {
     pub path: MinecraftPath,
     pub max_node_distance: f32,
+    #[var]
+    pub stuck_cooldown: i32,
 }
 
 #[derive(AzBuf, Clone, Copy, Debug, PartialEq)]

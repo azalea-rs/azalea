@@ -5,7 +5,7 @@ use std::{
 
 use azalea_block::BlockState;
 use azalea_buf::{AzBuf, BufReadError};
-use azalea_core::position::{ChunkSectionBiomePos, ChunkSectionBlockPos};
+use azalea_core::position::ChunkSectionBlockPos;
 use azalea_registry::holder::Registries;
 use tracing::{debug, warn};
 
@@ -70,14 +70,15 @@ impl PalletedContainerKind for BlockState {
 }
 
 impl PalletedContainerKind for BiomeId {
-    type SectionPos = ChunkSectionBiomePos;
+    type SectionPos = ChunkSectionBlockPos;
     fn size_bits() -> usize {
-        2
+        4
     }
     fn bits_per_entry_to_palette_kind(bits_per_entry: u8) -> PaletteKind {
         match bits_per_entry {
             0 => PaletteKind::SingleValue,
-            1..=3 => PaletteKind::Linear,
+            1..=4 => PaletteKind::Linear,
+            5..=8 => PaletteKind::Hashmap,
             _ => PaletteKind::Global,
         }
     }
@@ -107,19 +108,6 @@ impl SectionPos for ChunkSectionBlockPos {
 
     fn new(x: usize, y: usize, z: usize) -> Self {
         ChunkSectionBlockPos {
-            x: x as u8,
-            y: y as u8,
-            z: z as u8,
-        }
-    }
-}
-impl SectionPos for ChunkSectionBiomePos {
-    fn coords(&self) -> (usize, usize, usize) {
-        (self.x as usize, self.y as usize, self.z as usize)
-    }
-
-    fn new(x: usize, y: usize, z: usize) -> Self {
-        ChunkSectionBiomePos {
             x: x as u8,
             y: y as u8,
             z: z as u8,

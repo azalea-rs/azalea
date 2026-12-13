@@ -46,6 +46,9 @@ indexmap.workspace = true
 reqwest = { workspace = true, optional = true, features = ["socks"] }
 azalea-codec.workspace = true
 simd-json.workspace = true
+spki.workspace = true
+minecraft_folder_path.workspace = true
+parking_lot.workspace = true
 
 [features]
 default = ["online-mode", "connecting"]

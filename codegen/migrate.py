@@ -29,8 +29,10 @@ old_burger_data = lib.extract.get_burger_data_for_version(old_version_id)
 new_version_id = sys.argv[1]
 new_burger_data = lib.extract.get_burger_data_for_version(new_version_id)
 
+new_pumpkin_stream_codecs = lib.extract.get_pumpkin_data(new_version_id, "stream_codecs")
 new_packets_report = lib.extract.get_packets_report(new_version_id)
 lib.code.packet.set_packets(new_packets_report)
+lib.code.packet.set_stream_codecs(new_pumpkin_stream_codecs, new_burger_data)
 
 lib.code.version.set_protocol_version(new_burger_data[0]["version"]["protocol"])
 lib.code.version.set_version_name(new_version_id)
