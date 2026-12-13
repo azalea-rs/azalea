@@ -1,7 +1,7 @@
 use proc_macro::TokenStream;
 use quote::quote;
 use syn::{
-    Attribute, Ident, LitStr, Token, braced,
+    Attribute, Ident, LitByteStr, LitStr, Token, braced,
     parse::{Parse, ParseStream, Result},
     parse_macro_input,
     punctuated::Punctuated,
@@ -73,6 +73,8 @@ pub fn registry(input: TokenStream) -> TokenStream {
     let name = input.ident;
     let mut generated = quote! {};
 
+    let mut variant_names = quote! {};
+
     // enum BlockKind {
     //     Air = 0,
     //     Stone,
@@ -86,6 +88,10 @@ pub fn registry(input: TokenStream) -> TokenStream {
             #(#attrs)*
             #name = #protocol_id,
         });
+        // we put the `minecraft:` prefix on these so we can have functions that
+        // return &'static references to them
+        let name_string = format!("minecraft:{}", item.name);
+        variant_names.extend(quote! { #name_string, })
     }
     let attributes = input.attrs;
     generated.extend(quote! {
@@ -107,14 +113,23 @@ pub fn registry(input: TokenStream) -> TokenStream {
     generated.extend(quote! {
         impl #name {
             pub const MAX_ID: u32 = #max_id;
+            pub const VARIANT_IDENTS: &[&'static str] = &[#variant_names];
 
             #[doc = #doc_0]
             ///
             /// # Safety
             #[doc = #doc_1]
             #[inline]
-            pub unsafe fn from_u32_unchecked(id: u32) -> Self {
+            pub const unsafe fn from_u32_unchecked(id: u32) -> Self {
                 unsafe { std::mem::transmute::<u32, #name>(id) }
+            }
+            /// Convert an integer ID to this type, or None if it's out of bounds.
+            pub const fn from_u32(id: u32) -> Option<Self> {
+                if Self::is_valid_id(id) {
+                    Some(unsafe { Self::from_u32_unchecked(id) })
+                } else {
+                    None
+                }
             }
             #[inline]
             pub const fn is_valid_id(id: u32) -> bool {
@@ -124,11 +139,7 @@ pub fn registry(input: TokenStream) -> TokenStream {
         impl azalea_registry_builtin::BuiltinRegistry for #name {
             const NAME: &'static str = #registry_name;
             fn builtin_from_id(id: u32) -> Option<Self> {
-                if Self::is_valid_id(id) {
-                    Some(unsafe { Self::from_u32_unchecked(id) })
-                } else {
-                    None
-                }
+                Self::from_u32(id)
             }
             fn builtin_into_id(&self) -> u32 {
                 *self as u32
@@ -144,7 +155,7 @@ pub fn registry(input: TokenStream) -> TokenStream {
 
             #[doc = #doc_0]
             fn try_from(id: u32) -> Result<Self, Self::Error> {
-                if let Some(value) = azalea_registry_builtin::BuiltinRegistry::builtin_from_id(id) {
+                if let Some(value) = Self::from_u32(id) {
                     Ok(value)
                 } else {
                     Err(())
@@ -154,18 +165,20 @@ pub fn registry(input: TokenStream) -> TokenStream {
     });
 
     // Display that uses registry ids
-    let mut to_str_items = quote! {};
     let mut from_str_items = quote! {};
+    let mut to_str_items = quote! {};
     for item in &input.items {
         let name = &item.ident;
         let id = &item.name;
-        let namespaced_id = format!("minecraft:{id}");
 
+        let id_bytes = LitByteStr::new(id.as_bytes(), name.span());
+        from_str_items.extend(quote! {
+            #id_bytes => Self::#name,
+        });
+
+        let namespaced_id = format!("minecraft:{id}");
         to_str_items.extend(quote! {
             Self::#name => #namespaced_id,
-        });
-        from_str_items.extend(quote! {
-            #id | #namespaced_id => Self::#name,
         });
     }
 
@@ -174,17 +187,26 @@ pub fn registry(input: TokenStream) -> TokenStream {
             /// Convert the value to a stringified identifier, formatted like
             /// `"minecraft:air"`.
             pub fn to_str(&self) -> &'static str {
-                match self {
-                    #to_str_items
-                }
+                Self::VARIANT_IDENTS[*self as usize]
             }
         }
         const impl azalea_codec::types::ConstFromStr for #name {
             fn const_from_str(s: &str) -> Option<Self> {
-                Some(match s {
-                    #from_str_items
-                    _ => return None
-                })
+                let s = s.as_bytes();
+                let s = if s.len() >= 10 {
+                    let (prefix, path) = s.split_at(10);
+                    if prefix == b"minecraft:" { path } else { s }
+                } else {
+                    s
+                };
+                let mut id = 0;
+                while id < Self::VARIANT_IDENTS.len() {
+                    if Self::VARIANT_IDENTS[id].as_bytes().split_at(10).1 == s {
+                        return Some(Self::from_u32(id as u32).unwrap());
+                    }
+                    id += 1;
+                }
+                None
             }
         }
         impl std::fmt::Display for #name {
