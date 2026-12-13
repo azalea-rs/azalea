@@ -102,11 +102,9 @@ pub fn derive_c_config_packet(input: TokenStream) -> TokenStream {
     )
 }
 
-#[derive(Debug)]
 struct PacketList {
     packets: Vec<DeclaredPacket>,
 }
-#[derive(Debug)]
 struct DeclaredPacket {
     packet_name: Ident,
     location: Option<syn::Path>,
@@ -139,7 +137,6 @@ impl Parse for PacketList {
     }
 }
 
-#[derive(Debug)]
 struct DeclareStatePackets {
     name: Ident,
     clientbound: PacketList,
