@@ -121,8 +121,13 @@ impl StartClientOpts {
     /// To configure these separately, for example to only use the proxy for the
     /// Minecraft server and not for authentication, you may use
     /// [`Self::server_proxy`] and [`Self::sessionserver_proxy`] individually.
-    pub fn proxy(self, proxy: Proxy) -> Self {
-        self.server_proxy(proxy.clone()).sessionserver_proxy(proxy)
+    pub fn proxy(mut self, proxy: Proxy) -> Self {
+        self = self.server_proxy(proxy.clone());
+        #[cfg(feature = "online-mode")]
+        {
+            self = self.sessionserver_proxy(proxy);
+        }
+        self
     }
     /// Configure the SOCKS5 proxy that will be used for connecting to the
     /// Minecraft server.
@@ -139,6 +144,7 @@ impl StartClientOpts {
     /// server join with Mojang's API.
     ///
     /// Also see [`Self::proxy`] and [`Self::server_proxy`].
+    #[cfg(feature = "online-mode")]
     pub fn sessionserver_proxy(mut self, proxy: Proxy) -> Self {
         self.connect_opts.sessionserver_proxy = Some(proxy);
         self

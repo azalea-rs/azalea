@@ -17,7 +17,10 @@ pub struct JoinOpts {
     ///
     /// This is useful to set if a server has `prevent-proxy-connections`
     /// enabled.
+    #[cfg(feature = "online-mode")]
     pub sessionserver_proxy: Option<Proxy>,
+    #[cfg(not(feature = "online-mode"))]
+    pub sessionserver_proxy: Option<()>,
     /// Override the server address that this specific bot will send in the
     /// handshake packet.
     #[doc(alias = "custom_address")]
@@ -55,8 +58,13 @@ impl JoinOpts {
     /// Minecraft server and not for authentication, you may use
     /// [`Self::server_proxy`] and [`Self::sessionserver_proxy`] individually.
     #[must_use]
-    pub fn proxy(self, proxy: Proxy) -> Self {
-        self.server_proxy(proxy.clone()).sessionserver_proxy(proxy)
+    pub fn proxy(mut self, proxy: Proxy) -> Self {
+        self = self.server_proxy(proxy.clone());
+        #[cfg(feature = "online-mode")]
+        {
+            self = self.sessionserver_proxy(proxy);
+        }
+        self
     }
     /// Configure the SOCKS5 proxy that will be used for connecting to the
     /// Minecraft server.
@@ -75,6 +83,7 @@ impl JoinOpts {
     ///
     /// Also see [`Self::proxy`] and [`Self::server_proxy`].
     #[must_use]
+    #[cfg(feature = "online-mode")]
     pub fn sessionserver_proxy(mut self, proxy: Proxy) -> Self {
         self.sessionserver_proxy = Some(proxy);
         self
