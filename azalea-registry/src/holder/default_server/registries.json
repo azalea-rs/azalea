@@ -1016,9 +1016,7 @@
       "step_sound": "minecraft:block.stone.step"
     },
     "straw_bed": {
-      "break_sound": {
-        "sound_id": "minecraft:block.straw_bed.break_leave"
-      },
+      "break_sound": "minecraft:block.straw_bed.break",
       "fall_sound": "minecraft:block.straw_bed.fall",
       "hit_sound": "minecraft:block.straw_bed.hit",
       "place_sound": "minecraft:block.straw_bed.place",
