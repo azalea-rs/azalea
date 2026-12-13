@@ -10,7 +10,7 @@ declare_state_packets!(LoginPacket,
         login_finished,
         setup_compression,
         custom_query,
-        cookie_request,
+        cookie_request: super::common::c_cookie_request,
         apply_options,
     ],
     Serverbound => [
@@ -18,7 +18,7 @@ declare_state_packets!(LoginPacket,
         key,
         custom_query_answer,
         login_acknowledged,
-        cookie_response,
+        cookie_response: super::common::s_cookie_response,
         options_applied,
     ]
 );

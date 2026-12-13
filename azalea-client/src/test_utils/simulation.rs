@@ -14,14 +14,15 @@ use azalea_core::{
 };
 use azalea_entity::metadata::PlayerMetadataBundle;
 use azalea_protocol::{
-    common::client_information::ClientInformation,
+    common::{client_information::ClientInformation, player_spawn_info::CommonPlayerSpawnInfo},
     packets::{
         ConnectionProtocol, Packet, ProtocolPacket,
-        common::CommonPlayerSpawnInfo,
-        config::{ClientboundFinishConfiguration, ClientboundRegistryData},
+        config::{
+            ClientboundConfigPacket, ClientboundFinishConfiguration, ClientboundRegistryData,
+        },
         game::{
-            ClientboundAddEntity, ClientboundLevelChunkWithLight, ClientboundLogin,
-            ClientboundRespawn, ServerboundGamePacket,
+            ClientboundAddEntity, ClientboundGamePacket, ClientboundLevelChunkWithLight,
+            ClientboundLogin, ClientboundPing, ClientboundRespawn, ServerboundGamePacket,
             c_level_chunk_with_light::ClientboundLevelChunkPacketData,
             c_light_update::ClientboundLightUpdatePacketData,
         },
@@ -103,6 +104,13 @@ impl Simulation {
             raw_conn.injected_clientbound_packets.push(buf);
         });
     }
+    pub fn receive_game_ping_packet(&mut self, id: u32) {
+        self.receive_packet::<ClientboundGamePacket>(ClientboundPing { id });
+    }
+    pub fn receive_config_ping_packet(&mut self, id: u32) {
+        self.receive_packet::<ClientboundConfigPacket>(ClientboundPing { id });
+    }
+
     pub fn write_message(&mut self, message: impl Message) {
         self.app.world_mut().write_message(message);
     }

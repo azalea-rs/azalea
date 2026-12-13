@@ -1,5 +1,5 @@
 use azalea_client::ClientInformation;
-use azalea_protocol::packets::game;
+use azalea_protocol::packets::game::ServerboundClientInformation;
 use tracing::debug;
 
 use crate::{Client, client_impl::error::AzaleaResult};
@@ -20,22 +20,14 @@ impl Client {
     /// # Ok(())
     /// # }
     /// ```
-    pub fn set_client_information(
-        &self,
-        client_information: ClientInformation,
-    ) -> AzaleaResult<()> {
+    pub fn set_client_information(&self, information: ClientInformation) -> AzaleaResult<()> {
         self.query_self::<&mut ClientInformation, _>(|mut ci| {
-            *ci = client_information.clone();
+            *ci = information.clone();
         })?;
 
         if self.logged_in() {
-            debug!(
-                "Sending client information (already logged in): {:?}",
-                client_information
-            );
-            self.write_packet(game::s_client_information::ServerboundClientInformation {
-                client_information,
-            });
+            debug!("Sending client information (already logged in): {information:?}");
+            self.write_packet(ServerboundClientInformation { information });
         }
 
         Ok(())

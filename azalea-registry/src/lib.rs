@@ -112,30 +112,25 @@ impl<D: Registry, C: AzBuf> AzBuf for CustomRegistry<D, C> {
 
 #[derive(Clone, PartialEq)]
 pub enum HolderSet<D> {
-    Direct {
-        contents: Vec<D>,
-    },
-    Named {
-        key: Identifier,
-        contents: Vec<Identifier>,
-    },
+    Direct { contents: Vec<D> },
+    Named { key: Identifier, contents: Vec<D> },
 }
 impl<D: AzBuf> AzBuf for HolderSet<D> {
     fn azalea_read(ctx: azalea_buf::Ctx, buf: &mut Cursor<&[u8]>) -> Result<Self, BufReadError> {
         let size = i32::azalea_read_var(ctx, buf)?.wrapping_sub(1);
-        if size == -1 {
+        Ok(if size == -1 {
             let key = Identifier::azalea_read(ctx, buf)?;
-            Ok(Self::Named {
+            Self::Named {
                 key,
                 contents: Vec::new(),
-            })
+            }
         } else {
             let mut contents = Vec::new();
             for _ in 0..size {
                 contents.push(D::azalea_read(ctx, buf)?);
             }
-            Ok(Self::Direct { contents })
-        }
+            Self::Direct { contents }
+        })
     }
     fn azalea_write(&self, ctx: azalea_buf::Ctx, buf: &mut impl Write) -> io::Result<()> {
         match self {
@@ -225,7 +220,7 @@ where
     pub fn contains(&self, value: D) -> bool {
         match self {
             HolderSet::Direct { contents } => contents.contains(&value),
-            HolderSet::Named { key: _, contents } => contents.contains(&Identifier::from(value)),
+            HolderSet::Named { key: _, contents } => contents.contains(&value),
         }
     }
 }

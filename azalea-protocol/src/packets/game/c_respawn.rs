@@ -1,7 +1,7 @@
 use azalea_buf::AzBuf;
 use azalea_protocol_macros::ClientboundGamePacket;
 
-use crate::packets::common::CommonPlayerSpawnInfo;
+use crate::common::player_spawn_info::CommonPlayerSpawnInfo;
 
 #[derive(AzBuf, ClientboundGamePacket, Clone, Debug, PartialEq)]
 pub struct ClientboundRespawn {

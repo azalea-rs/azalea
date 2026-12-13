@@ -3,13 +3,13 @@ use std::io::{self, Cursor, Write};
 use azalea_buf::{AzBuf, AzBufVar, BufReadError, assert_same_variants, impl_azbuf_bitset};
 use azalea_codec::Codec;
 use azalea_core::{bitset::FixedBitSet, identifier::Identifier};
-use azalea_protocol_macros::ClientboundGamePacket;
+use azalea_protocol_macros::{ClientboundConfigPacket, ClientboundGamePacket};
 use azalea_registry::builtin::{CommandArgumentKind, CommandSuggestionKind};
 use tracing::warn;
 
 use crate::common::min_max_bounds::MinMaxBounds;
 
-#[derive(AzBuf, ClientboundGamePacket, Clone, Debug, PartialEq)]
+#[derive(AzBuf, ClientboundGamePacket, ClientboundConfigPacket, Clone, Debug, PartialEq)]
 pub struct ClientboundCommands {
     pub entries: Vec<Entry>,
     #[var]

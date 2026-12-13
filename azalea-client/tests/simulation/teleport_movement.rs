@@ -10,9 +10,9 @@ use azalea_protocol::{
     packets::{
         ConnectionProtocol,
         game::{
-            ClientboundBlockUpdate, ClientboundForgetLevelChunk, ClientboundPing,
-            ClientboundPlayerPosition, ClientboundSetChunkCacheCenter, ClientboundSetEntityMotion,
-            ServerboundGamePacket, ServerboundMovePlayerPos,
+            ClientboundBlockUpdate, ClientboundForgetLevelChunk, ClientboundPlayerPosition,
+            ClientboundSetChunkCacheCenter, ClientboundSetEntityMotion, ServerboundGamePacket,
+            ServerboundMovePlayerPos,
         },
     },
 };
@@ -56,7 +56,7 @@ fn test_teleport_movement() {
 
     // now teleport to a far-away location
     tracing::info!("meow!");
-    simulation.receive_packet(ClientboundPing { id: 1 });
+    simulation.receive_game_ping_packet(1);
     simulation.receive_packet(ClientboundPlayerPosition {
         id: 2,
         change: PositionMoveRotation {
@@ -66,7 +66,7 @@ fn test_teleport_movement() {
         },
         relative: RelativeMovements::all_absolute(),
     });
-    simulation.receive_packet(ClientboundPing { id: 2 });
+    simulation.receive_game_ping_packet(2);
     simulation.tick();
     sent_packets.expect_pong(1);
     sent_packets.expect("AcceptTeleportation", |p| {
@@ -93,7 +93,7 @@ fn test_teleport_movement() {
         pos: ChunkPos { x: 1, z: 23 },
     });
     simulation.receive_packet(ClientboundSetChunkCacheCenter { x: 625, z: 0 });
-    simulation.receive_packet(ClientboundPing { id: 3 });
+    simulation.receive_game_ping_packet(3);
     simulation.receive_packet(ClientboundPlayerPosition {
         id: 3,
         change: PositionMoveRotation {
@@ -103,7 +103,7 @@ fn test_teleport_movement() {
         },
         relative: RelativeMovements::all_absolute(),
     });
-    simulation.receive_packet(ClientboundPing { id: 4 });
+    simulation.receive_game_ping_packet(4);
     simulation.receive_packet(ClientboundSetEntityMotion {
         id: MinecraftEntityId(0),
         delta: LpVec3::from(Vec3::from(PositionDelta8 {
@@ -112,7 +112,7 @@ fn test_teleport_movement() {
             za: 0,
         })),
     });
-    simulation.receive_packet(ClientboundPing { id: 5 });
+    simulation.receive_game_ping_packet(5);
     simulation.tick();
 
     sent_packets.expect_pong(3);

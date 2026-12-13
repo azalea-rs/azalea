@@ -7,7 +7,7 @@ pub mod min_max_bounds;
 pub mod movements;
 pub mod number_formatting;
 pub mod optional_nbt_tag;
+pub mod player_spawn_info;
 pub mod recipe;
-pub mod server_links;
 pub mod sign_text_slot;
 pub mod tags;
