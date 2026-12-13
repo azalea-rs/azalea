@@ -88,8 +88,8 @@ pub fn generate(input: &DeclareMenus) -> TokenStream {
             /// Returns whether the given protocol index is in the player's hotbar.
             ///
             /// Equivalent to `Player::HOTBAR_SLOTS.contains(&i)`.
-            pub fn is_hotbar_slot(i: usize) -> bool {
-                Self::HOTBAR_SLOTS.contains(&i)
+            pub fn is_hotbar_slot(i: impl Into<usize>) -> bool {
+                Self::HOTBAR_SLOTS.contains(&i.into())
             }
         }
 
@@ -99,7 +99,7 @@ pub fn generate(input: &DeclareMenus) -> TokenStream {
             /// Get a mutable reference to the [`ItemStack`] at the given protocol index.
             ///
             /// If you're trying to get an item in a menu without caring about
-            /// protocol indexes, you should just `match` it and index the
+            /// protocol indices, you should just `match` it and index the
             /// [`ItemStack`] you get.
             ///
             /// Use [`Menu::slot`] if you don't need a mutable reference to the slot.
@@ -108,7 +108,8 @@ pub fn generate(input: &DeclareMenus) -> TokenStream {
             ///
             /// Returns `None` if the index is out of bounds.
             #[inline]
-            pub fn slot_mut(&mut self, i: usize) -> Option<&mut ItemStack> {
+            pub fn slot_mut(&mut self, i: impl Into<usize>) -> Option<&mut ItemStack> {
+                let i = i.into();
                 Some(match self {
                     #slot_mut_match_variants
                 })
@@ -117,7 +118,7 @@ pub fn generate(input: &DeclareMenus) -> TokenStream {
             /// Get a reference to the [`ItemStack`] at the given protocol index.
             ///
             /// If you're trying to get an item in a menu without caring about
-            /// protocol indexes, you should just `match` it and index the
+            /// protocol indices, you should just `match` it and index the
             /// [`ItemStack`] you get.
             ///
             /// Use [`Menu::slot_mut`] if you need a mutable reference to the slot.
@@ -125,7 +126,8 @@ pub fn generate(input: &DeclareMenus) -> TokenStream {
             /// # Errors
             ///
             /// Returns `None` if the index is out of bounds.
-            pub fn slot(&self, i: usize) -> Option<&ItemStack> {
+            pub fn slot(&self, i: impl Into<usize>) -> Option<&ItemStack> {
+                let i = i.into();
                 Some(match self {
                     #slot_match_variants
                 })
@@ -147,7 +149,7 @@ pub fn generate(input: &DeclareMenus) -> TokenStream {
 
             /// Return the contents of the menu, including the player's inventory.
             ///
-            /// The indexes in this will match up with [`Menu::slot_mut`].
+            /// The indices in this will match up with [`Menu::slot_mut`].
             ///
             /// If you don't want to include the player's inventory, use [`Menu::contents`]
             /// instead.
@@ -175,7 +177,7 @@ pub fn generate(input: &DeclareMenus) -> TokenStream {
                 })
             }
 
-            /// Get the range of slot indexes that contain the player's inventory.
+            /// Get the range of slot indices that contain the player's inventory.
             ///
             /// This may be different for each menu.
             pub fn player_slots_range(&self) -> RangeInclusive<usize> {
@@ -184,7 +186,7 @@ pub fn generate(input: &DeclareMenus) -> TokenStream {
                 }
             }
 
-            /// Get the range of slot indexes that contain the player's hotbar.
+            /// Get the range of slot indices that contain the player's hotbar.
             ///
             /// This may be different for each menu.
             ///
@@ -197,7 +199,7 @@ pub fn generate(input: &DeclareMenus) -> TokenStream {
                 ((*self.player_slots_range().end() - 8)..=*self.player_slots_range().end())
             }
 
-            /// Get the range of slot indexes that contain the player's inventory, not including the hotbar.
+            /// Get the range of slot indices that contain the player's inventory, not including the hotbar.
             ///
             /// This may be different for each menu.
             pub fn player_slots_without_hotbar_range(&self) -> RangeInclusive<usize> {
@@ -207,8 +209,8 @@ pub fn generate(input: &DeclareMenus) -> TokenStream {
             /// Returns whether the given index would be in the player's hotbar.
             ///
             /// Equivalent to `self.hotbar_slots_range().contains(&i)`.
-            pub fn is_hotbar_slot(&self, i: usize) -> bool {
-                self.hotbar_slots_range().contains(&i)
+            pub fn is_hotbar_slot(&self, i: impl Into<usize>) -> bool {
+                self.hotbar_slots_range().contains(&i.into())
             }
         }
     }

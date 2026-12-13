@@ -7,6 +7,7 @@ pub mod checksum;
 pub mod components;
 pub mod consume_effect;
 pub mod default_components;
+pub mod template;
 
 use std::{
     fmt::Debug,
@@ -298,34 +299,6 @@ impl From<(ItemKind, i32)> for ItemStackData {
     }
 }
 
-#[derive(Codec, Clone, Default, Debug, PartialEq, AzBuf)]
-#[codec(try_from = ItemKind)]
-pub struct ItemStackTemplate {
-    #[codec(rename = "id")]
-    pub kind: ItemKind,
-    #[var]
-    #[codec(optional, default = 1)]
-    pub count: i32,
-    #[codec(optional, rename = "components")]
-    pub component_patch: DataComponentPatch,
-}
-impl ItemStackTemplate {
-    pub fn with_component<T: components::DataComponentTrait>(
-        mut self,
-        component: impl Into<Option<T>>,
-    ) -> Self {
-        let component: Option<T> = component.into();
-        let component: Option<DataComponent> = component.map(|c| c.into());
-        self.component_patch.insert_component(T::KIND, component);
-        self
-    }
-}
-impl From<ItemKind> for ItemStackTemplate {
-    fn from(kind: ItemKind) -> Self {
-        Self {
-            kind,
-            count: 1,
-            component_patch: Default::default(),
-        }
-    }
-}
+#[doc(hidden)]
+#[deprecated = "moved to `item::template::ItemStackTemplate`."]
+pub type ItemStackTemplate = crate::item::template::ItemStackTemplate;

@@ -7,7 +7,7 @@ use azalea_buf::AzBuf;
 use azalea_chat::FormattedText;
 use azalea_core::identifier::Identifier;
 use azalea_protocol_macros::ClientboundGamePacket;
-use azalea_registry::item::ItemStackTemplate;
+use azalea_registry::item::template::ItemStackTemplate;
 use indexmap::IndexMap;
 
 #[derive(AzBuf, ClientboundGamePacket, Clone, Debug, PartialEq)]

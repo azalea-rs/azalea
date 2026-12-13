@@ -30,8 +30,8 @@ use crate::{
     data::{self, BannerPatternKind, DamageKind, Enchantment, TrimMaterialKind, TrimPatternKind},
     holder::sound::SoundEvent,
     item::{
-        ItemStackTemplate, checksum::Checksum, components::patch::DataComponents,
-        consume_effect::ConsumeEffect,
+        checksum::Checksum, components::patch::DataComponents, consume_effect::ConsumeEffect,
+        template::ItemStackTemplate,
     },
 };
 

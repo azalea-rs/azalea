@@ -8,7 +8,7 @@ use azalea_core::{
 };
 use azalea_registry_builtin::builtin::BlockKind;
 
-use crate::{builtin::ParticleKind, item::ItemStackTemplate};
+use crate::{builtin::ParticleKind, item::template::ItemStackTemplate};
 
 // the order of this enum must be kept in sync with ParticleKind, otherwise
 // we get errors parsing particles.
