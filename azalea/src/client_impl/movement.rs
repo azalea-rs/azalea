@@ -13,8 +13,8 @@ impl Client {
     ///
     /// If you're making a realistic client, calling this function every tick is
     /// recommended.
-    pub fn set_jumping(&self, jumping: bool) -> AzaleaResult<()> {
-        self.query_self::<&mut Jumping, _>(|mut j| **j = jumping)
+    pub fn set_jumping(&self, jumping: bool) {
+        let _ = self.query_self::<&mut Jumping, _>(|mut j| **j = jumping);
     }
 
     /// Returns whether the player will try to jump next tick.
@@ -22,8 +22,9 @@ impl Client {
         self.component::<Jumping>().map(|j| **j).unwrap_or_default()
     }
 
-    pub fn set_crouching(&self, crouching: bool) -> AzaleaResult<()> {
-        self.query_self::<&mut ClientMovementState, _>(|mut p| p.trying_to_crouch = crouching)
+    pub fn set_crouching(&self, crouching: bool) {
+        let _ =
+            self.query_self::<&mut ClientMovementState, _>(|mut p| p.trying_to_crouch = crouching);
     }
 
     /// Whether the client is currently trying to sneak.
@@ -40,10 +41,10 @@ impl Client {
     /// is pitch (looking up and down, between -90 to 90).
     ///
     /// You can get these numbers from the vanilla f3 screen.
-    pub fn set_direction(&self, y_rot: f32, x_rot: f32) -> AzaleaResult<()> {
-        self.query_self::<&mut LookDirection, _>(|mut ld| {
+    pub fn set_direction(&self, y_rot: f32, x_rot: f32) {
+        let _ = self.query_self::<&mut LookDirection, _>(|mut ld| {
             ld.update(LookDirection::new(y_rot, x_rot));
-        })
+        });
     }
 
     /// Returns the direction the client is looking.
