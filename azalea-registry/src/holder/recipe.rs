@@ -6,8 +6,8 @@ use indexmap::IndexMap;
 use crate::{
     HolderSet,
     item::{
-        ItemStackTemplate,
         components::{FireworkExplosionShape, TrimPattern, patch::DataComponentPatch},
+        template::ItemStackTemplate,
     },
 };
 

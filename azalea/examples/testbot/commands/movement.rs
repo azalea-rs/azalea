@@ -173,25 +173,25 @@ pub fn register(commands: &mut Dispatcher) {
 
     commands.register(literal("north").executes(|ctx: &Ctx| {
         let source = ctx.source.lock();
-        source.bot.set_direction(180., 0.)?;
+        source.bot.set_direction(180., 0.);
         source.reply("ok");
         Ok(1)
     }));
     commands.register(literal("south").executes(|ctx: &Ctx| {
         let source = ctx.source.lock();
-        source.bot.set_direction(0., 0.)?;
+        source.bot.set_direction(0., 0.);
         source.reply("ok");
         Ok(1)
     }));
     commands.register(literal("east").executes(|ctx: &Ctx| {
         let source = ctx.source.lock();
-        source.bot.set_direction(-90., 0.)?;
+        source.bot.set_direction(-90., 0.);
         source.reply("ok");
         Ok(1)
     }));
     commands.register(literal("west").executes(|ctx: &Ctx| {
         let source = ctx.source.lock();
-        source.bot.set_direction(90., 0.)?;
+        source.bot.set_direction(90., 0.);
         source.reply("ok");
         Ok(1)
     }));
@@ -206,21 +206,21 @@ pub fn register(commands: &mut Dispatcher) {
             .then(argument("enabled", bool()).executes(|ctx: &Ctx| {
                 let jumping = get_bool(ctx, "enabled").unwrap();
                 let source = ctx.source.lock();
-                source.bot.set_jumping(jumping)?;
+                source.bot.set_jumping(jumping);
                 Ok(1)
             })),
     );
 
     let sneak = |ctx: &Ctx| {
         let source = ctx.source.lock();
-        source.bot.set_crouching(!source.bot.crouching())?;
+        source.bot.set_crouching(!source.bot.crouching());
         source.reply("ok");
         Ok(1)
     };
     let sneak_enabled = argument("enabled", bool()).executes(|ctx: &Ctx| {
         let sneaking = get_bool(ctx, "enabled").unwrap();
         let source = ctx.source.lock();
-        source.bot.set_crouching(sneaking)?;
+        source.bot.set_crouching(sneaking);
         Ok(1)
     });
     commands.register(literal("sneak").executes(sneak).then(sneak_enabled.clone()));
