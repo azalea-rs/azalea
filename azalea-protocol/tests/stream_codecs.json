@@ -4874,7 +4874,21 @@
     "method": "ofMember"
   },
   "net.minecraft.network.protocol.game.ClientboundTakeItemEntityPacket::STREAM_CODEC": {
-    "method": "ofMember"
+    "method": "composite",
+    "fields": [
+      {
+        "name": "itemId",
+        "type": "net.minecraft.network.codec.ByteBufCodecs::VAR_INT"
+      },
+      {
+        "name": "playerId",
+        "type": "net.minecraft.network.codec.ByteBufCodecs::VAR_INT"
+      },
+      {
+        "name": "amount",
+        "type": "net.minecraft.network.codec.ByteBufCodecs::VAR_INT"
+      }
+    ]
   },
   "net.minecraft.network.protocol.game.ClientboundTeleportEntityPacket::STREAM_CODEC": {
     "method": "composite",
@@ -8970,6 +8984,10 @@
   "net.minecraft.world.item.component.TooltipDisplay::STREAM_CODEC": {
     "method": "composite",
     "fields": [
+      {
+        "name": "splitLines",
+        "type": "net.minecraft.network.codec.ByteBufCodecs::BOOL"
+      },
       {
         "name": "hideTooltip",
         "type": "net.minecraft.network.codec.ByteBufCodecs::BOOL"
