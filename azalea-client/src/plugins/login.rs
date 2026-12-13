@@ -1,26 +1,17 @@
-#[cfg(feature = "online-mode")]
-use azalea_auth::sessionserver::ClientSessionServerError;
-use azalea_crypto::key_exchange::{
-    IvGenerator, IvPair, PublicPeerInfo, SessionKeyExchange, SessionKeys,
-};
 use azalea_protocol::{
-    connect::Proxy,
-    packets::{
-        PROTOCOL_VERSION,
-        login::{ClientboundKey, ServerboundCustomQueryAnswer, ServerboundKey},
-    },
+    account::{Account, AuthWithAccountError},
+    packets::login::{ClientboundKey, ServerboundCustomQueryAnswer, c_key::KeyExchangeData},
 };
 use bevy_app::prelude::*;
 use bevy_ecs::prelude::*;
 use bevy_tasks::{IoTaskPool, Task, futures_lite::future};
-use thiserror::Error;
 use tracing::{debug, error, trace, warn};
 
 use super::{
     connection::RawConnection,
-    packet::login::{ReceiveCustomQueryEvent, ReceiveKeyEvent, SendLoginPacketEvent},
+    packet::login::{ReceiveCustomQueryEvent, SendLoginPacketEvent},
 };
-use crate::{account::Account, join::ConnectOpts};
+use crate::join::ConnectOpts;
 
 /// Some systems that run during the `login` state.
 pub struct LoginPlugin;
@@ -29,6 +20,13 @@ impl Plugin for LoginPlugin {
         app.add_observer(handle_receive_hello_event)
             .add_systems(Update, (poll_auth_task, reply_to_custom_queries));
     }
+}
+
+#[derive(Clone, Debug, EntityEvent)]
+pub struct ReceiveKeyEvent {
+    pub entity: Entity,
+    pub account: Account,
+    pub packet: ClientboundKey,
 }
 
 fn handle_receive_hello_event(
@@ -52,7 +50,12 @@ fn handle_receive_hello_event(
         None
     };
 
-    let task = task_pool.spawn(async { auth_with_account(account, packet, connect_opts).await });
+    let task = task_pool.spawn(async {
+        async_compat::Compat::new(async move {
+            account.join_from_key_packet(packet, connect_opts).await
+        })
+        .await
+    });
     commands.entity(client).insert(AuthTask(task));
 }
 
@@ -74,7 +77,7 @@ pub fn poll_auth_task(
                 .insert(IsAuthenticated);
             match poll_res {
                 Ok(res) => {
-                    send_keys(&mut raw_conn, res.session_keys, res.iv_seeds, res.signature);
+                    raw_conn.send_keys(res);
                 }
                 Err(err) => {
                     error!("Error during authentication: {err:?}");
@@ -83,117 +86,9 @@ pub fn poll_auth_task(
         }
     }
 }
-fn send_keys(
-    raw_conn: &mut RawConnection,
-    session_keys: SessionKeys,
-    iv_seeds: IvPair,
-    signature: [u8; 32],
-) {
-    let client_key = session_keys.peer_client.public_key.clone();
-
-    raw_conn.pending_opts.encryption = Some(Box::new((session_keys, iv_seeds)));
-
-    let packet = ServerboundKey {
-        client_key,
-        signature,
-    };
-
-    if let Err(e) = raw_conn.write(Default::default(), packet) {
-        error!("Error sending key packet: {e:?}");
-    }
-}
 
 #[derive(Component)]
-pub struct AuthTask(Task<Result<AuthWithAccountResponse, AuthWithAccountError>>);
-
-#[derive(Debug, Error)]
-pub enum AuthWithAccountError {
-    #[error("Failed to encrypt the challenge from the server for {0:?}")]
-    Encryption(ClientboundKey),
-    #[cfg(feature = "online-mode")]
-    #[error("{0}")]
-    SessionServer(#[from] ClientSessionServerError),
-    #[cfg(feature = "online-mode")]
-    #[error("Couldn't refresh access token: {0}")]
-    Auth(#[from] azalea_auth::AuthError),
-}
-
-pub struct AuthWithAccountResponse {
-    pub session_keys: SessionKeys,
-    pub iv_seeds: IvPair,
-    pub signature: [u8; 32],
-}
-
-pub fn key_exchange_data(username: &str, packet: &ClientboundKey) -> AuthWithAccountResponse {
-    let session_key_exchange = SessionKeyExchange::new_client_side(
-        username,
-        PROTOCOL_VERSION,
-        packet.salt,
-        packet.should_authenticate,
-    );
-    let session_keys = session_key_exchange.create_session_keys(PublicPeerInfo {
-        public_key: packet.server_key.clone(),
-        name: packet.server_id.clone(),
-    });
-    let signature = session_keys.integrity_digest();
-    let pending_iv_seeds = IvGenerator::new(&signature).generate_pair();
-
-    AuthWithAccountResponse {
-        session_keys,
-        iv_seeds: pending_iv_seeds,
-        signature,
-    }
-}
-
-pub async fn auth_with_account(
-    account: Account,
-    packet: ClientboundKey,
-    proxy: Option<Proxy>,
-) -> Result<AuthWithAccountResponse, AuthWithAccountError> {
-    let return_data = key_exchange_data(account.username(), &packet);
-
-    if !packet.should_authenticate
-        || account.access_token().is_none()
-        || cfg!(not(feature = "online-mode"))
-    {
-        return Ok(return_data);
-    }
-
-    // keep track of the number of times we tried authenticating so we can
-    // give up after too many
-    let mut attempts: usize = 1;
-
-    let proxy = proxy.map(Proxy::into);
-
-    while let Err(err) = {
-        let proxy = proxy.clone();
-        // this is necessary since reqwest usually depends on tokio and
-        // we're using `futures` here
-        async_compat::Compat::new(async {
-            account
-                .join(&return_data.session_keys.keys_auth_digest(), proxy)
-                .await
-        })
-        .await
-    } {
-        if attempts >= 2 {
-            // if this is the second attempt and we failed
-            // both times, give up
-            return Err(err.into());
-        }
-        type E = ClientSessionServerError;
-        if matches!(err, E::InvalidSession | E::ForbiddenOperation) {
-            // uh oh, we got an invalid session and have
-            // to reauthenticate now
-            async_compat::Compat::new(account.refresh()).await?;
-        } else {
-            return Err(err.into());
-        }
-        attempts += 1;
-    }
-
-    Ok(return_data)
-}
+pub struct AuthTask(Task<Result<KeyExchangeData, AuthWithAccountError>>);
 
 pub fn reply_to_custom_queries(
     mut commands: Commands,

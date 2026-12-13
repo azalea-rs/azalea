@@ -12,9 +12,9 @@ use std::sync::{
     atomic::{self, AtomicBool},
 };
 
-use azalea_client::{account::Account, client_chat::ChatPacket, join::ConnectOpts};
+use azalea_client::{client_chat::ChatPacket, join::ConnectOpts};
 use azalea_entity::LocalEntity;
-use azalea_protocol::address::ResolvedAddr;
+use azalea_protocol::{account::Account, address::ResolvedAddr};
 use azalea_world::Worlds;
 use bevy_app::{AppExit, PluginGroup, PluginGroupBuilder};
 use bevy_ecs::prelude::*;

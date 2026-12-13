@@ -418,7 +418,6 @@ dependencies = [
  "azalea-buf",
  "base32",
  "cfb8",
- "criterion",
  "hmac-sha256",
  "md-5 0.11.0",
  "num-bigint",

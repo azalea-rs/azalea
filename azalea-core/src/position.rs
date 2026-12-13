@@ -834,6 +834,10 @@ impl From<Vec3> for ChunkBlockPos {
     }
 }
 
+#[deprecated = "biomes now have the same precision as blocks"]
+#[doc(hidden)]
+pub type ChunkBiomePos = ChunkBlockPos;
+
 impl Display for BlockPos {
     /// Display a block position as `x y z`.
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {

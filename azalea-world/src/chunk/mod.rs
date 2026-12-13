@@ -145,7 +145,7 @@ impl Chunk {
 
     /// Get the [`BiomeId`] at the given position, or `None` if it's out of
     /// bounds.
-    pub fn get_biome_id(&self, pos: &ChunkBlockPos, min_y: i32) -> Option<BiomeId> {
+    pub fn get_biome_id(&self, pos: ChunkBlockPos, min_y: i32) -> Option<BiomeId> {
         if pos.y < min_y {
             // y position is out of bounds
             return None;
@@ -165,7 +165,7 @@ impl Chunk {
     pub fn get_biome(
         &self,
         registries: &Registries,
-        pos: &ChunkBlockPos,
+        pos: ChunkBlockPos,
         min_y: i32,
     ) -> Option<Biome> {
         self.get_biome_id(pos, min_y)

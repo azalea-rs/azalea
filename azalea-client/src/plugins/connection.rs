@@ -23,7 +23,11 @@ use azalea_protocol::{
         ConnectionProtocol, Packet, ProtocolPacket,
         config::ClientboundConfigPacket,
         game::ClientboundGamePacket,
-        login::{ClientboundLoginPacket, c_apply_options::ConnectionOptions},
+        login::{
+            ClientboundLoginPacket,
+            c_apply_options::{ConnectionOpts, PendingConnectionOpts},
+            c_key::KeyExchangeData,
+        },
     },
     read::{ReadPacketError, deserialize_packet},
     write::serialize_packet,
@@ -263,12 +267,6 @@ pub struct RawConnection {
     pub pending_opts: PendingConnectionOpts,
 }
 
-#[derive(Default, Clone)]
-pub struct PendingConnectionOpts {
-    pub compression_threshold: Option<u32>,
-    pub encryption: Option<Box<(SessionKeys, IvPair)>>,
-}
-
 impl RawConnection {
     pub fn new(
         reader: RawReadConnection,
@@ -336,6 +334,13 @@ impl RawConnection {
 
     pub fn net_conn(&mut self) -> Option<&mut NetworkConnection> {
         self.network.as_mut()
+    }
+
+    pub fn send_keys(&mut self, data: KeyExchangeData) {
+        if let Err(e) = self.write(Default::default(), data.to_serverbound_key()) {
+            error!("Error sending key packet: {e:?}");
+        }
+        self.pending_opts.set_encryption(data);
     }
 }
 
@@ -442,12 +447,12 @@ impl NetworkConnection {
     }
 
     /// Apply the compression and encryption options.
-    pub fn apply_options(&mut self, options: &ConnectionOptions, pending: &PendingConnectionOpts) {
+    pub fn apply_options(&mut self, options: &ConnectionOpts, pending: &PendingConnectionOpts) {
         if options.compression {
-            self.set_compression_threshold(pending.compression_threshold);
+            self.set_compression_threshold(pending.compression_threshold());
         }
         if options.encryption {
-            let Some((session_keys, iv_seeds)) = pending.encryption.as_deref() else {
+            let Some((session_keys, iv_seeds)) = pending.encryption() else {
                 warn!("secret key not initialized");
                 return;
             };

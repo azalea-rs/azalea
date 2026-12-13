@@ -6,9 +6,6 @@ edition.workspace = true
 license.workspace = true
 repository.workspace = true
 
-[dev-dependencies]
-criterion.workspace = true
-
 [dependencies]
 aes.workspace = true
 azalea-buf.workspace = true
@@ -27,10 +24,6 @@ spki = { workspace = true, features = ["alloc"] }
 
 [features]
 signing = ["dep:rsa", "dep:sha2"]
-
-[[bench]]
-harness = false
-name = "my_benchmark"
 
 [lints]
 workspace = true

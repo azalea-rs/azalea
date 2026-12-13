@@ -3,12 +3,16 @@
 
 mod events;
 
-use azalea_protocol::packets::{
-    ConnectionProtocol,
-    login::{
-        ClientboundApplyOptions, ClientboundCookieRequest, ClientboundCustomQuery, ClientboundKey,
-        ClientboundLoginDisconnect, ClientboundLoginFinished, ClientboundLoginPacket,
-        ClientboundSetupCompression, ServerboundLoginAcknowledged, ServerboundOptionsApplied,
+use azalea_protocol::{
+    account::Account,
+    packets::{
+        ConnectionProtocol,
+        login::{
+            ClientboundApplyOptions, ClientboundCookieRequest, ClientboundCustomQuery,
+            ClientboundKey, ClientboundLoginDisconnect, ClientboundLoginFinished,
+            ClientboundLoginPacket, ClientboundSetupCompression, ServerboundLoginAcknowledged,
+            ServerboundOptionsApplied,
+        },
     },
 };
 use bevy_ecs::prelude::*;
@@ -17,8 +21,9 @@ use tracing::{debug, error, warn};
 
 use super::as_system;
 use crate::{
-    InConfigState, account::Account, connection::RawConnection, cookies::RequestCookieEvent,
-    disconnect::DisconnectEvent, packet::declare_packet_handlers, player::GameProfileComponent,
+    InConfigState, connection::RawConnection, cookies::RequestCookieEvent,
+    disconnect::DisconnectEvent, login::ReceiveKeyEvent, packet::declare_packet_handlers,
+    player::GameProfileComponent,
 };
 
 pub fn process_packet(ecs: &mut World, player: Entity, packet: &ClientboundLoginPacket) {
@@ -119,7 +124,8 @@ impl LoginPacketHandler<'_> {
             let mut conn = query
                 .get_mut(self.player)
                 .expect("RawConnection component should be present when receiving packets");
-            conn.pending_opts.compression_threshold = Some(p.compression_threshold as u32);
+            conn.pending_opts
+                .set_compression_threshold(p.compression_threshold);
         })
     }
     pub fn custom_query(&mut self, p: &ClientboundCustomQuery) {

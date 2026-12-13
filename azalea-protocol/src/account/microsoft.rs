@@ -298,7 +298,7 @@ impl Account {
     /// This will refresh the given token if it's expired.
     ///
     /// ```
-    /// # use azalea_client::Account;
+    /// # use azalea_protocol::account::Account;
     /// # async fn example() -> Result<(), Box<dyn std::error::Error>> {
     /// let client = reqwest::Client::new();
     ///

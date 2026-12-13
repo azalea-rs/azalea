@@ -8,8 +8,11 @@ use std::{
     time::Duration,
 };
 
-use azalea_client::{DefaultPlugins, account::Account, start_ecs_runner};
-use azalea_protocol::address::{ResolvableAddr, ResolvedAddr};
+use azalea_client::{DefaultPlugins, start_ecs_runner};
+use azalea_protocol::{
+    account::Account,
+    address::{ResolvableAddr, ResolvedAddr},
+};
 use azalea_world::Worlds;
 use bevy_app::{App, AppExit, Plugins, SubApp};
 use bevy_ecs::{component::Component, resource::Resource};

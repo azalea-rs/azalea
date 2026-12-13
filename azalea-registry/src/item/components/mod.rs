@@ -1324,6 +1324,8 @@ pub struct ShulkerColor {
 #[derive(AzBuf, Clone, Debug, PartialEq, Codec)]
 pub struct TooltipDisplay {
     #[codec(optional)]
+    pub split_lines: bool,
+    #[codec(optional)]
     pub hide_tooltip: bool,
     #[codec(optional)]
     pub hidden_components: Vec<DataComponentKind>,

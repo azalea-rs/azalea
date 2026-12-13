@@ -21,8 +21,8 @@ use std::{
     sync::{Arc, LazyLock},
 };
 
-use azalea_auth::{AuthOpts, sessionserver::ClientSessionServerError};
 use azalea_protocol::{
+    account::Account,
     address::ServerAddr,
     connect::Connection,
     packets::{
@@ -33,8 +33,7 @@ use azalea_protocol::{
             s_intention::ServerboundIntention,
         },
         login::{
-            ClientboundLoginPacket, ServerboundKey, ServerboundLoginPacket,
-            s_hello::ServerboundHello,
+            ClientboundLoginPacket, ServerboundLoginPacket, c_apply_options::PendingConnectionOpts,
         },
         status::{
             ServerboundStatusPacket,
@@ -46,14 +45,12 @@ use azalea_protocol::{
     resolver::resolve_address,
 };
 use futures::FutureExt;
-use parking_lot::Mutex;
 use tokio::{
     fs::File,
     io::AsyncWriteExt,
     net::{TcpListener, TcpStream},
 };
 use tracing::{Level, debug, error, info, warn};
-use uuid::Uuid;
 
 /// The address that the proxy server will be created at.
 const LISTEN_ADDR: &str = "127.0.0.1:25566";
@@ -245,17 +242,10 @@ async fn proxy_conn(
 
     // login
     server_conn
-        .write(
-            Default::default(),
-            ServerboundHello {
-                name: account.username().to_owned(),
-                profile_id: account.uuid(),
-            },
-        )
+        .write(Default::default(), account.hello_packet())
         .await?;
 
-    let mut pending_compression_threshold = 0;
-    let mut pending_secret_key = None;
+    let mut pending = PendingConnectionOpts::default();
 
     let (server_conn, login_finished) = loop {
         let packet = server_conn.read(Default::default()).await?;
@@ -265,64 +255,19 @@ async fn proxy_conn(
         match packet {
             ClientboundLoginPacket::Key(p) => {
                 debug!("Got encryption request");
-                let e = azalea_crypto::encrypt(&p.public_key, &p.challenge).unwrap();
 
-                if let Some(access_token) = account.access_token() {
-                    // keep track of the number of times we tried
-                    // authenticating so we can give up after too many
-                    let mut attempts: usize = 1;
-
-                    while let Err(e) = {
-                        server_conn
-                            .authenticate(&access_token, &account.uuid(), e.secret_key, &p, None)
-                            .await
-                    } {
-                        if attempts >= 2 {
-                            // if this is the second attempt and we failed
-                            // both times, give up
-                            return Err(e.into());
-                        }
-                        if matches!(
-                            e,
-                            ClientSessionServerError::InvalidSession
-                                | ClientSessionServerError::ForbiddenOperation
-                        ) {
-                            // uh oh, we got an invalid session and have
-                            // to reauthenticate now
-                            account.refresh().await?;
-                        } else {
-                            return Err(e.into());
-                        }
-                        attempts += 1;
-                    }
-                }
-
+                let data = account.join_from_key_packet(p, None).await?;
                 server_conn
-                    .write(
-                        Default::default(),
-                        ServerboundKey {
-                            key_bytes: e.encrypted_public_key,
-                            encrypted_challenge: e.encrypted_challenge,
-                        },
-                    )
+                    .write(Default::default(), data.to_serverbound_key())
                     .await?;
-
-                pending_secret_key = Some(e.secret_key);
+                pending.set_encryption(data);
             }
             ClientboundLoginPacket::SetupCompression(p) => {
                 debug!("Got compression request {:?}", p.compression_threshold);
-                pending_compression_threshold = p.compression_threshold;
+                pending.set_compression_threshold(p.compression_threshold);
             }
             ClientboundLoginPacket::ApplyOptions(p) => {
-                if p.options.compression {
-                    server_conn.set_compression_threshold(pending_compression_threshold);
-                }
-                if p.options.encryption {
-                    let Some(pending_secret_key) = pending_secret_key else {
-                        return Err("missing secret key".into());
-                    };
-                    server_conn.set_encryption_key(pending_secret_key);
-                }
+                server_conn.apply_opts(&p.options, &pending);
             }
             ClientboundLoginPacket::LoginFinished(p) => {
                 debug!(
@@ -488,86 +433,4 @@ async fn proxy_conn(
     )?;
 
     Ok(())
-}
-
-#[derive(Debug)]
-enum Account {
-    Microsoft {
-        cache_key: String,
-        username: String,
-        uuid: Uuid,
-        access_token: Mutex<String>,
-        // certs: Mutex<Option<String>>,
-    },
-    Offline {
-        username: String,
-    },
-}
-impl Account {
-    async fn microsoft(cache_key: &str) -> Result<Self, azalea_auth::AuthError> {
-        let minecraft_dir = minecraft_folder_path::minecraft_dir().unwrap_or_else(|| {
-            panic!(
-                "No {} environment variable found",
-                minecraft_folder_path::home_env_var()
-            )
-        });
-        let cache_file = minecraft_dir.join("azalea-auth.json");
-
-        let auth_result = azalea_auth::auth(
-            cache_key,
-            AuthOpts {
-                cache_file: Some(cache_file),
-                ..Default::default()
-            },
-        )
-        .await?;
-
-        Ok(Self::Microsoft {
-            cache_key: cache_key.to_owned(),
-            username: auth_result.profile.name,
-            uuid: auth_result.profile.id,
-            access_token: Mutex::new(auth_result.access_token),
-            // certs: Mutex::new(None),
-        })
-    }
-    fn offline(username: &str) -> Self {
-        Self::Offline {
-            username: username.to_owned(),
-        }
-    }
-
-    async fn refresh(&self) -> Result<(), azalea_auth::AuthError> {
-        match self {
-            Account::Microsoft {
-                cache_key,
-                access_token,
-                ..
-            } => {
-                let acc = Account::microsoft(cache_key).await?;
-                *access_token.lock() = acc.access_token().unwrap();
-            }
-            Account::Offline { .. } => {}
-        }
-
-        Ok(())
-    }
-
-    fn username(&self) -> &str {
-        match self {
-            Account::Microsoft { username, .. } => username,
-            Account::Offline { username } => username,
-        }
-    }
-    fn uuid(&self) -> Uuid {
-        match self {
-            Account::Microsoft { uuid, .. } => *uuid,
-            Account::Offline { username } => azalea_crypto::offline::generate_uuid(username),
-        }
-    }
-    fn access_token(&self) -> Option<String> {
-        match self {
-            Account::Microsoft { access_token, .. } => Some(access_token.lock().to_owned()),
-            Account::Offline { .. } => None,
-        }
-    }
 }

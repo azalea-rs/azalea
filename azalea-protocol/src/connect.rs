@@ -25,7 +25,7 @@ use tokio::{
         tcp::{OwnedReadHalf, OwnedWriteHalf, ReuniteError},
     },
 };
-use tracing::{error, info, trace};
+use tracing::{error, info, trace, warn};
 #[cfg(feature = "online-mode")]
 use uuid::Uuid;
 
@@ -35,7 +35,10 @@ use crate::{
         config::{ClientboundConfigPacket, ServerboundConfigPacket},
         game::{ClientboundGamePacket, ServerboundGamePacket},
         handshake::{ClientboundHandshakePacket, ServerboundHandshakePacket},
-        login::{ClientboundLoginPacket, ServerboundLoginPacket},
+        login::{
+            ClientboundLoginPacket, ServerboundLoginPacket,
+            c_apply_options::{ConnectionOpts, PendingConnectionOpts},
+        },
         status::{ClientboundStatusPacket, ServerboundStatusPacket},
     },
     read::{ReadPacketError, deserialize_packet, read_raw_packet, try_read_raw_packet},
@@ -74,11 +77,14 @@ pub struct WriteConnection<W: ProtocolPacket> {
 /// Join an offline-mode server and go through the handshake.
 /// ```rust,no_run
 /// use azalea_protocol::{
+///     account::Account,
 ///     connect::Connection,
 ///     packets::{
 ///         self, ClientIntention, PROTOCOL_VERSION,
 ///         handshake::ServerboundIntention,
-///         login::{ClientboundLoginPacket, ServerboundHello, ServerboundKey},
+///         login::{
+///             ClientboundLoginPacket, ServerboundKey, c_apply_options::PendingConnectionOpts,
+///         },
 ///     },
 ///     resolve,
 /// };
@@ -87,6 +93,7 @@ pub struct WriteConnection<W: ProtocolPacket> {
 /// async fn main() -> Result<(), Box<dyn std::error::Error>> {
 ///     let resolved_address = resolve::resolve_address(&"localhost".try_into().unwrap()).await?;
 ///     let mut conn = Connection::new(&resolved_address).await?;
+///     let account = Account::offline("bot");
 ///
 ///     // handshake
 ///     conn.write(
@@ -103,47 +110,25 @@ pub struct WriteConnection<W: ProtocolPacket> {
 ///     let mut conn = conn.login();
 ///
 ///     // login
-///     conn.write(
-///         Default::default(),
-///         ServerboundHello {
-///             name: "bot".to_owned(),
-///             profile_id: uuid::Uuid::nil(),
-///         },
-///     )
-///     .await?;
+///     conn.write(Default::default(), account.hello_packet())
+///         .await?;
 ///
-///     let mut pending_compression_threshold = 0;
-///     let mut pending_secret_key = None;
+///     let mut pending = PendingConnectionOpts::default();
 ///
 ///     let (conn, game_profile) = loop {
 ///         let packet = conn.read(Default::default()).await?;
 ///         match packet {
 ///             ClientboundLoginPacket::Key(p) => {
-///                 let e = azalea_crypto::encrypt(&p.public_key, &p.challenge).unwrap();
-///
-///                 conn.write(
-///                     Default::default(),
-///                     ServerboundKey {
-///                         key_bytes: e.encrypted_public_key,
-///                         encrypted_challenge: e.encrypted_challenge,
-///                     },
-///                 )
-///                 .await?;
-///                 pending_secret_key = Some(e.secret_key);
+///                 let data = account.join_from_key_packet(p, None).await?;
+///                 conn.write(Default::default(), data.to_serverbound_key())
+///                     .await?;
+///                 pending.set_encryption(data);
 ///             }
 ///             ClientboundLoginPacket::SetupCompression(p) => {
-///                 pending_compression_threshold = p.compression_threshold;
+///                 pending.set_compression_threshold(p.compression_threshold);
 ///             }
 ///             ClientboundLoginPacket::ApplyOptions(p) => {
-///                 if p.options.compression {
-///                     conn.set_compression_threshold(pending_compression_threshold);
-///                 }
-///                 if p.options.encryption {
-///                     let Some(pending_secret_key) = pending_secret_key else {
-///                         return Err("missing secret key".into());
-///                     };
-///                     conn.set_encryption_key(pending_secret_key);
-///                 }
+///                 conn.apply_opts(&p.options, &pending);
 ///             }
 ///             ClientboundLoginPacket::LoginFinished(p) => {
 ///                 break (conn.config(), p.game_profile);
@@ -353,6 +338,37 @@ where
     pub fn into_split_raw(self) -> (RawReadConnection, RawWriteConnection) {
         (self.reader.raw, self.writer.raw)
     }
+
+    /// Set our compression threshold, i.e. the maximum size that a packet is
+    /// allowed to be without getting compressed.
+    fn set_compression_threshold(&mut self, threshold: Option<u32>) {
+        self.reader.raw.compression_threshold = threshold;
+        self.writer.raw.compression_threshold = threshold;
+    }
+
+    /// Set the encryption keys for encrypting and decrypting packets.
+    fn set_encryption_key(&mut self, session_keys: &SessionKeys, iv_seeds: &IvPair) {
+        trace!("Enabled protocol encryption");
+
+        let inbound_keys = new_inbound_keys(session_keys, iv_seeds);
+        let outbound_keys = new_outbound_keys(session_keys, iv_seeds);
+
+        self.reader.raw.dec_cipher = Some(Box::new(inbound_keys));
+        self.writer.raw.enc_cipher = Some(Box::new(outbound_keys));
+    }
+
+    pub fn apply_opts(&mut self, opts: &ConnectionOpts, pending: &PendingConnectionOpts) {
+        if opts.compression {
+            self.set_compression_threshold(pending.compression_threshold());
+        }
+        if opts.encryption {
+            let Some((session_keys, iv_seeds)) = pending.encryption() else {
+                warn!("secret key not initialized");
+                return;
+            };
+            self.set_encryption_key(session_keys, iv_seeds);
+        }
+    }
 }
 
 #[derive(Debug, Error)]
@@ -467,33 +483,6 @@ impl Connection<ClientboundHandshakePacket, ServerboundHandshakePacket> {
 }
 
 impl Connection<ClientboundLoginPacket, ServerboundLoginPacket> {
-    /// Set our compression threshold, i.e. the maximum size that a packet is
-    /// allowed to be without getting compressed.
-    ///
-    /// Setting it to 0 means every packet will be compressed. If you set it to
-    /// less than 0 then compression is disabled.
-    pub fn set_compression_threshold(&mut self, threshold: i32) {
-        // if you pass a threshold of less than 0, compression is disabled
-        if threshold >= 0 {
-            self.reader.raw.compression_threshold = Some(threshold as u32);
-            self.writer.raw.compression_threshold = Some(threshold as u32);
-        } else {
-            self.reader.raw.compression_threshold = None;
-            self.writer.raw.compression_threshold = None;
-        }
-    }
-
-    /// Set the encryption keys for encrypting and decrypting packets.
-    pub fn set_encryption_key(&mut self, session_keys: &SessionKeys, iv_seeds: &IvPair) {
-        trace!("Enabled protocol encryption");
-
-        let inbound_keys = new_inbound_keys(session_keys, iv_seeds);
-        let outbound_keys = new_outbound_keys(session_keys, iv_seeds);
-
-        self.reader.raw.dec_cipher = Some(Box::new(inbound_keys));
-        self.writer.raw.enc_cipher = Some(Box::new(outbound_keys));
-    }
-
     /// Change our state from login to configuration.
     ///
     /// This is the state where the server sends us the registries and the
@@ -513,20 +502,17 @@ impl Connection<ClientboundLoginPacket, ServerboundLoginPacket> {
     /// ```rust,no_run
     /// use azalea_auth::AuthResult;
     /// use azalea_protocol::{
+    ///     account::Account,
     ///     connect::Connection,
-    ///     packets::login::{ClientboundLoginPacket, ServerboundKey},
+    ///     packets::login::{
+    ///         ClientboundLoginPacket, ServerboundKey, c_apply_options::PendingConnectionOpts,
+    ///     },
     /// };
     /// use uuid::Uuid;
     /// # use azalea_protocol::address::ServerAddr;
     ///
     /// # async fn example() -> Result<(), Box<dyn std::error::Error>> {
-    /// let AuthResult {
-    ///     access_token,
-    ///     profile,
-    /// } = azalea_auth::auth("example@example.com", azalea_auth::AuthOpts::default())
-    ///     .await
-    ///     .expect("Couldn't authenticate");
-    /// #
+    /// let account = Account::microsoft("example@example.com").await.unwrap();
     /// # let address = ServerAddr::try_from("example@example.com").unwrap();
     /// # let resolved_address = azalea_protocol::resolve::resolve_address(&address).await?;
     ///
@@ -535,29 +521,17 @@ impl Connection<ClientboundLoginPacket, ServerboundLoginPacket> {
     /// // transition to the login state, in a real program we would have done a handshake first
     /// let mut conn = conn.login();
     ///
-    /// let mut pending_secret_key = None;
+    /// let mut pending = PendingConnectionOpts::default();
     /// match conn.read(Default::default()).await? {
     ///     ClientboundLoginPacket::Key(p) => {
-    ///         // tell Mojang we're joining the server & enable encryption
-    ///         let e = azalea_crypto::encrypt(&p.public_key, &p.challenge).unwrap();
-    ///         conn.authenticate(&access_token, &profile.id, e.secret_key, &p, None)
+    ///         // tell Mojang we're joining the server
+    ///         let data = account.join_from_key_packet(p, None).await?;
+    ///         conn.write(Default::default(), data.to_serverbound_key())
     ///             .await?;
-    ///         conn.write(
-    ///             Default::default(),
-    ///             ServerboundKey {
-    ///                 key_bytes: e.encrypted_public_key,
-    ///                 encrypted_challenge: e.encrypted_challenge,
-    ///             },
-    ///         )
-    ///         .await?;
+    ///         pending.set_encryption(data);
     ///     }
     ///     ClientboundLoginPacket::ApplyOptions(p) => {
-    ///         if p.options.encryption {
-    ///             let Some(pending_secret_key) = pending_secret_key else {
-    ///                 return Err("missing secret key".into());
-    ///             };
-    ///             conn.set_encryption_key(pending_secret_key);
-    ///         }
+    ///         conn.apply_opts(&p.options, &pending);
     ///     }
     ///     _ => {}
     /// }
@@ -604,32 +578,6 @@ impl Connection<ServerboundHandshakePacket, ClientboundHandshakePacket> {
 }
 
 impl Connection<ServerboundLoginPacket, ClientboundLoginPacket> {
-    /// Set our compression threshold, i.e. the maximum size that a packet is
-    /// allowed to be without getting compressed.
-    ///
-    /// If you set it to less than 0 then compression gets disabled.
-    pub fn set_compression_threshold(&mut self, threshold: i32) {
-        // if you pass a threshold of less than 0, compression is disabled
-        if threshold >= 0 {
-            self.reader.raw.compression_threshold = Some(threshold as u32);
-            self.writer.raw.compression_threshold = Some(threshold as u32);
-        } else {
-            self.reader.raw.compression_threshold = None;
-            self.writer.raw.compression_threshold = None;
-        }
-    }
-
-    /// Set the encryption keys for encrypting and decrypting packets.
-    pub fn set_encryption_key(&mut self, session_keys: &SessionKeys, iv_seeds: &IvPair) {
-        trace!("Enabled protocol encryption");
-
-        let inbound_keys = new_inbound_keys(session_keys, iv_seeds);
-        let outbound_keys = new_outbound_keys(session_keys, iv_seeds);
-
-        self.reader.raw.dec_cipher = Some(Box::new(inbound_keys));
-        self.writer.raw.enc_cipher = Some(Box::new(outbound_keys));
-    }
-
     /// Change our state from login to game.
     ///
     /// This is the state that's used when the client is actually in the game.

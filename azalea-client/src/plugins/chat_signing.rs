@@ -1,9 +1,12 @@
 use std::time::{Duration, Instant};
 
 use azalea_auth::certs::{Certificates, FetchCertificatesError};
-use azalea_protocol::packets::game::{
-    ServerboundChatSessionUpdate,
-    s_chat_session_update::{ProfilePublicKeyData, RemoteChatSessionData},
+use azalea_protocol::{
+    account::Account,
+    packets::game::{
+        ServerboundChatSessionUpdate,
+        s_chat_session_update::{ProfilePublicKeyData, RemoteChatSessionData},
+    },
 };
 use bevy_app::prelude::*;
 use bevy_ecs::prelude::*;
@@ -13,7 +16,7 @@ use tracing::{debug, error};
 use uuid::Uuid;
 
 use super::{client_chat, login::IsAuthenticated, packet::game::SendGamePacketEvent};
-use crate::{InGameState, account::Account};
+use crate::InGameState;
 
 pub struct ChatSigningPlugin;
 impl Plugin for ChatSigningPlugin {

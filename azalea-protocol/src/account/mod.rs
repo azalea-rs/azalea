@@ -1,4 +1,4 @@
-//! Connect to Minecraft servers.
+/// An account is something that can join Minecraft servers.
 
 #[cfg(feature = "online-mode")]
 pub mod microsoft;
@@ -8,8 +8,13 @@ use std::{fmt::Debug, ops::Deref, pin::Pin, sync::Arc};
 
 #[cfg(feature = "online-mode")]
 use azalea_auth::sessionserver::ClientSessionServerError;
-use bevy_ecs::component::Component;
+use thiserror::Error;
 use uuid::Uuid;
+
+use crate::{
+    connect::Proxy,
+    packets::login::{ClientboundKey, ServerboundHello, c_key::KeyExchangeData},
+};
 
 /// Something that can join Minecraft servers.
 ///
@@ -26,18 +31,20 @@ use uuid::Uuid;
 /// # Examples
 ///
 /// ```rust,no_run
-/// # use azalea_client::Account;
+/// # use azalea_protocol::account::Account;
 /// #
 /// # #[tokio::main]
-/// # async fn main() {
-/// let account = Account::microsoft("example@example.com").await;
+/// # async fn main() -> Result<(), Box<dyn std::error::Error>> {
+/// let account = Account::microsoft("example@example.com").await?;
 /// // or Account::offline("example");
+/// # Ok(())
 /// # }
 /// ```
 ///
 /// [`StartJoinServerEvent`]: crate::join::StartJoinServerEvent
 /// [`azalea::ClientBuilder`]: https://docs.rs/azalea/latest/azalea/struct.ClientBuilder.html
-#[derive(Clone, Component, Debug)]
+#[derive(Clone, Debug)]
+#[cfg_attr(feature = "bevy_ecs", derive(bevy_ecs::component::Component))]
 pub struct Account(Arc<dyn AccountTrait>);
 
 impl Account {
@@ -146,5 +153,83 @@ impl Deref for Account {
 
     fn deref(&self) -> &Self::Target {
         &*self.0
+    }
+}
+
+#[derive(Debug, Error)]
+pub enum AuthWithAccountError {
+    #[error("Failed to encrypt the challenge from the server for {0:?}")]
+    Encryption(ClientboundKey),
+    #[cfg(feature = "online-mode")]
+    #[error("{0}")]
+    SessionServer(#[from] ClientSessionServerError),
+    #[cfg(feature = "online-mode")]
+    #[error("Couldn't refresh access token: {0}")]
+    Auth(#[from] azalea_auth::AuthError),
+}
+
+impl Account {
+    /// Create a [`ServerboundHello`] packet from this account.
+    pub fn hello_packet(&self) -> ServerboundHello {
+        ServerboundHello {
+            name: self.username().to_owned(),
+            profile_id: self.uuid(),
+        }
+    }
+
+    /// Authenticate with Mojang based on this key packet, and return relevant
+    /// key exchange data.
+    ///
+    /// This key exchange data can be turned into a packet that should be sent
+    /// to the server with [`KeyExchangeData::to_serverbound_key`], and you
+    /// should also store it in your [`PendingConnectionOpts`] variable with
+    /// [`PendingConnectionOpts::set_encryption`].
+    ///
+    /// [`PendingConnectionOpts`]: crate::packets::login::c_apply_options::PendingConnectionOpts
+    /// [`PendingConnectionOpts::set_encryption`]: crate::packets::login::c_apply_options::PendingConnectionOpts::set_encryption
+    pub async fn join_from_key_packet(
+        &self,
+        packet: ClientboundKey,
+        proxy: Option<Proxy>,
+    ) -> Result<KeyExchangeData, AuthWithAccountError> {
+        let return_data = packet.process_key(self.username());
+
+        if !packet.should_authenticate
+            || self.access_token().is_none()
+            || cfg!(not(feature = "online-mode"))
+        {
+            return Ok(return_data);
+        }
+
+        // keep track of the number of times we tried authenticating so we can
+        // give up after too many
+        let mut attempts: usize = 1;
+
+        let proxy = proxy.map(Proxy::into);
+
+        while let Err(err) = {
+            let proxy = proxy.clone();
+            // this is necessary since reqwest usually depends on tokio and
+            // we're using `futures` here
+            self.join(&return_data.session_keys.keys_auth_digest(), proxy)
+                .await
+        } {
+            if attempts >= 2 {
+                // if this is the second attempt and we failed
+                // both times, give up
+                return Err(err.into());
+            }
+            type E = ClientSessionServerError;
+            if matches!(err, E::InvalidSession | E::ForbiddenOperation) {
+                // uh oh, we got an invalid session and have
+                // to reauthenticate now
+                self.refresh().await?;
+            } else {
+                return Err(err.into());
+            }
+            attempts += 1;
+        }
+
+        Ok(return_data)
     }
 }
