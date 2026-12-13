@@ -1,8 +1,68 @@
+use std::io::{self, Cursor, Write};
+
+use azalea_buf::{AzBuf, AzBufLimited, BufReadError};
 use hmac_sha256::HMAC;
+use spki::{
+    AlgorithmIdentifierRef, ObjectIdentifier, SubjectPublicKeyInfoRef,
+    der::{Encode, asn1::BitStringRef},
+};
 use x25519_dalek::EphemeralSecret;
-pub use x25519_dalek::PublicKey;
 
 use crate::java::{JavaRandom, java_hash_array};
+
+#[derive(Clone, Debug, PartialEq)]
+pub struct X509XdhPublicKey(pub x25519_dalek::PublicKey);
+static X25519_OID: ObjectIdentifier = ObjectIdentifier::new_unwrap("1.3.101.110");
+impl X509XdhPublicKey {
+    pub fn new(data: &[u8]) -> Result<Self, BufReadError> {
+        let spki = SubjectPublicKeyInfoRef::try_from(&data[..])
+            .map_err(|_| BufReadError::custom("not a valid SubjectPublicKeyInfo"))?;
+
+        // make sure it's actually x25519
+        if spki.algorithm.oid != X25519_OID {
+            return Err(BufReadError::custom(format!(
+                "key has wrong algorithm oid {}",
+                spki.algorithm.oid
+            )));
+        }
+
+        // vanilla has no parameters. i'm not actually certain if this check is
+        // actually done by java, but be strict just in case
+        if spki.algorithm.parameters.is_some() {
+            return Err(BufReadError::custom(format!(
+                "key has parameters {:?}",
+                spki.algorithm.parameters
+            )));
+        }
+
+        let Some(bytes) = spki.subject_public_key.as_bytes() else {
+            return Err(BufReadError::custom("key has unused bits"));
+        };
+        let bytes = <[u8; 32]>::try_from(bytes)
+            .map_err(|_| BufReadError::custom("key has wrong length"))?;
+
+        Ok(Self(bytes.into()))
+    }
+    pub fn encoded(&self) -> Vec<u8> {
+        let spki = SubjectPublicKeyInfoRef {
+            algorithm: AlgorithmIdentifierRef {
+                oid: X25519_OID,
+                parameters: None,
+            },
+            subject_public_key: BitStringRef::from_bytes(self.0.as_bytes().as_slice()).unwrap(),
+        };
+        spki.to_der().unwrap()
+    }
+}
+impl AzBuf for X509XdhPublicKey {
+    fn azalea_read(ctx: azalea_buf::Ctx, buf: &mut Cursor<&[u8]>) -> Result<Self, BufReadError> {
+        let data = Vec::<u8>::azalea_read_limited(ctx, buf, 384)?;
+        Self::new(&data)
+    }
+    fn azalea_write(&self, ctx: azalea_buf::Ctx, buf: &mut impl Write) -> io::Result<()> {
+        self.encoded().azalea_write(ctx, buf)
+    }
+}
 
 const SALT: [u8; 24] = [
     44, 87, 211, 17, 217, 218, 242, 135, 115, 56, 47, 137, 44, 10, 72, 252, 94, 74, 195, 85, 83,
@@ -16,12 +76,27 @@ pub struct SessionKeyExchange {
     pub own_secret: EphemeralSecret,
 }
 impl SessionKeyExchange {
-    // SessionKeyExchange.createClientSide
     pub fn new_client_side(
         username: &str,
         protocol_version: i32,
         salt: u64,
         authentication_requested: bool,
+    ) -> Self {
+        Self::new_client_side_with_secret(
+            username,
+            protocol_version,
+            salt,
+            authentication_requested,
+            EphemeralSecret::random(),
+        )
+    }
+
+    pub fn new_client_side_with_secret(
+        username: &str,
+        protocol_version: i32,
+        salt: u64,
+        authentication_requested: bool,
+        own_secret: EphemeralSecret,
     ) -> Self {
         let common_info = SessionCommonInfo {
             protocol_version,
@@ -32,13 +107,13 @@ impl SessionKeyExchange {
             common_info,
             side: Side::Client,
             own_name: username.to_owned(),
-            own_secret: EphemeralSecret::random(),
+            own_secret,
         }
     }
 
     pub fn create_session_keys(self, peer_info: PublicPeerInfo) -> SessionKeys {
         let own_info = PublicPeerInfo {
-            public_key: PublicKey::from(&self.own_secret),
+            public_key: X509XdhPublicKey(x25519_dalek::PublicKey::from(&self.own_secret)),
             name: self.own_name.to_owned(),
         };
 
@@ -48,11 +123,11 @@ impl SessionKeyExchange {
         let connection_params = self.connection_params(peer_server, peer_client);
         let auth_params = self.auth_params(peer_server, peer_client);
 
-        let shared_secret = self.own_secret.diffie_hellman(&peer_info.public_key);
+        let shared_secret = self.own_secret.diffie_hellman(&peer_info.public_key.0);
 
         let kdf_extract = hmac_sha256::HKDF::extract(
-            &self.common_info.salt,
-            [&shared_secret.to_bytes()[..], &SALT].concat(),
+            [&self.common_info.salt, &SALT[..]].concat(),
+            &shared_secret.to_bytes(),
         );
 
         let mut server_to_client = [0; 16];
@@ -102,20 +177,20 @@ impl SessionKeyExchange {
     }
 }
 
-#[derive(Clone)]
+#[derive(Clone, Debug)]
 pub struct PublicPeerInfo {
-    pub public_key: PublicKey,
+    pub public_key: X509XdhPublicKey,
     pub name: String,
 }
 impl PublicPeerInfo {
     fn add_to_digest(&self, mac: &mut HMAC) {
         mac.update(self.name.as_bytes());
         mac.update([43]);
-        mac.update(self.public_key.as_bytes());
+        mac.update(self.public_key.encoded());
     }
 }
 
-#[derive(Clone)]
+#[derive(Clone, Debug)]
 pub struct SessionKeys {
     pub common_info: SessionCommonInfo,
     // a
@@ -144,9 +219,9 @@ impl SessionKeys {
     pub fn keys_auth_digest(&self) -> String {
         let mut mac = hmac_sha256::HMAC::new(&self.auth_signature_key);
 
-        mac.update(self.peer_server.public_key.as_bytes());
+        mac.update(self.peer_server.public_key.encoded());
         mac.update([43]);
-        mac.update(self.peer_client.public_key.as_bytes());
+        mac.update(self.peer_client.public_key.encoded());
 
         let digest = mac.finalize();
 
@@ -157,7 +232,7 @@ impl SessionKeys {
     }
 }
 
-#[derive(Clone)]
+#[derive(Clone, Debug)]
 pub struct SessionCommonInfo {
     pub protocol_version: i32,
     pub salt: [u8; 8],
@@ -198,7 +273,7 @@ pub struct IvGenerator {
 impl IvGenerator {
     pub fn new(seed: &[u8]) -> Self {
         Self {
-            rand: JavaRandom::new(java_hash_array(seed)),
+            rand: JavaRandom::new(java_hash_array(seed) as i64),
         }
     }
     pub fn generate(&mut self) -> [u8; 16] {

@@ -428,7 +428,6 @@ fn generate_test_cases_for_stream_codec(
         }
         "fixedSizeCollection" => {
             let size = data["size"].as_usize().unwrap();
-
             let mut element_serial = Vec::new();
             generate_test_cases_for_stream_codec(
                 &data["elementCodec"],
@@ -438,6 +437,14 @@ fn generate_test_cases_for_stream_codec(
             for _ in 0..size {
                 serial.push(Section::Serial(element_serial.clone()));
             }
+        }
+        "fixedSizeByteArray" => {
+            let size = data["size"].as_usize().unwrap();
+            serial.push(Section::Branching(vec![
+                Section::Bytes(vec![0; size]),
+                Section::Bytes(vec![123; size]),
+                Section::Bytes(vec![255; size]),
+            ]));
         }
         "either" => {
             let mut branches = Vec::new();
@@ -756,6 +763,14 @@ fn hardcoded_impl(ty: &str, mut ctx: Ctx) -> Option<Section> {
         "net.minecraft.network.protocol.handshake.ClientIntent::STREAM_CODEC" => {
             // 0 is invalid, so don't try it
             Section::from_azalea_var_values([1, 2, 3])
+        }
+        "net.minecraft.network.codec.ByteBufCodecs::X509_XDH_PUBLIC_KEY" => {
+            // random valid key from vanilla
+            Section::from_azalea_value(vec![
+                48_u8, 42, 48, 5, 6, 3, 43, 101, 110, 3, 33, 0, 100, 131, 101, 240, 208, 147, 239,
+                210, 231, 176, 37, 238, 84, 127, 134, 231, 111, 76, 98, 6, 253, 26, 240, 32, 188,
+                0, 4, 96, 186, 144, 231, 24,
+            ])
         }
         _ => return None,
     })

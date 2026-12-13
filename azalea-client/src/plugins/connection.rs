@@ -20,8 +20,10 @@ use azalea_crypto::{
 use azalea_protocol::{
     connect::{RawReadConnection, RawWriteConnection},
     packets::{
-        ConnectionProtocol, Packet, ProtocolPacket, config::ClientboundConfigPacket,
-        game::ClientboundGamePacket, login::ClientboundLoginPacket,
+        ConnectionProtocol, Packet, ProtocolPacket,
+        config::ClientboundConfigPacket,
+        game::ClientboundGamePacket,
+        login::{ClientboundLoginPacket, c_apply_options::ConnectionOptions},
     },
     read::{ReadPacketError, deserialize_packet},
     write::serialize_packet,
@@ -35,7 +37,7 @@ use tokio::{
     net::tcp::OwnedWriteHalf,
     sync::mpsc::{self},
 };
-use tracing::{debug, error, info, trace};
+use tracing::{debug, error, info, trace, warn};
 
 use super::packet::{
     config::ReceiveConfigPacketEvent, game::ReceiveGamePacketEvent, login::ReceiveLoginPacketEvent,
@@ -439,12 +441,26 @@ impl NetworkConnection {
         future::block_on(poll_once_res)
     }
 
-    pub fn set_compression_threshold(&mut self, threshold: Option<u32>) {
+    /// Apply the compression and encryption options.
+    pub fn apply_options(&mut self, options: &ConnectionOptions, pending: &PendingConnectionOpts) {
+        if options.compression {
+            self.set_compression_threshold(pending.compression_threshold);
+        }
+        if options.encryption {
+            let Some((session_keys, iv_seeds)) = pending.encryption.as_deref() else {
+                warn!("secret key not initialized");
+                return;
+            };
+            self.set_encryption_key(session_keys, iv_seeds);
+        }
+    }
+
+    fn set_compression_threshold(&mut self, threshold: Option<u32>) {
         trace!("Set compression threshold to {threshold:?}");
         self.reader.compression_threshold = threshold;
     }
     /// Set the encryption keys for encrypting and decrypting packets.
-    pub fn set_encryption_key(&mut self, session_keys: &SessionKeys, iv_seeds: &IvPair) {
+    fn set_encryption_key(&mut self, session_keys: &SessionKeys, iv_seeds: &IvPair) {
         trace!("Enabled protocol encryption");
 
         let inbound_keys = new_inbound_keys(session_keys, iv_seeds);

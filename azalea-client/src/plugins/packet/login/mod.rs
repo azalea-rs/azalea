@@ -86,20 +86,28 @@ impl LoginPacketHandler<'_> {
         as_system::<(Commands, Query<&mut RawConnection>)>(
             self.ecs,
             |(mut commands, mut query)| {
-                commands.trigger(SendLoginPacketEvent::new(
-                    self.player,
-                    ServerboundLoginAcknowledged,
-                ));
+                let mut conn = query
+                    .get_mut(self.player)
+                    .expect("RawConnection component should be present when receiving packets");
+
+                let pending_opts = conn.pending_opts.clone();
+                if let Some(net_conn) = conn.net_conn() {
+                    if let Err(e) = net_conn.write(Default::default(), ServerboundLoginAcknowledged)
+                    {
+                        warn!(
+                            "connection seemingly closed while handling ClientboundApplyOptions: {e}"
+                        );
+                        return;
+                    };
+
+                    net_conn.apply_options(&p.options, &pending_opts);
+                }
 
                 commands
                     .entity(self.player)
                     .remove::<InLoginState>()
                     .insert(InConfigState)
                     .insert(GameProfileComponent(p.game_profile.clone()));
-
-                let mut conn = query
-                    .get_mut(self.player)
-                    .expect("RawConnection component should be present when receiving packets");
                 conn.state = ConnectionProtocol::Configuration;
             },
         );
@@ -111,9 +119,7 @@ impl LoginPacketHandler<'_> {
             let mut conn = query
                 .get_mut(self.player)
                 .expect("RawConnection component should be present when receiving packets");
-            if let Some(net_conn) = &mut conn.net_conn() {
-                net_conn.set_compression_threshold(Some(p.compression_threshold as u32));
-            }
+            conn.pending_opts.compression_threshold = Some(p.compression_threshold as u32);
         })
     }
     pub fn custom_query(&mut self, p: &ClientboundCustomQuery) {
@@ -153,16 +159,7 @@ impl LoginPacketHandler<'_> {
                     return;
                 };
 
-                if p.options.compression {
-                    net_conn.set_compression_threshold(pending_opts.compression_threshold);
-                }
-                if p.options.encryption {
-                    let Some((session_keys, iv_seeds)) = pending_opts.encryption.as_deref() else {
-                        warn!("secret key not initialized");
-                        return;
-                    };
-                    net_conn.set_encryption_key(session_keys, iv_seeds);
-                }
+                net_conn.apply_options(&p.options, &pending_opts);
             }
         })
     }

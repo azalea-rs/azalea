@@ -10,7 +10,6 @@ use aes::{
     Aes128,
     cipher::{BlockModeDecrypt, BlockModeEncrypt, KeyIvInit, inout::InOutBuf},
 };
-use rand::{TryRng, rngs::SysRng};
 use sha1::{Digest, Sha1};
 
 use crate::key_exchange::{IvPair, SessionKeys};
@@ -32,12 +31,6 @@ pub fn make_salt() -> u64 {
     signing::make_salt()
 }
 
-fn generate_secret_key() -> [u8; 16] {
-    let mut key = [0u8; 16];
-    SysRng.try_fill_bytes(&mut key).unwrap();
-    key
-}
-
 pub fn digest_data(server_id: &[u8], public_key: &[u8], private_key: &[u8]) -> Vec<u8> {
     let mut digest = Sha1::new();
     digest.update(server_id);
@@ -54,29 +47,6 @@ pub fn hex_digest(digest: &[u8]) -> String {
     // placing a minus sign if the interpreted number is negative.
 
     num_bigint::BigInt::from_signed_bytes_be(digest).to_str_radix(16)
-}
-
-#[derive(Debug)]
-pub struct EncryptResult {
-    pub secret_key: [u8; 16],
-    pub encrypted_public_key: Vec<u8>,
-    pub encrypted_challenge: Vec<u8>,
-}
-
-pub fn encrypt(public_key: &[u8], challenge: &[u8]) -> Result<EncryptResult, String> {
-    // On receipt of a Encryption Request from the server, the client will
-    // generate a random 16-byte shared secret, to be used with the AES/CFB8
-    // stream cipher.
-    let secret_key = generate_secret_key();
-
-    let encrypted_public_key = rsa_public_encrypt_pkcs1::encrypt(public_key, &secret_key)?;
-    let encrypted_challenge = rsa_public_encrypt_pkcs1::encrypt(public_key, challenge)?;
-
-    Ok(EncryptResult {
-        secret_key,
-        encrypted_public_key,
-        encrypted_challenge,
-    })
 }
 
 pub type Aes128CfbEnc = cfb8::Encryptor<Aes128>;
@@ -109,12 +79,6 @@ pub fn decrypt_packet(cipher: &mut Aes128CfbDec, packet: &mut [u8]) {
 #[cfg(test)]
 mod tests {
     use super::*;
-
-    #[test]
-    fn test_generate_secret_key() {
-        let key = generate_secret_key();
-        assert_eq!(key.len(), 16);
-    }
 
     #[test]
     fn test_hex_digest() {

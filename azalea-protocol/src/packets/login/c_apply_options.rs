@@ -14,6 +14,6 @@ pub struct ConnectionOptions {
 }
 impl_azbuf_bitset! {
     ConnectionOptions as FixedBitSet<2>,
-    encryption = 1,
-    compression = 2,
+    encryption = 0,
+    compression = 1,
 }

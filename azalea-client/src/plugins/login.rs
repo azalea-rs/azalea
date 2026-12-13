@@ -1,7 +1,7 @@
 #[cfg(feature = "online-mode")]
 use azalea_auth::sessionserver::ClientSessionServerError;
 use azalea_crypto::key_exchange::{
-    IvGenerator, IvPair, PublicKey, PublicPeerInfo, SessionKeyExchange, SessionKeys,
+    IvGenerator, IvPair, PublicPeerInfo, SessionKeyExchange, SessionKeys,
 };
 use azalea_protocol::{
     connect::Proxy,
@@ -32,15 +32,15 @@ impl Plugin for LoginPlugin {
 }
 
 fn handle_receive_hello_event(
-    receive_hello: On<ReceiveKeyEvent>,
+    receive_key: On<ReceiveKeyEvent>,
     mut commands: Commands,
     query: Query<&ConnectOpts>,
 ) {
     let task_pool = IoTaskPool::get();
 
-    let account = receive_hello.account.clone();
-    let packet = receive_hello.packet.clone();
-    let client = receive_hello.entity;
+    let account = receive_key.account.clone();
+    let packet = receive_key.packet.clone();
+    let client = receive_key.entity;
 
     // we store the auth proxy in the ConnectOpts component to make it easily
     // configurable. that component should've definitely been inserted by now,
@@ -89,13 +89,13 @@ fn send_keys(
     iv_seeds: IvPair,
     signature: [u8; 32],
 ) {
-    let key_bytes = session_keys.peer_client.public_key.to_bytes().into();
+    let client_key = session_keys.peer_client.public_key.clone();
 
     raw_conn.pending_opts.encryption = Some(Box::new((session_keys, iv_seeds)));
 
     let packet = ServerboundKey {
-        key_bytes,
-        encrypted_challenge: signature.into(),
+        client_key,
+        signature,
     };
 
     if let Err(e) = raw_conn.write(Default::default(), packet) {
@@ -124,30 +124,25 @@ pub struct AuthWithAccountResponse {
     pub signature: [u8; 32],
 }
 
-pub fn key_exchange_data(
-    username: &str,
-    packet: &ClientboundKey,
-) -> Option<AuthWithAccountResponse> {
+pub fn key_exchange_data(username: &str, packet: &ClientboundKey) -> AuthWithAccountResponse {
     let session_key_exchange = SessionKeyExchange::new_client_side(
         username,
         PROTOCOL_VERSION,
         packet.salt,
         packet.should_authenticate,
     );
-    let public_key_bytes = packet.server_key.bytes.as_slice();
-    let public_key_bytes = <[u8; 32]>::try_from(public_key_bytes).ok()?;
     let session_keys = session_key_exchange.create_session_keys(PublicPeerInfo {
-        public_key: PublicKey::from(public_key_bytes),
+        public_key: packet.server_key.clone(),
         name: packet.server_id.clone(),
     });
     let signature = session_keys.integrity_digest();
     let pending_iv_seeds = IvGenerator::new(&signature).generate_pair();
 
-    Some(AuthWithAccountResponse {
+    AuthWithAccountResponse {
         session_keys,
         iv_seeds: pending_iv_seeds,
         signature,
-    })
+    }
 }
 
 pub async fn auth_with_account(
@@ -155,9 +150,7 @@ pub async fn auth_with_account(
     packet: ClientboundKey,
     proxy: Option<Proxy>,
 ) -> Result<AuthWithAccountResponse, AuthWithAccountError> {
-    let Some(return_data) = key_exchange_data(account.username(), &packet) else {
-        return Err(AuthWithAccountError::Encryption(packet));
-    };
+    let return_data = key_exchange_data(account.username(), &packet);
 
     if !packet.should_authenticate
         || account.access_token().is_none()
