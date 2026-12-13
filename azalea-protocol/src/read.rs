@@ -244,7 +244,7 @@ pub async fn read_packet<P: ProtocolPacket + Debug, R>(
     stream: &mut R,
     buffer: &mut Cursor<Vec<u8>>,
     compression_threshold: Option<u32>,
-    cipher: &mut Option<Aes128CfbDec>,
+    cipher: &mut Option<Box<Aes128CfbDec>>,
 ) -> Result<P, Box<ReadPacketError>>
 where
     R: AsyncRead + Unpin + Send + Sync,
@@ -261,7 +261,7 @@ pub fn try_read_packet<P: ProtocolPacket + Debug, R>(
     stream: &mut R,
     buffer: &mut Cursor<Vec<u8>>,
     compression_threshold: Option<u32>,
-    cipher: &mut Option<Aes128CfbDec>,
+    cipher: &mut Option<Box<Aes128CfbDec>>,
 ) -> Result<Option<P>, Box<ReadPacketError>>
 where
     R: AsyncRead + Unpin + Send + Sync,
@@ -280,7 +280,7 @@ pub async fn read_raw_packet<R>(
     compression_threshold: Option<u32>,
     // this has to be a &mut Option<T> instead of an Option<&mut T> because
     // otherwise the borrow checker complains about the cipher being moved
-    cipher: &mut Option<Aes128CfbDec>,
+    cipher: &mut Option<Box<Aes128CfbDec>>,
 ) -> Result<Box<[u8]>, Box<ReadPacketError>>
 where
     R: AsyncRead + Unpin + Send + Sync,
@@ -301,7 +301,7 @@ pub fn try_read_raw_packet<R>(
     stream: &mut R,
     buffer: &mut Cursor<Vec<u8>>,
     compression_threshold: Option<u32>,
-    cipher: &mut Option<Aes128CfbDec>,
+    cipher: &mut Option<Box<Aes128CfbDec>>,
 ) -> Result<Option<Box<[u8]>>, Box<ReadPacketError>>
 where
     R: AsyncRead + Unpin + Send + Sync,
@@ -322,7 +322,7 @@ where
 
 async fn read_and_decrypt_frame<R>(
     stream: &mut R,
-    cipher: &mut Option<Aes128CfbDec>,
+    cipher: &mut Option<Box<Aes128CfbDec>>,
 ) -> Result<Box<[u8]>, Box<ReadPacketError>>
 where
     R: AsyncRead + Unpin + Send + Sync,
@@ -345,7 +345,7 @@ where
 }
 fn try_read_and_decrypt_frame<R>(
     stream: &mut R,
-    cipher: &mut Option<Aes128CfbDec>,
+    cipher: &mut Option<Box<Aes128CfbDec>>,
 ) -> Result<Option<Box<[u8]>>, Box<ReadPacketError>>
 where
     R: AsyncRead + Unpin + Send + Sync,

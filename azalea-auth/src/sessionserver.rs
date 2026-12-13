@@ -59,12 +59,8 @@ pub struct ForbiddenError {
 #[derive(Clone)]
 pub struct SessionServerJoinOpts<'a> {
     pub access_token: &'a str,
-    /// Given to us by the
-    pub public_key: &'a [u8],
-    pub private_key: &'a [u8],
     pub uuid: &'a Uuid,
-    /// This is given to us by the server, but it's typically an empty string.
-    pub server_id: &'a str,
+    pub digest: &'a str,
 
     pub proxy: Option<reqwest::Proxy>,
 }
@@ -86,13 +82,7 @@ pub async fn join(opts: SessionServerJoinOpts<'_>) -> Result<(), ClientSessionSe
         REQWEST_CLIENT.clone()
     };
 
-    let server_hash = azalea_crypto::hex_digest(&azalea_crypto::digest_data(
-        opts.server_id.as_bytes(),
-        opts.public_key,
-        opts.private_key,
-    ));
-
-    join_with_server_id_hash(&client, opts.access_token, opts.uuid, &server_hash).await
+    join_with_server_id_hash(&client, opts.access_token, opts.uuid, &opts.digest).await
 }
 
 pub async fn join_with_server_id_hash(

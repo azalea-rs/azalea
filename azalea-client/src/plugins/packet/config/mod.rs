@@ -61,6 +61,7 @@ pub fn process_packet(ecs: &mut World, player: Entity, packet: &ClientboundConfi
             show_dialog,
             code_of_conduct,
             post_effects,
+            commands,
         ]
     );
 }
@@ -247,5 +248,8 @@ impl ConfigPacketHandler<'_> {
     }
     pub fn post_effects(&mut self, p: &ClientboundPostEffects) {
         debug!("Got post effects packet {p:?}");
+    }
+    pub fn commands(&mut self, _p: &ClientboundCommands) {
+        debug!("Got declare commands packet");
     }
 }

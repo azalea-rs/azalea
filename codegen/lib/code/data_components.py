@@ -161,7 +161,7 @@ def add_variant(variant: str):
 
     # now insert the struct
     code.append("")
-    code.append("#[derive(Clone, PartialEq, AzBuf, Debug, Serialize)]")
+    code.append("#[derive(Clone, PartialEq, AzBuf, Debug, Codec)]")
     code.append(f"pub struct {variant} {{")
     code.append("   pub todo: todo!(), // see DataComponents.java")
     code.append("}")

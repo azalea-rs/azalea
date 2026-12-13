@@ -1,7 +1,7 @@
 use std::time::Duration;
 
-use azalea_client::{DefaultPlugins, account::Account};
-use azalea_protocol::address::ResolvableAddr;
+use azalea_client::DefaultPlugins;
+use azalea_protocol::{account::Account, address::ResolvableAddr};
 use bevy_app::{AppExit, Plugins};
 use bevy_ecs::component::Component;
 

@@ -1,5 +1,4 @@
-use azalea_buf::AzBuf;
-use azalea_protocol::packets::config::s_custom_payload::ServerboundCustomPayload;
+use azalea_protocol::packets::config::{ServerboundCustomPayload, s_custom_payload::BrandPayload};
 use bevy_app::prelude::*;
 use bevy_ecs::prelude::*;
 
@@ -19,18 +18,12 @@ impl Plugin for BrandPlugin {
 
 pub fn send_brand(mut commands: Commands, mut removed: RemovedComponents<InLoginState>) {
     for entity in removed.read() {
-        let mut brand_data = Vec::new();
-        // pretend to be vanilla
-        "vanilla"
-            .to_owned()
-            .azalea_write(Default::default(), &mut brand_data)
-            .unwrap();
         commands.trigger(SendConfigPacketEvent::new(
             entity,
-            ServerboundCustomPayload {
-                identifier: "brand".into(),
-                data: brand_data.into(),
-            },
+            ServerboundCustomPayload::from(BrandPayload {
+                // pretend to be vanilla ^-^
+                value: "vanilla".into(),
+            }),
         ));
     }
 }

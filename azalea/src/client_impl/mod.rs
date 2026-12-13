@@ -3,7 +3,6 @@ use std::{collections::HashMap, sync::Arc};
 use azalea_auth::game_profile::GameProfile;
 use azalea_client::{
     DefaultPlugins,
-    account::Account,
     connection::RawConnection,
     disconnect::DisconnectEvent,
     join::{ConnectOpts, StartJoinServerEvent},
@@ -16,6 +15,7 @@ use azalea_client::{
 use azalea_core::entity_id::MinecraftEntityId;
 use azalea_entity::indexing::{EntityIdIndex, EntityUuidIndex};
 use azalea_protocol::{
+    account::Account,
     address::{ResolvableAddr, ResolvedAddr},
     connect::Proxy,
     packets::{Packet, game::ServerboundGamePacket},

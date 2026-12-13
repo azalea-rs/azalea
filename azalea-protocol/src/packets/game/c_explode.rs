@@ -8,11 +8,9 @@ pub struct ClientboundExplode {
     pub center: Vec3,
     pub radius: f32,
     pub block_count: i32,
-    pub player_knockback: Option<Vec3>,
-    pub explosion_particle: Particle,
-    pub explosion_sound: SoundEvent,
+    pub explosion_particle: Option<Particle>,
+    pub explosion_sound: Option<SoundEvent>,
     pub block_particles: Vec<Weighted<ExplosionParticleInfo>>,
-    pub play_sound: bool,
 }
 
 #[derive(AzBuf, Clone, Debug, PartialEq)]

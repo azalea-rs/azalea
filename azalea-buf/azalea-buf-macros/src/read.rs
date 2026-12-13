@@ -1,5 +1,3 @@
-use std::env;
-
 use quote::{ToTokens, quote};
 use syn::{Attribute, Data, Field, FieldsNamed, Ident, Type, punctuated::Punctuated, token::Comma};
 
@@ -86,6 +84,16 @@ pub fn create_fn_azalea_read(data: &Data, attrs: &[Attribute]) -> proc_macro2::T
                     }
                 }
 
+                let tracing_code = if cfg!(debug_assertions) {
+                    quote! {
+                        if azalea_buf::internal::log_all_packet_fields() {
+                            azalea_buf::internal::tracing::trace!("Reading variant {}", stringify!(#variant_name));
+                        }
+                    }
+                } else {
+                    quote! {}
+                };
+
                 #[allow(clippy::needless_late_init)] // kept for readability
                 let reader;
                 match &variant.fields {
@@ -136,17 +144,13 @@ pub fn create_fn_azalea_read(data: &Data, attrs: &[Attribute]) -> proc_macro2::T
                             }
                         }
 
-                        let tracing_code = if should_log_all_packet_fields() {
-                            quote! {
-                                azalea_buf::internal::tracing::trace!("Reading variant {}", stringify!(#variant_name));
-                            }
-                        } else {
-                            quote! {}
-                        };
-
                         reader = quote! { #tracing_code Ok(#reader_code) };
                     }
-                    syn::Fields::Unit => reader = quote! { Ok(Self::#variant_name) },
+                    syn::Fields::Unit => {
+                        reader = quote! {
+                            #tracing_code Ok(Self::#variant_name)
+                        }
+                    }
                 };
                 if first {
                     first_reader = Some(reader.clone());
@@ -167,7 +171,7 @@ pub fn create_fn_azalea_read(data: &Data, attrs: &[Attribute]) -> proc_macro2::T
                 // the user gave us a #[repr(u32)] we'll just transmute :)
                 quote! {
                     if id > #variant_discrim {
-                        return #first_reader;
+                        return { #first_reader };
                     }
                     Ok(unsafe { std::mem::transmute::<u32, Self>(id) })
                 }
@@ -176,7 +180,7 @@ pub fn create_fn_azalea_read(data: &Data, attrs: &[Attribute]) -> proc_macro2::T
                     match id {
                         #match_contents
                         // you'd THINK this throws an error, but mojang decided to make it default for some reason
-                        _ => {#first_reader}
+                        _ => { #first_reader }
                     }
                 }
             };
@@ -190,13 +194,6 @@ pub fn create_fn_azalea_read(data: &Data, attrs: &[Attribute]) -> proc_macro2::T
         }
         _ => panic!("#[derive(AzBuf)] can only be used on structs"),
     }
-}
-
-fn should_log_all_packet_fields() -> bool {
-    // updated by the build.rs. it's done this way so the user
-    // doesn't have to force a recompile themselves if they change
-    // the env variable.
-    env!("__INTERNAL_AZALEA_LOG_ALL_PACKET_FIELDS") == "true"
 }
 
 fn read_named_fields(
@@ -214,10 +211,12 @@ fn read_named_fields(
             if cfg!(debug_assertions) {
                 let span_message = field_name.to_string();
 
-                let trace_field_value_code = if should_log_all_packet_fields() {
+                let trace_field_value_code = if cfg!(debug_assertions) {
                     quote! {
-                        let __internal_debug = azalea_buf::internal::debug_format_any!(#field_name);
-                        azalea_buf::internal::tracing::trace!("{__internal_debug}");
+                        if azalea_buf::internal::log_all_packet_fields() {
+                            let __internal_debug = azalea_buf::internal::debug_format_any!(#field_name);
+                            azalea_buf::internal::tracing::trace!("{__internal_debug}");
+                        }
                     }
                 } else {
                     quote! {}

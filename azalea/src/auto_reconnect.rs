@@ -4,6 +4,7 @@
 
 use std::time::{Duration, Instant};
 
+use azalea_protocol::account::Account;
 use bevy_app::prelude::*;
 use bevy_ecs::prelude::*;
 
@@ -11,7 +12,6 @@ use super::{
     disconnect::DisconnectEvent,
     join::{ConnectOpts, ConnectionFailedEvent, StartJoinServerEvent},
 };
-use crate::account::Account;
 
 /// The default delay that Azalea will use for reconnecting our clients.
 ///

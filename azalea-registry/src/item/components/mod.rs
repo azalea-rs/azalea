@@ -25,7 +25,7 @@ use crate::{
     Holder, HolderSet,
     builtin::{
         Attribute, BlockKind, DataComponentKind, EntityKind, ItemKind, MobEffect, Potion,
-        SoundEventKind, VillagerKind,
+        VillagerKind,
     },
     data::{self, BannerPatternKind, DamageKind, Enchantment, TrimMaterialKind, TrimPatternKind},
     holder::sound::SoundEvent,
@@ -208,6 +208,7 @@ define_data_components!(
     AdditionalTradeCost,
     BlockTransformer,
     VillagerFood,
+    DispenseBehavior,
     StoredEnchantments,
     Dye,
     DyedColor,
@@ -530,8 +531,8 @@ pub struct EnchantmentGlintOverride {
 
 #[derive(AzBuf, Clone, Debug, PartialEq, Codec)]
 #[codec(transparent)]
-// this is a unit struct, but mojang forgot the networkSynchronized so it
-// defaults to fromCodecWithRegistries in the stream codec
+// this is a unit struct, but mojang seemingly forgot the networkSynchronized so
+// it defaults to fromCodecWithRegistries in the stream codec
 pub struct IntangibleProjectile(#[codec(optional)] NbtTag);
 
 #[derive(AzBuf, Clone, Debug, PartialEq, Codec)]
@@ -919,8 +920,8 @@ pub struct Consumable {
     pub consume_seconds: f32,
     #[codec(optional, default = ItemUseAnimation::Eat)]
     pub animation: ItemUseAnimation,
-    #[codec(optional, default = crate::Holder::Reference(SoundEventKind::EntityGenericEat))]
-    pub sound: SoundEvent,
+    #[codec(optional)]
+    pub sound: Option<SoundEvent>,
     #[codec(optional, default = true)]
     pub has_consume_particles: bool,
     #[codec(optional)]
@@ -982,8 +983,8 @@ pub struct DamageResistant {
 #[derive(AzBuf, Clone, Debug, PartialEq, Codec)]
 pub struct Equippable {
     pub slot: EquipmentSlot,
-    #[codec(optional, default = Holder::Reference(SoundEventKind::ItemArmorEquipGeneric))]
-    pub equip_sound: SoundEvent,
+    #[codec(optional)]
+    pub equip_sound: Option<SoundEvent>,
     #[codec(optional)]
     pub asset_id: Option<Identifier>,
     #[codec(optional)]
@@ -1000,8 +1001,8 @@ pub struct Equippable {
     pub equip_on_interact: bool,
     #[codec(optional)]
     pub can_be_sheared: bool,
-    #[codec(optional, default = Holder::Reference(SoundEventKind::ItemShearsSnip))]
-    pub shearing_sound: SoundEvent,
+    #[codec(optional)]
+    pub shearing_sound: Option<SoundEvent>,
 }
 
 /// An enum that represents inventory slots that can hold items.
@@ -1322,6 +1323,8 @@ pub struct ShulkerColor {
 
 #[derive(AzBuf, Clone, Debug, PartialEq, Codec)]
 pub struct TooltipDisplay {
+    #[codec(optional)]
+    pub split_lines: bool,
     #[codec(optional)]
     pub hide_tooltip: bool,
     #[codec(optional)]
@@ -1686,3 +1689,9 @@ pub struct Waxed;
 
 #[derive(Clone, PartialEq, AzBuf, Debug, Codec)]
 pub struct CushionColor(pub DyeColor);
+
+#[derive(Clone, PartialEq, AzBuf, Debug, Codec)]
+#[codec(transparent)]
+pub struct DispenseBehavior {
+    pub data: NbtTag,
+}

@@ -11,8 +11,8 @@ use azalea_buf::{AzBuf, AzBufVar, BufReadError, BufReadErrorRepr};
 
 use crate::read::ReadPacketError;
 
-pub const PROTOCOL_VERSION: i32 = 777;
-pub const VERSION_NAME: &str = "26.3";
+pub const PROTOCOL_VERSION: i32 = 778;
+pub const VERSION_NAME: &str = "26.4";
 
 #[derive(Clone, Copy, Debug, Eq, Hash, PartialEq)]
 pub enum ConnectionProtocol {
@@ -73,14 +73,13 @@ pub enum ClientIntention {
 
 impl TryFrom<i32> for ClientIntention {
     type Error = ();
-
     fn try_from(value: i32) -> Result<Self, Self::Error> {
-        match value {
-            1 => Ok(ClientIntention::Status),
-            2 => Ok(ClientIntention::Login),
-            3 => Ok(ClientIntention::Transfer),
-            _ => Err(()),
-        }
+        Ok(match value {
+            1 => Self::Status,
+            2 => Self::Login,
+            3 => Self::Transfer,
+            _ => return Err(()),
+        })
     }
 }
 

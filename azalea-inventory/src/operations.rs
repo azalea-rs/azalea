@@ -8,9 +8,10 @@ use crate::{
     CartographyTableMenuLocation, Crafter3x3MenuLocation, CraftingMenuLocation,
     EnchantmentMenuLocation, FurnaceMenuLocation, Generic3x3MenuLocation, Generic9x1MenuLocation,
     Generic9x2MenuLocation, Generic9x3MenuLocation, Generic9x4MenuLocation, Generic9x5MenuLocation,
-    Generic9x6MenuLocation, GrindstoneMenuLocation, HopperMenuLocation, LecternMenuLocation,
-    LoomMenuLocation, Menu, MenuLocation, MerchantMenuLocation, Player, PlayerMenuLocation,
-    ShulkerBoxMenuLocation, SmithingMenuLocation, SmokerMenuLocation, StonecutterMenuLocation,
+    Generic9x6MenuLocation, GrindstoneMenuLocation, HopperMenuLocation, JukeboxMenuLocation,
+    LecternMenuLocation, LoomMenuLocation, Menu, MenuLocation, MerchantMenuLocation, Player,
+    PlayerMenuLocation, ShulkerBoxMenuLocation, SmithingMenuLocation, SmokerMenuLocation,
+    StonecutterMenuLocation,
 };
 
 /// A type of click in a Minecraft inventory.
@@ -275,23 +276,35 @@ impl Menu {
     /// mutates this specific `Menu`.
     pub fn quick_move_stack(&mut self, slot_index: usize) -> ItemStack {
         let slot = self.slot(slot_index);
-        if slot.is_none() {
+        let Some(clicked) = slot else {
             return ItemStack::Empty;
         };
+        let clicked = clicked.clone();
+        if self.quick_move_stack_result(slot_index) {
+            clicked
+        } else {
+            ItemStack::Empty
+        }
+    }
 
+    fn quick_move_stack_result(&mut self, slot_index: usize) -> bool {
         let slot_location = self
             .location_for_slot(slot_index)
             .expect("we just checked to make sure the slot is Some above, so this shouldn't be able to error");
+
+        let mut to_player_slots =
+            || self.try_move_item_to_slots(slot_index, self.player_slots_range());
+
         match slot_location {
             MenuLocation::Player(l) => match l {
                 PlayerMenuLocation::CraftResult => {
-                    self.try_move_item_to_slots(slot_index, Player::INVENTORY_SLOTS);
+                    self.try_move_item_to_slots(slot_index, Player::INVENTORY_SLOTS)
                 }
                 PlayerMenuLocation::Craft => {
-                    self.try_move_item_to_slots(slot_index, Player::INVENTORY_SLOTS);
+                    self.try_move_item_to_slots(slot_index, Player::INVENTORY_SLOTS)
                 }
                 PlayerMenuLocation::Armor => {
-                    self.try_move_item_to_slots(slot_index, Player::INVENTORY_SLOTS);
+                    self.try_move_item_to_slots(slot_index, Player::INVENTORY_SLOTS)
                 }
                 _ => {
                     // TODO: armor handling (see quickMoveStack in
@@ -308,311 +321,216 @@ impl Menu {
                             self.try_move_item_to_slots(
                                 slot_index,
                                 Player::INVENTORY_WITHOUT_HOTBAR_SLOTS,
-                            );
+                            )
                         } else {
-                            self.try_move_item_to_slots(slot_index, Player::HOTBAR_SLOTS);
+                            self.try_move_item_to_slots(slot_index, Player::HOTBAR_SLOTS)
                         }
                     } else {
-                        self.try_move_item_to_slots(slot_index, self.player_slots_range());
+                        to_player_slots()
                     }
                 }
             },
             MenuLocation::Generic9x1(l) => match l {
-                Generic9x1MenuLocation::Contents => {
-                    self.try_move_item_to_slots(slot_index, self.player_slots_range());
-                }
-                Generic9x1MenuLocation::Player => {
-                    self.try_move_item_to_slots_or_toggle_hotbar(
-                        slot_index,
-                        Menu::GENERIC9X1_CONTENTS_SLOTS,
-                    );
-                }
+                Generic9x1MenuLocation::Contents => to_player_slots(),
+                Generic9x1MenuLocation::Player => self.try_move_item_to_slots_or_toggle_hotbar(
+                    slot_index,
+                    Menu::GENERIC9X1_CONTENTS_SLOTS,
+                ),
             },
             MenuLocation::Generic9x2(l) => match l {
-                Generic9x2MenuLocation::Contents => {
-                    self.try_move_item_to_slots(slot_index, self.player_slots_range());
-                }
-                Generic9x2MenuLocation::Player => {
-                    self.try_move_item_to_slots_or_toggle_hotbar(
-                        slot_index,
-                        Menu::GENERIC9X2_CONTENTS_SLOTS,
-                    );
-                }
+                Generic9x2MenuLocation::Contents => to_player_slots(),
+                Generic9x2MenuLocation::Player => self.try_move_item_to_slots_or_toggle_hotbar(
+                    slot_index,
+                    Menu::GENERIC9X2_CONTENTS_SLOTS,
+                ),
             },
             MenuLocation::Generic9x3(l) => match l {
-                Generic9x3MenuLocation::Contents => {
-                    self.try_move_item_to_slots(slot_index, self.player_slots_range());
-                }
-                Generic9x3MenuLocation::Player => {
-                    self.try_move_item_to_slots_or_toggle_hotbar(
-                        slot_index,
-                        Menu::GENERIC9X3_CONTENTS_SLOTS,
-                    );
-                }
+                Generic9x3MenuLocation::Contents => to_player_slots(),
+                Generic9x3MenuLocation::Player => self.try_move_item_to_slots_or_toggle_hotbar(
+                    slot_index,
+                    Menu::GENERIC9X3_CONTENTS_SLOTS,
+                ),
             },
             MenuLocation::Generic9x4(l) => match l {
-                Generic9x4MenuLocation::Contents => {
-                    self.try_move_item_to_slots(slot_index, self.player_slots_range());
-                }
-                Generic9x4MenuLocation::Player => {
-                    self.try_move_item_to_slots_or_toggle_hotbar(
-                        slot_index,
-                        Menu::GENERIC9X4_CONTENTS_SLOTS,
-                    );
-                }
+                Generic9x4MenuLocation::Contents => to_player_slots(),
+                Generic9x4MenuLocation::Player => self.try_move_item_to_slots_or_toggle_hotbar(
+                    slot_index,
+                    Menu::GENERIC9X4_CONTENTS_SLOTS,
+                ),
             },
             MenuLocation::Generic9x5(l) => match l {
-                Generic9x5MenuLocation::Contents => {
-                    self.try_move_item_to_slots(slot_index, self.player_slots_range());
-                }
-                Generic9x5MenuLocation::Player => {
-                    self.try_move_item_to_slots_or_toggle_hotbar(
-                        slot_index,
-                        Menu::GENERIC9X5_CONTENTS_SLOTS,
-                    );
-                }
+                Generic9x5MenuLocation::Contents => to_player_slots(),
+                Generic9x5MenuLocation::Player => self.try_move_item_to_slots_or_toggle_hotbar(
+                    slot_index,
+                    Menu::GENERIC9X5_CONTENTS_SLOTS,
+                ),
             },
             MenuLocation::Generic9x6(l) => match l {
-                Generic9x6MenuLocation::Contents => {
-                    self.try_move_item_to_slots(slot_index, self.player_slots_range());
-                }
-                Generic9x6MenuLocation::Player => {
-                    self.try_move_item_to_slots_or_toggle_hotbar(
-                        slot_index,
-                        Menu::GENERIC9X6_CONTENTS_SLOTS,
-                    );
-                }
+                Generic9x6MenuLocation::Contents => to_player_slots(),
+                Generic9x6MenuLocation::Player => self.try_move_item_to_slots_or_toggle_hotbar(
+                    slot_index,
+                    Menu::GENERIC9X6_CONTENTS_SLOTS,
+                ),
             },
             MenuLocation::Generic3x3(l) => match l {
-                Generic3x3MenuLocation::Contents => {
-                    self.try_move_item_to_slots(slot_index, self.player_slots_range());
-                }
-                Generic3x3MenuLocation::Player => {
-                    self.try_move_item_to_slots_or_toggle_hotbar(
-                        slot_index,
-                        Menu::GENERIC3X3_CONTENTS_SLOTS,
-                    );
-                }
+                Generic3x3MenuLocation::Contents => to_player_slots(),
+                Generic3x3MenuLocation::Player => self.try_move_item_to_slots_or_toggle_hotbar(
+                    slot_index,
+                    Menu::GENERIC3X3_CONTENTS_SLOTS,
+                ),
             },
             MenuLocation::Crafter3x3(l) => match l {
-                Crafter3x3MenuLocation::Contents => {
-                    self.try_move_item_to_slots(slot_index, self.player_slots_range());
-                }
-                Crafter3x3MenuLocation::Player => {
-                    self.try_move_item_to_slots_or_toggle_hotbar(
-                        slot_index,
-                        Menu::GENERIC3X3_CONTENTS_SLOTS,
-                    );
-                }
+                Crafter3x3MenuLocation::Contents => to_player_slots(),
+                Crafter3x3MenuLocation::Player => self.try_move_item_to_slots_or_toggle_hotbar(
+                    slot_index,
+                    Menu::GENERIC3X3_CONTENTS_SLOTS,
+                ),
             },
             MenuLocation::Anvil(l) => match l {
-                AnvilMenuLocation::Player => {
-                    self.try_move_item_to_slots_or_toggle_hotbar(
-                        slot_index,
-                        Menu::ANVIL_FIRST_SLOT..=Menu::ANVIL_SECOND_SLOT,
-                    );
-                }
-                _ => {
-                    self.try_move_item_to_slots(slot_index, self.player_slots_range());
-                }
+                AnvilMenuLocation::Player => self.try_move_item_to_slots_or_toggle_hotbar(
+                    slot_index,
+                    Menu::ANVIL_FIRST_SLOT..=Menu::ANVIL_SECOND_SLOT,
+                ),
+                _ => to_player_slots(),
             },
             MenuLocation::Beacon(l) => match l {
-                BeaconMenuLocation::Payment => {
-                    self.try_move_item_to_slots(slot_index, self.player_slots_range());
-                }
-                BeaconMenuLocation::Player => {
-                    self.try_move_item_to_slots(
-                        slot_index,
-                        Menu::BEACON_PAYMENT_SLOT..=Menu::BEACON_PAYMENT_SLOT,
-                    );
-                }
+                BeaconMenuLocation::Payment => to_player_slots(),
+                BeaconMenuLocation::Player => self.try_move_item_to_slots(
+                    slot_index,
+                    Menu::BEACON_PAYMENT_SLOT..=Menu::BEACON_PAYMENT_SLOT,
+                ),
             },
             MenuLocation::BlastFurnace(l) => match l {
-                BlastFurnaceMenuLocation::Player => {
-                    self.try_move_item_to_slots(
-                        slot_index,
-                        Menu::BLAST_FURNACE_INGREDIENT_SLOT..=Menu::BLAST_FURNACE_FUEL_SLOT,
-                    );
-                }
-                _ => {
-                    self.try_move_item_to_slots(slot_index, self.player_slots_range());
-                }
+                BlastFurnaceMenuLocation::Player => self.try_move_item_to_slots(
+                    slot_index,
+                    Menu::BLAST_FURNACE_INGREDIENT_SLOT..=Menu::BLAST_FURNACE_FUEL_SLOT,
+                ),
+                _ => to_player_slots(),
             },
             MenuLocation::BrewingStand(l) => match l {
-                BrewingStandMenuLocation::Player => {
-                    self.try_move_item_to_slots(
-                        slot_index,
-                        *Menu::BREWING_STAND_BOTTLES_SLOTS.start()
-                            ..=Menu::BREWING_STAND_INGREDIENT_SLOT,
-                    );
-                }
-                _ => {
-                    self.try_move_item_to_slots(slot_index, self.player_slots_range());
-                }
+                BrewingStandMenuLocation::Player => self.try_move_item_to_slots(
+                    slot_index,
+                    *Menu::BREWING_STAND_BOTTLES_SLOTS.start()
+                        ..=Menu::BREWING_STAND_INGREDIENT_SLOT,
+                ),
+                _ => to_player_slots(),
             },
             MenuLocation::Crafting(l) => match l {
-                CraftingMenuLocation::Player => {
-                    self.try_move_item_to_slots_or_toggle_hotbar(
-                        slot_index,
-                        Menu::CRAFTING_GRID_SLOTS,
-                    );
-                }
-                _ => {
-                    self.try_move_item_to_slots(slot_index, self.player_slots_range());
-                }
+                CraftingMenuLocation::Player => self
+                    .try_move_item_to_slots_or_toggle_hotbar(slot_index, Menu::CRAFTING_GRID_SLOTS),
+                _ => to_player_slots(),
             },
             MenuLocation::Enchantment(l) => match l {
-                EnchantmentMenuLocation::Player => {
-                    self.try_move_item_to_slots_or_toggle_hotbar(
-                        slot_index,
-                        Menu::ENCHANTMENT_ITEM_SLOT..=Menu::ENCHANTMENT_LAPIS_SLOT,
-                    );
-                }
-                _ => {
-                    self.try_move_item_to_slots(slot_index, self.player_slots_range());
-                }
+                EnchantmentMenuLocation::Player => self.try_move_item_to_slots_or_toggle_hotbar(
+                    slot_index,
+                    Menu::ENCHANTMENT_ITEM_SLOT..=Menu::ENCHANTMENT_LAPIS_SLOT,
+                ),
+                _ => to_player_slots(),
             },
             MenuLocation::Furnace(l) => match l {
-                FurnaceMenuLocation::Player => {
-                    self.try_move_item_to_slots(
-                        slot_index,
-                        Menu::FURNACE_INGREDIENT_SLOT..=Menu::FURNACE_FUEL_SLOT,
-                    );
-                }
-                _ => {
-                    self.try_move_item_to_slots(slot_index, self.player_slots_range());
-                }
+                FurnaceMenuLocation::Player => self.try_move_item_to_slots(
+                    slot_index,
+                    Menu::FURNACE_INGREDIENT_SLOT..=Menu::FURNACE_FUEL_SLOT,
+                ),
+                _ => to_player_slots(),
             },
             MenuLocation::Grindstone(l) => match l {
-                GrindstoneMenuLocation::Player => {
-                    self.try_move_item_to_slots_or_toggle_hotbar(
-                        slot_index,
-                        Menu::GRINDSTONE_INPUT_SLOT..=Menu::GRINDSTONE_ADDITIONAL_SLOT,
-                    );
-                }
-                _ => {
-                    self.try_move_item_to_slots(slot_index, self.player_slots_range());
-                }
+                GrindstoneMenuLocation::Player => self.try_move_item_to_slots_or_toggle_hotbar(
+                    slot_index,
+                    Menu::GRINDSTONE_INPUT_SLOT..=Menu::GRINDSTONE_ADDITIONAL_SLOT,
+                ),
+                _ => to_player_slots(),
             },
             MenuLocation::Hopper(l) => match l {
-                HopperMenuLocation::Player => {
-                    self.try_move_item_to_slots_or_toggle_hotbar(
-                        slot_index,
-                        Menu::HOPPER_CONTENTS_SLOTS,
-                    );
-                }
-                _ => {
-                    self.try_move_item_to_slots(slot_index, self.player_slots_range());
-                }
+                HopperMenuLocation::Player => self.try_move_item_to_slots_or_toggle_hotbar(
+                    slot_index,
+                    Menu::HOPPER_CONTENTS_SLOTS,
+                ),
+                _ => to_player_slots(),
             },
             MenuLocation::Lectern(l) => match l {
-                LecternMenuLocation::Player => {
-                    self.try_move_item_to_slots_or_toggle_hotbar(
-                        slot_index,
-                        Menu::LECTERN_BOOK_SLOT..=Menu::LECTERN_BOOK_SLOT,
-                    );
-                }
-                _ => {
-                    self.try_move_item_to_slots(slot_index, self.player_slots_range());
-                }
+                LecternMenuLocation::Player => self.try_move_item_to_slots_or_toggle_hotbar(
+                    slot_index,
+                    Menu::LECTERN_BOOK_SLOT..=Menu::LECTERN_BOOK_SLOT,
+                ),
+                _ => to_player_slots(),
             },
             MenuLocation::Loom(l) => match l {
-                LoomMenuLocation::Player => {
-                    self.try_move_item_to_slots_or_toggle_hotbar(
-                        slot_index,
-                        Menu::LOOM_BANNER_SLOT..=Menu::LOOM_PATTERN_SLOT,
-                    );
-                }
-                _ => {
-                    self.try_move_item_to_slots(slot_index, self.player_slots_range());
-                }
+                LoomMenuLocation::Player => self.try_move_item_to_slots_or_toggle_hotbar(
+                    slot_index,
+                    Menu::LOOM_BANNER_SLOT..=Menu::LOOM_PATTERN_SLOT,
+                ),
+                _ => to_player_slots(),
             },
             MenuLocation::Merchant(l) => match l {
-                MerchantMenuLocation::Player => {
-                    self.try_move_item_to_slots_or_toggle_hotbar(
-                        slot_index,
-                        Menu::MERCHANT_PAYMENTS_SLOTS,
-                    );
-                }
-                _ => {
-                    self.try_move_item_to_slots(slot_index, self.player_slots_range());
-                }
+                MerchantMenuLocation::Player => self.try_move_item_to_slots_or_toggle_hotbar(
+                    slot_index,
+                    Menu::MERCHANT_PAYMENTS_SLOTS,
+                ),
+                _ => to_player_slots(),
             },
             MenuLocation::ShulkerBox(l) => match l {
-                ShulkerBoxMenuLocation::Player => {
-                    self.try_move_item_to_slots_or_toggle_hotbar(
-                        slot_index,
-                        Menu::SHULKER_BOX_CONTENTS_SLOTS,
-                    );
-                }
-                _ => {
-                    self.try_move_item_to_slots(slot_index, self.player_slots_range());
-                }
+                ShulkerBoxMenuLocation::Player => self.try_move_item_to_slots_or_toggle_hotbar(
+                    slot_index,
+                    Menu::SHULKER_BOX_CONTENTS_SLOTS,
+                ),
+                _ => to_player_slots(),
             },
             MenuLocation::Smithing(l) => match l {
-                SmithingMenuLocation::Player => {
-                    self.try_move_item_to_slots_or_toggle_hotbar(
-                        slot_index,
-                        Menu::SMITHING_TEMPLATE_SLOT..=Menu::SMITHING_ADDITIONAL_SLOT,
-                    );
-                }
-                _ => {
-                    self.try_move_item_to_slots(slot_index, self.player_slots_range());
-                }
+                SmithingMenuLocation::Player => self.try_move_item_to_slots_or_toggle_hotbar(
+                    slot_index,
+                    Menu::SMITHING_TEMPLATE_SLOT..=Menu::SMITHING_ADDITIONAL_SLOT,
+                ),
+                _ => to_player_slots(),
             },
             MenuLocation::Smoker(l) => match l {
-                SmokerMenuLocation::Player => {
-                    self.try_move_item_to_slots(
-                        slot_index,
-                        Menu::SMOKER_INGREDIENT_SLOT..=Menu::SMOKER_FUEL_SLOT,
-                    );
-                }
-                _ => {
-                    self.try_move_item_to_slots(slot_index, self.player_slots_range());
-                }
+                SmokerMenuLocation::Player => self.try_move_item_to_slots(
+                    slot_index,
+                    Menu::SMOKER_INGREDIENT_SLOT..=Menu::SMOKER_FUEL_SLOT,
+                ),
+                _ => to_player_slots(),
             },
             MenuLocation::CartographyTable(l) => match l {
-                CartographyTableMenuLocation::Player => {
-                    self.try_move_item_to_slots_or_toggle_hotbar(
+                CartographyTableMenuLocation::Player => self
+                    .try_move_item_to_slots_or_toggle_hotbar(
                         slot_index,
                         Menu::CARTOGRAPHY_TABLE_MAP_SLOT..=Menu::CARTOGRAPHY_TABLE_ADDITIONAL_SLOT,
-                    );
-                }
-                _ => {
-                    self.try_move_item_to_slots(slot_index, self.player_slots_range());
-                }
+                    ),
+                _ => to_player_slots(),
             },
             MenuLocation::Stonecutter(l) => match l {
-                StonecutterMenuLocation::Player => {
-                    self.try_move_item_to_slots_or_toggle_hotbar(
-                        slot_index,
-                        Menu::STONECUTTER_INPUT_SLOT..=Menu::STONECUTTER_INPUT_SLOT,
-                    );
-                }
-                _ => {
-                    self.try_move_item_to_slots(slot_index, self.player_slots_range());
-                }
+                StonecutterMenuLocation::Player => self.try_move_item_to_slots_or_toggle_hotbar(
+                    slot_index,
+                    Menu::STONECUTTER_INPUT_SLOT..=Menu::STONECUTTER_INPUT_SLOT,
+                ),
+                _ => to_player_slots(),
+            },
+            MenuLocation::Jukebox(l) => match l {
+                JukeboxMenuLocation::Player => self.try_move_item_to_slots_or_toggle_hotbar(
+                    slot_index,
+                    Menu::JUKEBOX_CONTENTS_SLOT..=Menu::JUKEBOX_CONTENTS_SLOT,
+                ),
+                _ => to_player_slots(),
             },
         }
-
-        ItemStack::Empty
     }
 
     fn try_move_item_to_slots_or_toggle_hotbar(
         &mut self,
         slot_index: usize,
         target_slot_indexes: RangeInclusive<usize>,
-    ) {
-        if !self.try_move_item_to_slots(slot_index, target_slot_indexes) {
-            self.try_move_item_to_slots(
-                slot_index,
-                if self.is_hotbar_slot(slot_index) {
-                    self.player_slots_without_hotbar_range()
-                } else {
-                    self.hotbar_slots_range()
-                },
-            );
+    ) -> bool {
+        if self.try_move_item_to_slots(slot_index, target_slot_indexes) {
+            return true;
         }
+        self.try_move_item_to_slots(
+            slot_index,
+            if self.is_hotbar_slot(slot_index) {
+                self.player_slots_without_hotbar_range()
+            } else {
+                self.hotbar_slots_range()
+            },
+        )
     }
 
     /// Whether the given item could be placed in this menu.

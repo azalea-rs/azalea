@@ -468,6 +468,26 @@ make_block_states! {
             _7 = "7",
             _8 = "8",
         },
+        "east" => WallEast {
+            None = "none",
+            Low = "low",
+            Tall = "tall",
+        },
+        "north" => WallNorth {
+            None = "none",
+            Low = "low",
+            Tall = "tall",
+        },
+        "south" => WallSouth {
+            None = "none",
+            Low = "low",
+            Tall = "tall",
+        },
+        "west" => WallWest {
+            None = "none",
+            Low = "low",
+            Tall = "tall",
+        },
         "age" => CactusAge {
             _0 = "0",
             _1 = "1",
@@ -505,6 +525,7 @@ make_block_states! {
             _15 = "15",
         },
         "has_record" => HasRecord(bool),
+        "playlist_mode" => PlaylistMode(bool),
         "axis" => AxisXZ {
             X = "x",
             Z = "z",
@@ -547,26 +568,6 @@ make_block_states! {
             _7 = "7",
         },
         "in_wall" => InWall(bool),
-        "east" => WallEast {
-            None = "none",
-            Low = "low",
-            Tall = "tall",
-        },
-        "north" => WallNorth {
-            None = "none",
-            Low = "low",
-            Tall = "tall",
-        },
-        "south" => WallSouth {
-            None = "none",
-            Low = "low",
-            Tall = "tall",
-        },
-        "west" => WallWest {
-            None = "none",
-            Low = "low",
-            Tall = "tall",
-        },
         "age" => NetherWartAge {
             _0 = "0",
             _1 = "1",
@@ -675,6 +676,12 @@ make_block_states! {
             _3 = "3",
         },
         "age" => FrostedIceAge {
+            _0 = "0",
+            _1 = "1",
+            _2 = "2",
+            _3 = "3",
+        },
+        "age" => BrittleIceAge {
             _0 = "0",
             _1 = "1",
             _2 = "2",
@@ -2045,6 +2052,25 @@ make_block_states! {
         },
         ice => BlockBehavior::new().strength(0.5, 0.5).friction(0.98), {},
         snow_block => BlockBehavior::new().requires_correct_tool_for_drops().strength(0.2, 0.2), {},
+        snow_bricks => BlockBehavior::new().requires_correct_tool_for_drops().strength(0.6, 0.6), {},
+        snow_brick_slab => BlockBehavior::new().requires_correct_tool_for_drops().strength(0.6, 0.6), {
+            "type": SlabKind::Bottom,
+            "waterlogged": Waterlogged(false),
+        },
+        snow_brick_stairs => BlockBehavior::new().requires_correct_tool_for_drops().strength(0.6, 0.6), {
+            "facing": FacingCardinal::North,
+            "half": TopBottom::Bottom,
+            "shape": StairShape::Straight,
+            "waterlogged": Waterlogged(false),
+        },
+        snow_brick_wall => BlockBehavior::new().requires_correct_tool_for_drops().strength(0.6, 0.6).force_solid(true), {
+            "east": WallEast::None,
+            "north": WallNorth::None,
+            "south": WallSouth::None,
+            "up": Up(true),
+            "waterlogged": Waterlogged(false),
+            "west": WallWest::None,
+        },
         cactus => BlockBehavior::new().strength(0.4, 0.4), {
             "age": CactusAge::_0,
         },
@@ -2055,6 +2081,7 @@ make_block_states! {
         },
         jukebox => BlockBehavior::new().strength(2.0, 6.0), {
             "has_record": HasRecord(false),
+            "playlist_mode": PlaylistMode(false),
         },
         oak_fence => BlockBehavior::new().strength(2.0, 3.0).force_solid(true), {
             "east": East(false),
@@ -2987,6 +3014,26 @@ make_block_states! {
         terracotta => BlockBehavior::new().requires_correct_tool_for_drops().strength(1.25, 4.2), {},
         coal_block => BlockBehavior::new().requires_correct_tool_for_drops().strength(5.0, 6.0), {},
         packed_ice => BlockBehavior::new().strength(0.5, 0.5).friction(0.98), {},
+        packed_ice_bricks => BlockBehavior::new().requires_correct_tool_for_drops().strength(0.5, 0.5), {},
+        packed_ice_brick_slab => BlockBehavior::new().requires_correct_tool_for_drops().strength(0.5, 0.5), {
+            "type": SlabKind::Bottom,
+            "waterlogged": Waterlogged(false),
+        },
+        packed_ice_brick_stairs => BlockBehavior::new().requires_correct_tool_for_drops().strength(0.5, 0.5), {
+            "facing": FacingCardinal::North,
+            "half": TopBottom::Bottom,
+            "shape": StairShape::Straight,
+            "waterlogged": Waterlogged(false),
+        },
+        packed_ice_brick_wall => BlockBehavior::new().requires_correct_tool_for_drops().strength(0.5, 0.5).force_solid(true), {
+            "east": WallEast::None,
+            "north": WallNorth::None,
+            "south": WallSouth::None,
+            "up": Up(true),
+            "waterlogged": Waterlogged(false),
+            "west": WallWest::None,
+        },
+        chiseled_packed_ice => BlockBehavior::new().requires_correct_tool_for_drops().strength(0.5, 0.5), {},
         sunflower => BlockBehavior::new(), {
             "half": Half::Lower,
         },
@@ -3468,6 +3515,9 @@ make_block_states! {
         },
         frosted_ice => BlockBehavior::new().strength(0.5, 0.5).friction(0.98), {
             "age": FrostedIceAge::_0,
+        },
+        brittle_ice => BlockBehavior::new().strength(0.5, 0.5).friction(0.98), {
+            "age": BrittleIceAge::_0,
         },
         magma_block => BlockBehavior::new().requires_correct_tool_for_drops().strength(0.5, 0.5), {},
         nether_wart_block => BlockBehavior::new().strength(1.0, 1.0), {},
@@ -4647,6 +4697,10 @@ make_block_states! {
             "lit": Lit(false),
         },
         amethyst_block => BlockBehavior::new().requires_correct_tool_for_drops().strength(1.5, 1.5), {},
+        ice_crystal => BlockBehavior::new().strength(1.5, 1.5), {
+            "facing": FacingCubic::Up,
+            "waterlogged": Waterlogged(false),
+        },
         budding_amethyst => BlockBehavior::new().requires_correct_tool_for_drops().strength(1.5, 1.5), {},
         amethyst_cluster => BlockBehavior::new().strength(1.5, 1.5).force_solid(true), {
             "facing": FacingCubic::Up,
@@ -4843,6 +4897,65 @@ make_block_states! {
         },
         chiseled_cinnabar => BlockBehavior::new().requires_correct_tool_for_drops().strength(1.5, 6.0), {},
         calcite => BlockBehavior::new().requires_correct_tool_for_drops().strength(0.75, 0.75), {},
+        calcite_pillar => BlockBehavior::new().requires_correct_tool_for_drops().strength(0.75, 0.75), {
+            "axis": Axis::Y,
+        },
+        calcite_slab => BlockBehavior::new().requires_correct_tool_for_drops().strength(0.75, 0.75), {
+            "type": SlabKind::Bottom,
+            "waterlogged": Waterlogged(false),
+        },
+        calcite_stairs => BlockBehavior::new().requires_correct_tool_for_drops().strength(0.75, 0.75), {
+            "facing": FacingCardinal::North,
+            "half": TopBottom::Bottom,
+            "shape": StairShape::Straight,
+            "waterlogged": Waterlogged(false),
+        },
+        calcite_wall => BlockBehavior::new().requires_correct_tool_for_drops().strength(0.75, 0.75).force_solid(true), {
+            "east": WallEast::None,
+            "north": WallNorth::None,
+            "south": WallSouth::None,
+            "up": Up(true),
+            "waterlogged": Waterlogged(false),
+            "west": WallWest::None,
+        },
+        polished_calcite => BlockBehavior::new().requires_correct_tool_for_drops().strength(0.75, 0.75), {},
+        polished_calcite_slab => BlockBehavior::new().requires_correct_tool_for_drops().strength(0.75, 0.75), {
+            "type": SlabKind::Bottom,
+            "waterlogged": Waterlogged(false),
+        },
+        polished_calcite_stairs => BlockBehavior::new().requires_correct_tool_for_drops().strength(0.75, 0.75), {
+            "facing": FacingCardinal::North,
+            "half": TopBottom::Bottom,
+            "shape": StairShape::Straight,
+            "waterlogged": Waterlogged(false),
+        },
+        polished_calcite_wall => BlockBehavior::new().requires_correct_tool_for_drops().strength(0.75, 0.75).force_solid(true), {
+            "east": WallEast::None,
+            "north": WallNorth::None,
+            "south": WallSouth::None,
+            "up": Up(true),
+            "waterlogged": Waterlogged(false),
+            "west": WallWest::None,
+        },
+        polished_calcite_bricks => BlockBehavior::new().requires_correct_tool_for_drops().strength(0.75, 0.75), {},
+        polished_calcite_brick_slab => BlockBehavior::new().requires_correct_tool_for_drops().strength(0.75, 0.75), {
+            "type": SlabKind::Bottom,
+            "waterlogged": Waterlogged(false),
+        },
+        polished_calcite_brick_stairs => BlockBehavior::new().requires_correct_tool_for_drops().strength(0.75, 0.75), {
+            "facing": FacingCardinal::North,
+            "half": TopBottom::Bottom,
+            "shape": StairShape::Straight,
+            "waterlogged": Waterlogged(false),
+        },
+        polished_calcite_brick_wall => BlockBehavior::new().requires_correct_tool_for_drops().strength(0.75, 0.75).force_solid(true), {
+            "east": WallEast::None,
+            "north": WallNorth::None,
+            "south": WallSouth::None,
+            "up": Up(true),
+            "waterlogged": Waterlogged(false),
+            "west": WallWest::None,
+        },
         tinted_glass => BlockBehavior::new().strength(0.3, 0.3), {},
         powder_snow => BlockBehavior::new().strength(0.25, 0.25), {},
         sculk_sensor => BlockBehavior::new().strength(1.5, 1.5), {
@@ -4874,6 +4987,7 @@ make_block_states! {
             "shrieking": Shrieking(false),
             "waterlogged": Waterlogged(false),
         },
+        chiseled_soulshale => BlockBehavior::new().strength(2.0, 6.0), {},
         copper_block => BlockBehavior::new().requires_correct_tool_for_drops().strength(3.0, 6.0), {},
         exposed_copper => BlockBehavior::new().requires_correct_tool_for_drops().strength(3.0, 6.0), {},
         weathered_copper => BlockBehavior::new().requires_correct_tool_for_drops().strength(3.0, 6.0), {},
@@ -5269,6 +5383,12 @@ make_block_states! {
             "waterlogged": Waterlogged(false),
         },
         dripstone_block => BlockBehavior::new().requires_correct_tool_for_drops().strength(1.5, 1.0), {},
+        icicle => BlockBehavior::new().strength(0.5, 0.5).force_solid(true), {
+            "attached": Attached(false),
+            "thickness": Thickness::Tip,
+            "vertical_direction": VerticalDirection::Up,
+            "waterlogged": Waterlogged(false),
+        },
         pointed_dripstone => BlockBehavior::new().strength(1.5, 3.0).force_solid(true), {
             "thickness": Thickness::Tip,
             "vertical_direction": VerticalDirection::Up,

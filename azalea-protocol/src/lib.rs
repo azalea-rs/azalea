@@ -2,6 +2,7 @@
 // this is necessary for thiserror backtraces
 #![feature(error_generic_member_access)]
 
+pub mod account;
 pub mod address;
 pub mod common;
 #[cfg(feature = "connecting")]

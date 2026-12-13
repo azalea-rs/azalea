@@ -3,22 +3,27 @@
 
 mod events;
 
-use azalea_protocol::packets::{
-    ConnectionProtocol,
-    login::{
-        ClientboundCookieRequest, ClientboundCustomQuery, ClientboundHello,
-        ClientboundLoginCompression, ClientboundLoginDisconnect, ClientboundLoginFinished,
-        ClientboundLoginPacket, ServerboundLoginAcknowledged,
+use azalea_protocol::{
+    account::Account,
+    packets::{
+        ConnectionProtocol,
+        login::{
+            ClientboundApplyOptions, ClientboundCookieRequest, ClientboundCustomQuery,
+            ClientboundKey, ClientboundLoginDisconnect, ClientboundLoginFinished,
+            ClientboundLoginPacket, ClientboundSetupCompression, ServerboundLoginAcknowledged,
+            ServerboundOptionsApplied,
+        },
     },
 };
 use bevy_ecs::prelude::*;
 pub use events::*;
-use tracing::{debug, error};
+use tracing::{debug, error, warn};
 
 use super::as_system;
 use crate::{
-    InConfigState, account::Account, connection::RawConnection, cookies::RequestCookieEvent,
-    disconnect::DisconnectEvent, packet::declare_packet_handlers, player::GameProfileComponent,
+    InConfigState, connection::RawConnection, cookies::RequestCookieEvent,
+    disconnect::DisconnectEvent, login::ReceiveKeyEvent, packet::declare_packet_handlers,
+    player::GameProfileComponent,
 };
 
 pub fn process_packet(ecs: &mut World, player: Entity, packet: &ClientboundLoginPacket) {
@@ -29,12 +34,13 @@ pub fn process_packet(ecs: &mut World, player: Entity, packet: &ClientboundLogin
         packet,
         handler,
         [
-            hello,
+            key,
             login_disconnect,
             login_finished,
-            login_compression,
+            setup_compression,
             custom_query,
-            cookie_request
+            cookie_request,
+            apply_options,
         ]
     );
 }
@@ -49,7 +55,7 @@ pub struct LoginPacketHandler<'a> {
     pub player: Entity,
 }
 impl LoginPacketHandler<'_> {
-    pub fn hello(&mut self, p: &ClientboundHello) {
+    pub fn key(&mut self, p: &ClientboundKey) {
         debug!("Got encryption request {p:?}");
 
         as_system::<(Commands, Query<&Account>)>(self.ecs, |(mut commands, query)| {
@@ -59,7 +65,7 @@ impl LoginPacketHandler<'_> {
                 );
                 return;
             };
-            commands.trigger(ReceiveHelloEvent {
+            commands.trigger(ReceiveKeyEvent {
                 entity: self.player,
                 account: account.clone(),
                 packet: p.clone(),
@@ -85,34 +91,41 @@ impl LoginPacketHandler<'_> {
         as_system::<(Commands, Query<&mut RawConnection>)>(
             self.ecs,
             |(mut commands, mut query)| {
-                commands.trigger(SendLoginPacketEvent::new(
-                    self.player,
-                    ServerboundLoginAcknowledged,
-                ));
+                let mut conn = query
+                    .get_mut(self.player)
+                    .expect("RawConnection component should be present when receiving packets");
+
+                let pending_opts = conn.pending_opts.clone();
+                if let Some(net_conn) = conn.net_conn() {
+                    if let Err(e) = net_conn.write(Default::default(), ServerboundLoginAcknowledged)
+                    {
+                        warn!(
+                            "connection seemingly closed while handling ClientboundApplyOptions: {e}"
+                        );
+                        return;
+                    };
+
+                    net_conn.apply_options(&p.options, &pending_opts);
+                }
 
                 commands
                     .entity(self.player)
                     .remove::<InLoginState>()
                     .insert(InConfigState)
                     .insert(GameProfileComponent(p.game_profile.clone()));
-
-                let mut conn = query
-                    .get_mut(self.player)
-                    .expect("RawConnection component should be present when receiving packets");
                 conn.state = ConnectionProtocol::Configuration;
             },
         );
     }
-    pub fn login_compression(&mut self, p: &ClientboundLoginCompression) {
+    pub fn setup_compression(&mut self, p: &ClientboundSetupCompression) {
         debug!("Got compression request {p:?}");
 
         as_system::<Query<&mut RawConnection>>(self.ecs, |mut query| {
             let mut conn = query
                 .get_mut(self.player)
                 .expect("RawConnection component should be present when receiving packets");
-            if let Some(net_conn) = &mut conn.net_conn() {
-                net_conn.set_compression_threshold(Some(p.compression_threshold as u32));
-            }
+            conn.pending_opts
+                .set_compression_threshold(p.compression_threshold);
         })
     }
     pub fn custom_query(&mut self, p: &ClientboundCustomQuery) {
@@ -134,5 +147,26 @@ impl LoginPacketHandler<'_> {
                 key: p.key.clone(),
             });
         });
+    }
+    pub fn apply_options(&mut self, p: &ClientboundApplyOptions) {
+        debug!("Got apply options packet {p:?}");
+
+        as_system::<Query<&mut RawConnection>>(self.ecs, |mut query| {
+            let mut conn = query
+                .get_mut(self.player)
+                .expect("RawConnection component should be present when receiving packets");
+            let pending_opts = conn.pending_opts.clone();
+            if let Some(net_conn) = conn.net_conn() {
+                // we reply immediately before setting the options
+                if let Err(e) = net_conn.write(Default::default(), ServerboundOptionsApplied) {
+                    warn!(
+                        "connection seemingly closed while handling ClientboundApplyOptions: {e}"
+                    );
+                    return;
+                };
+
+                net_conn.apply_options(&p.options, &pending_opts);
+            }
+        })
     }
 }

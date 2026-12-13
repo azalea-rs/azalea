@@ -1,8 +1,8 @@
 //! The Azalea prelude. Things that are necessary for a bare-bones bot are
 //! re-exported here.
 
-pub use azalea_client::account::Account;
 pub use azalea_core::tick::GameTick;
+pub use azalea_protocol::account::Account;
 pub use bevy_app::AppExit;
 
 // this is necessary to make the macros that reference bevy_ecs work

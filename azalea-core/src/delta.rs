@@ -72,8 +72,10 @@ impl Vec3 {
 
 /// A variable-length representation of a position delta.
 ///
-/// Can be freely converted to and from a [`Vec3`], but some precision will be
-/// lost.
+/// In other words, a low-precision [Vec3].
+///
+/// This type can be freely converted to and from a [`Vec3`], but some precision
+/// will be lost in that process.
 #[derive(Clone, Copy, Debug, Default, Eq, PartialEq)]
 pub enum LpVec3 {
     #[default]

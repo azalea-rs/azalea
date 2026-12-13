@@ -24,7 +24,7 @@ is breaking anyways, semantic versioning is not followed.
 
 ### Changed
 
-- Update to Minecraft 26.3.
+- Update to Minecraft 26.4.
 - Many functions in `Client` and `EntityRef` now return an `AzaleaResult` instead of panicking when getting entity data fails.
 - The previous `azalea::chat` module (from `azalea-client`) was moved to `azalea::client_chat`.
 - Improved trace logs for debugging protocol issues.
@@ -33,6 +33,7 @@ is breaking anyways, semantic versioning is not followed.
 - Moved many types from `azalea_inventory` to `azalea_registry`.
 - `azalea_read` and `azalea_write` functions now require registry data to be passed, or `Default::default()`.
 - `azalea` now re-exports `bevy_log`.
+- The `Account` type is now in `azalea_protocol`.
 
 ### Fixed
 
