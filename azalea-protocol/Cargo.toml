@@ -47,13 +47,17 @@ reqwest = { workspace = true, optional = true, features = ["socks"] }
 azalea-codec.workspace = true
 simd-json.workspace = true
 spki.workspace = true
-minecraft_folder_path.workspace = true
+minecraft_folder_path = { workspace = true, optional = true }
 parking_lot.workspace = true
 
 [features]
 default = ["online-mode", "connecting"]
 connecting = []
-online-mode = ["azalea-auth/online-mode", "dep:reqwest"]
+online-mode = [
+    "azalea-auth/online-mode",
+    "dep:reqwest",
+    "dep:minecraft_folder_path",
+]
 bevy_ecs = [
     "dep:bevy_ecs",
     "dep:azalea-world",

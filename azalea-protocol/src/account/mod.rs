@@ -11,10 +11,9 @@ use azalea_auth::sessionserver::ClientSessionServerError;
 use thiserror::Error;
 use uuid::Uuid;
 
-use crate::{
-    connect::Proxy,
-    packets::login::{ClientboundKey, ServerboundHello, c_key::KeyExchangeData},
-};
+#[cfg(feature = "online-mode")]
+use crate::connect::Proxy;
+use crate::packets::login::{ClientboundKey, ServerboundHello, c_key::KeyExchangeData};
 
 /// Something that can join Minecraft servers.
 ///
@@ -177,6 +176,15 @@ impl Account {
         }
     }
 
+    #[cfg(not(feature = "online-mode"))]
+    pub async fn join_from_key_packet(
+        &self,
+        packet: ClientboundKey,
+        _proxy: Option<()>,
+    ) -> Result<KeyExchangeData, AuthWithAccountError> {
+        Ok(packet.process_key(self.username()))
+    }
+
     /// Authenticate with Mojang based on this key packet, and return relevant
     /// key exchange data.
     ///
@@ -187,6 +195,7 @@ impl Account {
     ///
     /// [`PendingConnectionOpts`]: crate::packets::login::c_apply_options::PendingConnectionOpts
     /// [`PendingConnectionOpts::set_encryption`]: crate::packets::login::c_apply_options::PendingConnectionOpts::set_encryption
+    #[cfg(feature = "online-mode")]
     pub async fn join_from_key_packet(
         &self,
         packet: ClientboundKey,
@@ -194,10 +203,7 @@ impl Account {
     ) -> Result<KeyExchangeData, AuthWithAccountError> {
         let return_data = packet.process_key(self.username());
 
-        if !packet.should_authenticate
-            || self.access_token().is_none()
-            || cfg!(not(feature = "online-mode"))
-        {
+        if !packet.should_authenticate || self.access_token().is_none() {
             return Ok(return_data);
         }
 

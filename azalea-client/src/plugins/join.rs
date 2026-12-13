@@ -75,7 +75,10 @@ pub struct ConnectOpts {
     ///
     /// This is useful to set if a server has `prevent-proxy-connections`
     /// enabled.
+    #[cfg(feature = "online-mode")]
     pub sessionserver_proxy: Option<Proxy>,
+    #[cfg(not(feature = "online-mode"))]
+    pub sessionserver_proxy: Option<()>,
 }
 
 /// An event that's sent when creating the TCP connection and sending the first

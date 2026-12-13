@@ -50,7 +50,7 @@ fn handle_receive_hello_event(
         None
     };
 
-    let task = task_pool.spawn(async {
+    let task = task_pool.spawn(async move {
         async_compat::Compat::new(async move {
             account.join_from_key_packet(packet, connect_opts).await
         })
