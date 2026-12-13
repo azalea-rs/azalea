@@ -395,7 +395,7 @@ fn generate_test_cases_for_stream_codec(
                 },
                 SpecificHolderSet::Named {
                     key: "holderset_key".into(),
-                    contents: vec!["holderset_contents".into()],
+                    contents: vec![],
                 },
             ]))
         }

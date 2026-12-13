@@ -204,6 +204,7 @@ pub fn declare_state_packets(input: TokenStream) -> TokenStream {
         let mut directional_enum_contents = quote! {};
         let mut directional_id_match_contents = quote! {};
         let mut directional_name_match_contents = quote! {};
+        let mut directional_to_dyn_match_contents = quote! {};
         let mut directional_write_match_contents = quote! {};
         let mut directional_read_match_contents = quote! {};
 
@@ -235,6 +236,9 @@ pub fn declare_state_packets(input: TokenStream) -> TokenStream {
             });
             directional_name_match_contents.extend(quote! {
                 Self::#variant_name(..) => #packet_name_litstr,
+            });
+            directional_to_dyn_match_contents.extend(quote! {
+                Self::#variant_name(p) => p,
             });
             directional_write_match_contents.extend(quote! {
                 Self::#variant_name(packet) => azalea_buf::AzBuf::azalea_write(packet, ctx, buf),
@@ -270,6 +274,9 @@ pub fn declare_state_packets(input: TokenStream) -> TokenStream {
             directional_name_match_contents.extend(quote! {
                 _ => unreachable!("This enum is empty and can't exist.")
             });
+            directional_to_dyn_match_contents.extend(quote! {
+                _ => unreachable!("This enum is empty and can't exist.")
+            });
             directional_write_match_contents.extend(quote! {
                 _ => unreachable!("This enum is empty and can't exist.")
             });
@@ -293,12 +300,17 @@ pub fn declare_state_packets(input: TokenStream) -> TokenStream {
                         #directional_id_match_contents
                     }
                 }
-
                 fn name(&self) -> &'static str {
                     match self {
                         #directional_name_match_contents
                     }
                 }
+                fn to_dyn(&self) -> &dyn crate::packets::Packet<Self> {
+                    match self {
+                        #directional_to_dyn_match_contents
+                    }
+                }
+
 
                 fn write(&self, ctx: ::azalea_buf::Ctx, buf: &mut impl std::io::Write) -> std::io::Result<()> {
                     match self {

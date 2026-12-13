@@ -2,11 +2,11 @@ use std::io::{self, Cursor, Write};
 
 use azalea_buf::{AzBuf, AzBufLimited, BufReadError};
 use azalea_core::identifier::Identifier;
-use azalea_protocol_macros::ServerboundGamePacket;
+use azalea_protocol_macros::{ServerboundConfigPacket, ServerboundGamePacket};
 
 use crate::common::optional_nbt_tag::OptionalNbtTag;
 
-#[derive(Clone, Debug, PartialEq, ServerboundGamePacket)]
+#[derive(Clone, Debug, PartialEq, ServerboundConfigPacket, ServerboundGamePacket)]
 pub struct ServerboundCustomClickAction {
     pub id: Identifier,
     pub payload: OptionalNbtTag,

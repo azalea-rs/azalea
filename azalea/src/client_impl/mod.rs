@@ -240,7 +240,6 @@ impl Client {
 
     /// Write a packet directly to the server.
     pub fn write_packet(&self, packet: impl Packet<ServerboundGamePacket>) {
-        let packet = packet.into_variant();
         self.ecs
             .write()
             .commands()

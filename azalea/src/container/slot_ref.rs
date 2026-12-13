@@ -3,6 +3,7 @@ use azalea_registry::item::{ItemStack, components::DataComponentTrait};
 
 use crate::container::handle::{ContainerError, ContainerHandleRef, ContainerResult};
 
+#[derive(Clone, Debug)]
 pub struct SlotRef {
     container: ContainerHandleRef,
     index: u16,

@@ -1,8 +1,8 @@
 use azalea_buf::AzBuf;
-use azalea_protocol_macros::ClientboundGamePacket;
+use azalea_protocol_macros::{ClientboundConfigPacket, ClientboundGamePacket};
 use indexmap::IndexMap;
 
-#[derive(AzBuf, ClientboundGamePacket, Clone, Debug, PartialEq)]
+#[derive(AzBuf, ClientboundGamePacket, ClientboundConfigPacket, Clone, Debug, PartialEq)]
 pub struct ClientboundTransfer {
     pub host: String,
     #[var]

@@ -2,7 +2,7 @@ use azalea_buf::AzBuf;
 use azalea_core::{entity_id::MinecraftEntityId, identifier::Identifier};
 use azalea_protocol_macros::ClientboundGamePacket;
 
-use crate::packets::common::CommonPlayerSpawnInfo;
+use crate::common::player_spawn_info::CommonPlayerSpawnInfo;
 
 /// The first packet sent by the server to the client after login.
 ///

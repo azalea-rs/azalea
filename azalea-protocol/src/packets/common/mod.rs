@@ -1,44 +1,23 @@
+pub mod c_clear_dialog;
 pub mod c_commands;
+pub mod c_cookie_request;
 pub mod c_custom_payload;
+pub mod c_custom_report_details;
+pub mod c_disconnect;
+pub mod c_keep_alive;
+pub mod c_ping;
+pub mod c_post_effects;
+pub mod c_resource_pack_pop;
+pub mod c_resource_pack_push;
+pub mod c_server_links;
+pub mod c_show_dialog;
+pub mod c_store_cookie;
+pub mod c_transfer;
+pub mod c_update_tags;
+pub mod s_client_information;
+pub mod s_cookie_response;
+pub mod s_custom_click_action;
 pub mod s_custom_payload;
-
-use azalea_buf::AzBuf;
-use azalea_core::{
-    game_type::{GameMode, OptionalGameType},
-    identifier::Identifier,
-    position::GlobalPos,
-};
-use azalea_registry::{
-    data::DimensionKind,
-    data_registry::DeserializableDataRegistry,
-    holder::{Registries, dimension_type::DimensionKindElement},
-};
-use tracing::error;
-
-#[derive(AzBuf, Clone, Debug, PartialEq)]
-pub struct CommonPlayerSpawnInfo {
-    pub dimension_type: DimensionKind,
-    pub dimension: Identifier,
-    pub game_type: GameMode,
-    pub previous_game_type: OptionalGameType,
-    pub is_flat: bool,
-    pub last_death_location: Option<GlobalPos>,
-    #[var]
-    pub portal_cooldown: u32,
-    #[var]
-    pub sea_level: i32,
-}
-impl CommonPlayerSpawnInfo {
-    pub fn dimension_data<'a>(
-        &self,
-        registry_holder: &'a Registries,
-    ) -> Option<&'a DimensionKindElement> {
-        let dimension_res = self.dimension_type.resolve(registry_holder);
-        let Some(dimension_data) = dimension_res else {
-            error!("Couldn't resolve dimension_type {:?}", self.dimension_type);
-            return None;
-        };
-
-        Some(dimension_data)
-    }
-}
+pub mod s_keep_alive;
+pub mod s_pong;
+pub mod s_resource_pack;

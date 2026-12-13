@@ -1,9 +1,9 @@
 use azalea_buf::AzBuf;
 use azalea_chat::FormattedText;
-use azalea_protocol_macros::ClientboundConfigPacket;
+use azalea_protocol_macros::{ClientboundConfigPacket, ClientboundGamePacket};
 use uuid::Uuid;
 
-#[derive(AzBuf, ClientboundConfigPacket, Clone, Debug, PartialEq)]
+#[derive(AzBuf, ClientboundConfigPacket, ClientboundGamePacket, Clone, Debug, PartialEq)]
 pub struct ClientboundResourcePackPush {
     pub id: Uuid,
     pub url: String,

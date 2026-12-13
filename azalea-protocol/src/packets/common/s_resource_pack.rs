@@ -1,14 +1,14 @@
 use azalea_buf::AzBuf;
-use azalea_protocol_macros::ServerboundGamePacket;
+use azalea_protocol_macros::{ServerboundConfigPacket, ServerboundGamePacket};
 use uuid::Uuid;
 
-#[derive(AzBuf, Clone, Debug, PartialEq, ServerboundGamePacket)]
+#[derive(AzBuf, Clone, Debug, PartialEq, ServerboundConfigPacket, ServerboundGamePacket)]
 pub struct ServerboundResourcePack {
     pub id: Uuid,
     pub action: Action,
 }
 
-#[derive(AzBuf, Clone, Copy, Debug, PartialEq)]
+#[derive(AzBuf, Clone, Copy, Debug, Eq, PartialEq)]
 pub enum Action {
     SuccessfullyLoaded = 0,
     Declined = 1,

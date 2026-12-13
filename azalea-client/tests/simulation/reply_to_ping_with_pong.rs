@@ -6,8 +6,8 @@ use azalea_client::{
 };
 use azalea_protocol::packets::{
     ConnectionProtocol,
-    config::{self, ClientboundFinishConfiguration, ServerboundConfigPacket},
-    game::{self, ServerboundGamePacket},
+    config::{ClientboundFinishConfiguration, ServerboundConfigPacket},
+    game::ServerboundGamePacket,
 };
 use bevy_ecs::observer::On;
 use parking_lot::Mutex;
@@ -31,7 +31,7 @@ fn reply_to_ping_with_pong() {
             }
         });
 
-    simulation.receive_packet(config::ClientboundPing { id: 321 });
+    simulation.receive_config_ping_packet(321);
     simulation.tick();
     assert_eq!(*reply_count.lock(), 1);
 
@@ -54,7 +54,7 @@ fn reply_to_ping_with_pong() {
         });
 
     simulation.tick();
-    simulation.receive_packet(game::ClientboundPing { id: 123 });
+    simulation.receive_game_ping_packet(123);
     simulation.tick();
 
     assert_eq!(*reply_count.lock(), 1);

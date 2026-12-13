@@ -85,7 +85,7 @@ impl ContainerHandleRef {
             .map(|idx| self.slot_ref_for(idx))
             .collect())
     }
-    /// Returns the item slots in this container that correspond to the player's
+    /// Returns the item slots in the container that correspond to the player's
     /// inventory.
     pub fn player_slots(&self) -> ContainerResult<Box<[SlotRef]>> {
         Ok(self
@@ -116,9 +116,9 @@ impl ContainerHandleRef {
     ///
     /// ```no_run
     /// # use azalea::prelude::*;
-    /// # fn example(bot: &Client) -> azalea::error::AzaleaResult<()> {
+    /// # fn example(bot: &Client) -> eyre::Result<()> {
     /// let inventory = bot.get_inventory()?;
-    /// let inventory_title = inventory.title().unwrap_or_default().to_string();
+    /// let inventory_title = inventory.title()?.unwrap_or_default().to_string();
     /// // would be true if an unnamed chest is open
     /// assert_eq!(inventory_title, "Chest");
     /// # Ok(())

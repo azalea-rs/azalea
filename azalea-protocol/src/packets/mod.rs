@@ -58,6 +58,8 @@ where
     ) -> Result<Self, Box<ReadPacketError>>;
 
     fn write(&self, ctx: azalea_buf::Ctx, buf: &mut impl Write) -> io::Result<()>;
+
+    fn to_dyn(&self) -> &dyn Packet<Self>;
 }
 
 pub trait Packet<Protocol> {
