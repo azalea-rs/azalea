@@ -21,7 +21,7 @@ use crate::{
     builtin::ItemKind,
     item::{
         components::{
-            DataComponent, MaxStackSize,
+            DataComponent, DataComponentTrait, MaxStackSize,
             patch::{DataComponentPatch, EMPTY_DATA_COMPONENT_PATCH},
         },
         default_components::get_default_component,
@@ -172,11 +172,11 @@ impl ItemStack {
     ///
     /// This is used for things like getting the damage of an item, or seeing
     /// how much food it replenishes.
-    pub fn get_component<T: components::DataComponentTrait>(&self) -> Option<&T> {
+    pub fn get_component<T: DataComponentTrait>(&self) -> Option<&T> {
         self.as_present().and_then(|i| i.get_component::<T>())
     }
 
-    pub fn with_component<T: components::DataComponentTrait>(
+    pub fn with_component<T: DataComponentTrait>(
         mut self,
         component: impl Into<Option<T>>,
     ) -> Self {
@@ -232,7 +232,7 @@ impl ItemStackData {
     ///
     /// This is used for things like getting the damage of an item, or seeing
     /// how much food it replenishes.
-    pub fn get_component<T: components::DataComponentTrait>(&self) -> Option<&T> {
+    pub fn get_component<T: DataComponentTrait>(&self) -> Option<&T> {
         if let Some(c) = self.component_patch.get::<T>() {
             Some(c)
         } else {

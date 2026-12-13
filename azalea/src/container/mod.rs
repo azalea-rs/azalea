@@ -1,22 +1,16 @@
-use std::{fmt, fmt::Debug};
+pub mod handle;
+pub mod slot_ref;
 
-use azalea_chat::FormattedText;
-use azalea_client::{
-    client_inventory::{CloseContainerEvent, ContainerClickEvent},
-    packet::game::ReceiveGamePacketEvent,
-};
+use std::fmt::Debug;
+
+use azalea_client::packet::game::ReceiveGamePacketEvent;
 use azalea_core::position::BlockPos;
 use azalea_entity::inventory::Inventory;
-use azalea_inventory::{
-    Menu,
-    operations::{ClickOperation, PickupClick, QuickMoveClick},
-};
 use azalea_physics::collision::BlockWithShape;
 use azalea_protocol::packets::game::ClientboundGamePacket;
 use azalea_registry::item::ItemStack;
 use bevy_app::{App, Plugin, Update};
 use bevy_ecs::{component::Component, prelude::MessageReader, system::Commands};
-use derive_more::Deref;
 
 use crate::{Client, client_impl::error::AzaleaResult};
 
@@ -51,7 +45,10 @@ impl Client {
     /// # Ok(())
     /// # }
     /// ```
-    pub async fn open_container_at(&self, pos: BlockPos) -> AzaleaResult<Option<ContainerHandle>> {
+    pub async fn open_container_at(
+        &self,
+        pos: BlockPos,
+    ) -> AzaleaResult<Option<handle::ContainerHandle>> {
         self.open_container_at_with_timeout_ticks(pos, Some(20 * 5))
             .await
     }
@@ -71,7 +68,7 @@ impl Client {
         &self,
         pos: BlockPos,
         timeout_ticks: Option<usize>,
-    ) -> AzaleaResult<Option<ContainerHandle>> {
+    ) -> AzaleaResult<Option<handle::ContainerHandle>> {
         let mut ticks = self.get_tick_broadcaster();
         // wait until it's not air (up to 10 ticks)
         for _ in 0..10 {
@@ -104,7 +101,7 @@ impl Client {
     pub async fn wait_for_container_open(
         &self,
         timeout_ticks: Option<usize>,
-    ) -> AzaleaResult<Option<ContainerHandle>> {
+    ) -> AzaleaResult<Option<handle::ContainerHandle>> {
         let mut ticks = self.get_tick_broadcaster();
         let mut elapsed_ticks = 0;
         while ticks.recv().await.is_ok() {
@@ -125,7 +122,10 @@ impl Client {
         if inventory_id == 0 {
             Ok(None)
         } else {
-            Ok(Some(ContainerHandle::new(inventory_id, self.clone())))
+            Ok(Some(handle::ContainerHandle::new(
+                inventory_id,
+                self.clone(),
+            )))
         }
     }
 
@@ -140,10 +140,10 @@ impl Client {
     /// If you just want to get the items in the player's inventory without
     /// sending any packets, use [`Client::menu`], [`Menu::player_slots_range`],
     /// and [`Menu::slots`].
-    pub fn open_inventory(&self) -> AzaleaResult<Option<ContainerHandle>> {
+    pub fn open_inventory(&self) -> AzaleaResult<Option<handle::ContainerHandle>> {
         let inventory = self.component::<Inventory>()?;
         Ok(if inventory.id == 0 {
-            Some(ContainerHandle::new(0, self.clone()))
+            Some(handle::ContainerHandle::new(0, self.clone()))
         } else {
             None
         })
@@ -160,8 +160,8 @@ impl Client {
     /// won't trigger anticheats, use [`Client::open_inventory`].
     ///
     /// To open a container in the world, use [`Client::open_container_at`].
-    pub fn get_inventory(&self) -> AzaleaResult<ContainerHandleRef> {
-        Ok(ContainerHandleRef::new(
+    pub fn get_inventory(&self) -> AzaleaResult<handle::ContainerHandleRef> {
+        Ok(handle::ContainerHandleRef::new(
             self.component::<Inventory>()?.id,
             self.clone(),
         ))
@@ -171,163 +171,6 @@ impl Client {
     /// main hand.
     pub fn get_held_item(&self) -> AzaleaResult<ItemStack> {
         Ok(self.component::<Inventory>()?.held_item().clone())
-    }
-}
-
-/// A handle to a container that may be open.
-///
-/// This does not close the container when it's dropped. See [`ContainerHandle`]
-/// if that behavior is desired.
-pub struct ContainerHandleRef {
-    id: i32,
-    client: Client,
-}
-impl Debug for ContainerHandleRef {
-    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
-        f.debug_struct("ContainerHandle")
-            .field("id", &self.id())
-            .finish()
-    }
-}
-impl ContainerHandleRef {
-    pub fn new(id: i32, client: Client) -> Self {
-        Self { id, client }
-    }
-
-    pub fn close(&self) {
-        self.client.ecs.write().trigger(CloseContainerEvent {
-            entity: self.client.entity,
-            id: self.id,
-        });
-    }
-
-    /// Get the ID of the container.
-    ///
-    /// If this is 0, that means it's the player's inventory. Otherwise, the
-    /// number isn't really meaningful since only one container can be open
-    /// at a time.
-    pub fn id(&self) -> i32 {
-        self.id
-    }
-
-    /// Returns the menu of the container.
-    ///
-    /// If the container is closed, this will return `None`.
-    ///
-    /// Note that any modifications you make to the `Menu` you're given will not
-    /// actually cause any packets to be sent. If you're trying to modify your
-    /// inventory, use [`Self::click`] instead
-    pub fn menu(&self) -> AzaleaResult<Option<Menu>> {
-        self.map_inventory(|inv| {
-            if self.id == 0 {
-                *inv.inventory_menu.clone()
-            } else {
-                *inv.container_menu.clone().unwrap()
-            }
-        })
-    }
-
-    fn map_inventory<R>(&self, f: impl FnOnce(&Inventory) -> R) -> AzaleaResult<Option<R>> {
-        self.client.query_self::<&Inventory, _>(|inv| {
-            if inv.id == self.id {
-                Some(f(inv))
-            } else {
-                // a different inventory is open
-                None
-            }
-        })
-    }
-
-    /// Returns the item slots in the container, not including the player's
-    /// inventory.
-    ///
-    /// If the container is closed, this will return `None`.
-    pub fn contents(&self) -> Option<Vec<ItemStack>> {
-        Some(self.menu().ok()??.contents())
-    }
-
-    /// Return the contents of the menu, including the player's inventory.
-    ///
-    /// If the container is closed, this will return `None`.
-    pub fn slots(&self) -> Option<Vec<ItemStack>> {
-        Some(self.menu().ok()??.slots())
-    }
-
-    /// Returns the title of the container, or `None` if no container is open.
-    ///
-    /// ```no_run
-    /// # use azalea::prelude::*;
-    /// # fn example(bot: &Client) -> azalea::error::AzaleaResult<()> {
-    /// let inventory = bot.get_inventory()?;
-    /// let inventory_title = inventory.title().unwrap_or_default().to_string();
-    /// // would be true if an unnamed chest is open
-    /// assert_eq!(inventory_title, "Chest");
-    /// # Ok(())
-    /// # }
-    /// ```
-    pub fn title(&self) -> Option<FormattedText> {
-        self.map_inventory(|inv| inv.container_menu_title.clone())
-            .ok()??
-            .map(|t| *t)
-    }
-
-    /// A shortcut for [`Self::click`] with `PickupClick::Left`.
-    pub fn left_click(&self, slot: impl Into<usize>) {
-        self.click(PickupClick::Left {
-            slot: Some(slot.into() as u16),
-        });
-    }
-    /// A shortcut for [`Self::click`] with `QuickMoveClick::Left`.
-    pub fn shift_click(&self, slot: impl Into<usize>) {
-        self.click(QuickMoveClick::Left {
-            slot: slot.into() as u16,
-        });
-    }
-    /// A shortcut for [`Self::click`] with `PickupClick::Right`.
-    pub fn right_click(&self, slot: impl Into<usize>) {
-        self.click(PickupClick::Right {
-            slot: Some(slot.into() as u16),
-        });
-    }
-
-    /// Simulate a click in the container and send the packet to perform the
-    /// action.
-    pub fn click(&self, operation: impl Into<ClickOperation>) {
-        let operation = operation.into();
-        self.client.ecs.write().trigger(ContainerClickEvent {
-            entity: self.client.entity,
-            window_id: self.id,
-            operation,
-        });
-    }
-}
-
-/// A handle to the open container.
-///
-/// The container will be closed once this is dropped.
-#[derive(Deref)]
-pub struct ContainerHandle(ContainerHandleRef);
-
-impl Drop for ContainerHandle {
-    fn drop(&mut self) {
-        self.0.close();
-    }
-}
-impl Debug for ContainerHandle {
-    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
-        f.debug_struct("ContainerHandle")
-            .field("id", &self.id())
-            .finish()
-    }
-}
-impl ContainerHandle {
-    fn new(id: i32, client: Client) -> Self {
-        Self(ContainerHandleRef { id, client })
-    }
-
-    /// Closes the inventory by dropping the handle.
-    pub fn close(self) {
-        // implicitly calls drop
     }
 }
 
@@ -346,3 +189,10 @@ pub fn handle_menu_opened_event(
         }
     }
 }
+
+#[doc(hidden)]
+#[deprecated = "moved to `handle::ContainerHandle`."]
+pub type ContainerHandle = handle::ContainerHandle;
+#[doc(hidden)]
+#[deprecated = "moved to `handle::ContainerHandleRef`."]
+pub type ContainerHandleRef = handle::ContainerHandleRef;
