@@ -30,8 +30,8 @@ pub fn generate(input: &DeclareMenus) -> TokenStream {
         slot_match_variants.extend(generate_match_variant_for_slot_mut(menu, false));
         len_match_variants.extend(generate_match_variant_for_len(menu));
         kind_match_variants.extend(generate_match_variant_for_kind(menu));
-        slots_match_variants.extend(generate_match_variant_for_slots(menu));
-        contents_match_variants.extend(generate_match_variant_for_contents(menu));
+        slots_match_variants.extend(generate_match_variant_for_slots(menu, false));
+        contents_match_variants.extend(generate_match_variant_for_slots(menu, true));
         location_match_variants.extend(generate_match_variant_for_location(menu));
         player_slots_range_match_variants
             .extend(generate_match_variant_for_player_slots_range(menu));
@@ -156,7 +156,13 @@ pub fn generate(input: &DeclareMenus) -> TokenStream {
             ///
             /// If you *only* want to include the players inventory, then you can filter by only
             /// using the slots in [`Self::player_slots_range`].
-            pub fn slots(&self) -> Vec<ItemStack> {
+            pub fn slots(&self) -> Box<[ItemStack]> {
+                self.slot_indices()
+                    .into_iter()
+                    .map(|idx| self.slot(idx).unwrap().clone())
+                    .collect()
+            }
+            pub fn slot_indices(&self) -> Box<[u16]> {
                 match self {
                     #slots_match_variants
                 }
@@ -165,7 +171,13 @@ pub fn generate(input: &DeclareMenus) -> TokenStream {
             /// Return the contents of the menu, not including the player's inventory.
             ///
             /// If you want to include the player's inventory, use [`Menu::slots`] instead.
-            pub fn contents(&self) -> Vec<ItemStack> {
+            pub fn contents(&self) -> Box<[ItemStack]> {
+                self.content_indices()
+                    .into_iter()
+                    .map(|idx| self.slot(idx).unwrap().clone())
+                    .collect()
+            }
+            pub fn content_indices(&self) -> Box<[u16]> {
                 match self {
                     #contents_match_variants
                 }
@@ -299,54 +311,34 @@ pub fn generate_match_variant_for_kind(menu: &Menu) -> TokenStream {
     }
 }
 
-pub fn generate_match_variant_for_slots(menu: &Menu) -> TokenStream {
+pub fn generate_match_variant_for_slots(menu: &Menu, skip_player: bool) -> TokenStream {
     let mut instructions = quote! {};
-    let mut length = 0;
+    let mut idx = 0_u16;
     for field in &menu.fields {
-        let field_name = &field.name;
-        instructions.extend(if field.length == 1 {
-            quote! { items.push(#field_name.clone()); }
-        } else {
-            quote! { items.extend(#field_name.iter().cloned()); }
-        });
-        length += field.length;
-    }
+        let start_idx = idx;
+        idx += u16::try_from(field.length).unwrap();
 
-    generate_matcher(
-        menu,
-        &quote! {
-            let mut items = Vec::with_capacity(#length);
-            #instructions
-            items
-        },
-        true,
-    )
-}
-
-pub fn generate_match_variant_for_contents(menu: &Menu) -> TokenStream {
-    let mut instructions = quote! {};
-    let mut length = 0;
-    for field in &menu.fields {
         let field_name = &field.name;
-        if field_name == "player" {
+        if skip_player && field_name == "player" {
             continue;
         }
+
         instructions.extend(if field.length == 1 {
-            quote! { items.push(#field_name.clone()); }
+            quote! { indices.push(#start_idx); }
         } else {
-            quote! { items.extend(#field_name.iter().cloned()); }
+            quote! { indices.extend(#start_idx..#idx); }
         });
-        length += field.length;
     }
+    let length = idx as usize;
 
     generate_matcher(
         menu,
         &quote! {
-            let mut items = Vec::with_capacity(#length);
+            let mut indices = Vec::with_capacity(#length);
             #instructions
-            items
+            indices.into()
         },
-        true,
+        false,
     )
 }
 
