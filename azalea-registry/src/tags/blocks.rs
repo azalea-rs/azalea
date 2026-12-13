@@ -15642,6 +15642,8 @@ pub static WALL_POST_OVERRIDE: LazyLock<RegistryTag<BlockKind>> = LazyLock::new(
         BlockKind::PolishedBlackstonePressurePlate,
     ])
 });
+pub static WALL_SIDE_SHAPE_OVERRIDE: LazyLock<RegistryTag<BlockKind>> =
+    LazyLock::new(|| RegistryTag::new(vec![BlockKind::HoneyBlock]));
 pub static WALL_SIGNS: LazyLock<RegistryTag<BlockKind>> = LazyLock::new(|| {
     RegistryTag::new(vec![
         BlockKind::OakWallSign,
