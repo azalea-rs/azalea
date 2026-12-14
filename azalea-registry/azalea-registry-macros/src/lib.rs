@@ -93,9 +93,13 @@ pub fn registry(input: TokenStream) -> TokenStream {
         let name_string = format!("minecraft:{}", item.name);
         variant_names.extend(quote! { #name_string, })
     }
+
+    let doc = format!("`{}`", input.name);
+
     let attributes = input.attrs;
     generated.extend(quote! {
         #(#attributes)*
+        #[doc = #doc]
         #[derive(azalea_buf::AzBuf, Clone, Copy, Debug, Eq, Hash, Ord, PartialEq, PartialOrd)]
         #[repr(u32)]
         pub enum #name {

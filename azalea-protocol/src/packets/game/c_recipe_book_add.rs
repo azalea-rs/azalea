@@ -1,25 +1,36 @@
-use azalea_buf::AzBuf;
+use azalea_buf::{AzBuf, impl_azbuf_bitset};
+use azalea_core::bitset::FixedBitSet;
 use azalea_protocol_macros::ClientboundGamePacket;
 use azalea_registry::{builtin::RecipeBookCategory, holder::recipe::Ingredient};
 
-use crate::common::recipe::RecipeDisplayData;
+use crate::{common::recipe::RecipeDisplayData, packets::game::s_place_recipe::RecipeDisplayId};
 
 #[derive(AzBuf, ClientboundGamePacket, Clone, Debug, PartialEq)]
 pub struct ClientboundRecipeBookAdd {
-    pub entries: Vec<Entry>,
+    pub entries: Vec<RecipeBookAddEntry>,
     pub replace: bool,
 }
 
 #[derive(AzBuf, Clone, Debug, PartialEq)]
-pub struct Entry {
+pub struct RecipeBookAddEntry {
     pub contents: RecipeDisplayEntry,
-    pub flags: u8,
+    pub flags: RecipeBookAddEntryFlags,
+}
+
+#[derive(Clone, Debug, PartialEq)]
+pub struct RecipeBookAddEntryFlags {
+    pub notification: bool,
+    pub highlight: bool,
+}
+impl_azbuf_bitset! {
+    RecipeBookAddEntryFlags as FixedBitSet<2>,
+    notification = 0,
+    highlight = 1,
 }
 
 #[derive(AzBuf, Clone, Debug, PartialEq)]
 pub struct RecipeDisplayEntry {
-    #[var]
-    pub id: u32,
+    pub id: RecipeDisplayId,
     pub display: RecipeDisplayData,
     // optional varint
     #[var]

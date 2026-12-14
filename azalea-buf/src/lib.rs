@@ -21,6 +21,13 @@ pub use serializable_uuid::*;
 const MAX_STRING_LENGTH: u32 = 32767;
 // const MAX_COMPONENT_STRING_LENGTH: u32 = 262144;
 
+/// ```
+/// impl_azbuf_bitset! {
+///     MoveFlags as FixedBitSet<8>,
+///     on_ground = 0,
+///     horizontal_collision = 1,
+/// }
+/// ```
 #[macro_export]
 macro_rules! impl_azbuf_bitset {
     (
