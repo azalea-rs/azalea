@@ -5,7 +5,12 @@ use azalea_protocol_macros::ServerboundGamePacket;
 pub struct ServerboundPlaceRecipe {
     #[var]
     pub container_id: i32,
-    #[var]
-    pub recipe_display_id: i32,
+    pub recipe_display_id: RecipeDisplayId,
     pub shift_down: bool,
+}
+
+#[derive(AzBuf, Clone, Debug, PartialEq)]
+pub struct RecipeDisplayId {
+    #[var]
+    pub id: i32,
 }

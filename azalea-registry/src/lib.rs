@@ -166,9 +166,9 @@ impl<R: Registry, E: Clone + 'static> From<Vec<E>> for HolderSet<R, E> {
         }
     }
 }
-impl<R: Registry, E: Clone + 'static> From<E> for HolderSet<R, E> {
-    fn from(entry: E) -> Self {
-        Self::from(vec![entry])
+impl<R: Registry, E: Clone + 'static> From<&TagKey<R>> for HolderSet<R, E> {
+    fn from(key: &TagKey<R>) -> Self {
+        Self::Named(key.clone())
     }
 }
 

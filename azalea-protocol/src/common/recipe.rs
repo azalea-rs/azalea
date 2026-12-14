@@ -1,19 +1,20 @@
-use azalea_buf::AzBuf;
+use azalea_buf::{AzBuf, assert_same_variants};
 use azalea_registry::{
     HolderSet,
-    builtin::{DataComponentKind, ItemKind},
+    builtin::{DataComponentKind, ItemKind, RecipeDisplay},
     item::{components::TrimPattern, template::ItemStackTemplate},
 };
 
 /// [`azalea_registry::builtin::RecipeDisplay`]
 #[derive(AzBuf, Clone, Debug, PartialEq)]
 pub enum RecipeDisplayData {
-    Shapeless(ShapelessCraftingRecipeDisplay),
-    Shaped(ShapedCraftingRecipeDisplay),
+    CraftingShapeless(ShapelessCraftingRecipeDisplay),
+    CraftingShaped(ShapedCraftingRecipeDisplay),
     Furnace(FurnaceRecipeDisplay),
     Stonecutter(StonecutterRecipeDisplay),
     Smithing(SmithingRecipeDisplay),
 }
+const _: () = assert_same_variants::<RecipeDisplayData, RecipeDisplay>();
 
 #[derive(AzBuf, Clone, Debug, PartialEq)]
 pub struct ShapelessCraftingRecipeDisplay {
