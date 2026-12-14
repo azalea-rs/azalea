@@ -15,7 +15,7 @@ pub struct X509XdhPublicKey(pub x25519_dalek::PublicKey);
 static X25519_OID: ObjectIdentifier = ObjectIdentifier::new_unwrap("1.3.101.110");
 impl X509XdhPublicKey {
     pub fn new(data: &[u8]) -> Result<Self, BufReadError> {
-        let spki = SubjectPublicKeyInfoRef::try_from(&data[..])
+        let spki = SubjectPublicKeyInfoRef::try_from(data)
             .map_err(|_| BufReadError::custom("not a valid SubjectPublicKeyInfo"))?;
 
         // make sure it's actually x25519
@@ -127,7 +127,7 @@ impl SessionKeyExchange {
 
         let kdf_extract = hmac_sha256::HKDF::extract(
             [&self.common_info.salt, &SALT[..]].concat(),
-            &shared_secret.to_bytes(),
+            shared_secret.to_bytes(),
         );
 
         let mut server_to_client = [0; 16];
@@ -206,7 +206,7 @@ pub struct SessionKeys {
 }
 impl SessionKeys {
     pub fn integrity_digest(&self) -> [u8; 32] {
-        let mut mac = hmac_sha256::HMAC::new(&self.integrity_signature_key);
+        let mut mac = hmac_sha256::HMAC::new(self.integrity_signature_key);
 
         self.common_info.add_to_digest(&mut mac);
         mac.update([43]);
@@ -217,7 +217,7 @@ impl SessionKeys {
         mac.finalize()
     }
     pub fn keys_auth_digest(&self) -> String {
-        let mut mac = hmac_sha256::HMAC::new(&self.auth_signature_key);
+        let mut mac = hmac_sha256::HMAC::new(self.auth_signature_key);
 
         mac.update(self.peer_server.public_key.encoded());
         mac.update([43]);

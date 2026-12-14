@@ -1,4 +1,4 @@
-/// An account is something that can join Minecraft servers.
+//! An account is something that can join Minecraft servers.
 
 #[cfg(feature = "online-mode")]
 pub mod microsoft;

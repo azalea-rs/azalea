@@ -12,9 +12,15 @@ pub struct BlockStates {
     pub set: HashSet<BlockState>,
 }
 
+impl BlockStates {
+    pub fn new(iter: impl IntoIterator<Item = BlockKind>) -> Self {
+        Self::from_iter(iter)
+    }
+}
+
 impl From<RangeInclusive<BlockStateIntegerRepr>> for BlockStates {
     fn from(range: RangeInclusive<BlockStateIntegerRepr>) -> Self {
-        let mut set = HashSet::with_capacity((range.end() - range.start() + 1) as usize);
+        let mut set = HashSet::with_capacity(range.len());
         for id in range {
             set.insert(BlockState::try_from(id).unwrap_or_default());
         }
@@ -47,33 +53,23 @@ impl Add for BlockStates {
     }
 }
 
-impl From<HashSet<BlockKind>> for BlockStates {
-    fn from(set: HashSet<BlockKind>) -> Self {
-        Self::from(&set)
-    }
-}
-
-impl From<&HashSet<BlockKind>> for BlockStates {
-    fn from(set: &HashSet<BlockKind>) -> Self {
-        let mut block_states = HashSet::with_capacity(set.len());
-        for &block in set {
+impl FromIterator<BlockKind> for BlockStates {
+    fn from_iter<I: IntoIterator<Item = BlockKind>>(iter: I) -> Self {
+        let iter = iter.into_iter();
+        let mut block_states = HashSet::with_capacity(iter.size_hint().0);
+        for block in iter {
             block_states.extend(BlockStates::from(block));
         }
         Self { set: block_states }
     }
 }
-
-impl From<&[BlockKind]> for BlockStates {
-    fn from(arr: &[BlockKind]) -> Self {
-        let mut block_states = HashSet::with_capacity(arr.len());
-        for &block in arr {
+impl<'a> FromIterator<&'a BlockKind> for BlockStates {
+    fn from_iter<I: IntoIterator<Item = &'a BlockKind>>(iter: I) -> Self {
+        let iter = iter.into_iter();
+        let mut block_states = HashSet::with_capacity(iter.size_hint().0);
+        for &block in iter {
             block_states.extend(BlockStates::from(block));
         }
         Self { set: block_states }
-    }
-}
-impl<const N: usize> From<[BlockKind; N]> for BlockStates {
-    fn from(arr: [BlockKind; N]) -> Self {
-        Self::from(&arr[..])
     }
 }

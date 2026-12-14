@@ -98,6 +98,11 @@ impl Clone for ReadError {
         }
     }
 }
+impl From<&'static str> for ReadError {
+    fn from(message: &'static str) -> Self {
+        Self::custom(message)
+    }
+}
 
 impl Debug for ReadError {
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
@@ -188,5 +193,10 @@ impl Clone for WriteError {
 impl From<WriteError> for io::Error {
     fn from(error: WriteError) -> Self {
         io::Error::other(error)
+    }
+}
+impl From<&'static str> for WriteError {
+    fn from(message: &'static str) -> Self {
+        Self::custom(message)
     }
 }

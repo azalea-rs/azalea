@@ -10,7 +10,12 @@ is breaking anyways, semantic versioning is not followed.
 
 ### Added
 
+- The default vanilla tags are now parsed into a `VANILLA_TAGS` static.
+
 ### Changed
+
+- The old `RegistryTag` statics were replaced with simple `TagKey` references.
+- `Identifier` is now cheaper to clone.
 
 ### Fixed
 
@@ -28,7 +33,7 @@ is breaking anyways, semantic versioning is not followed.
 - Added the `TokioRuntimeHandle` resource to allow spawning Tokio tasks in the ECS again.
 - You can now remove accounts from the cache programmatically with `azalea_auth::cache::remove_account_in_cache`. (@EightFactorial)
 - New `azalea-codec` crate for handling Minecraft serialization.
-- The default server registries are now parsed into a `DEFAULT_VANILLA_SERVER_REGISTRIES` static.
+- The default vanilla registries are now parsed into a `VANILLA_REGISTRIES` static.
 
 ### Changed
 

@@ -1,6 +1,6 @@
 use azalea_block::BlockState;
 use azalea_core::{heightmap_kind::HeightmapKind as HeightmapKind_, math, position::ChunkBlockPos};
-use azalea_registry::tags::blocks::LEAVES;
+use azalea_registry::{holder::default::VANILLA_TAGS, tags::blocks::LEAVES};
 use tracing::warn;
 
 use crate::{BitStorage, Section, chunk::get_block_state_from_sections};
@@ -40,7 +40,7 @@ pub fn is_heightmap_opaque(heightmap: HeightmapKind_, block_state: BlockState) -
         K::OceanFloor => blocks_motion(block_state),
         K::MotionBlocking => motion_blocking(block_state),
         K::MotionBlockingNoLeaves => {
-            motion_blocking(block_state) && !LEAVES.contains(&registry_block)
+            motion_blocking(block_state) && !VANILLA_TAGS[LEAVES].contains(&registry_block)
         }
     }
 }

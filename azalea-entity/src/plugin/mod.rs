@@ -11,7 +11,11 @@ use azalea_core::{
     position::{BlockPos, ChunkPos},
     tick::GameTick,
 };
-use azalea_registry::{builtin::BlockKind, tags};
+use azalea_registry::{
+    builtin::BlockKind,
+    holder::default::VANILLA_TAGS,
+    tags::blocks::{CLIMBABLE, TRAPDOORS},
+};
 use azalea_world::{ChunkStorage, WorldName, Worlds};
 use bevy_app::{App, Plugin, PostUpdate, Update};
 use bevy_ecs::prelude::*;
@@ -159,8 +163,8 @@ pub fn update_on_climbable(
         let block_at_feet = world.get_block_state(block_pos).unwrap_or_default();
         let registry_block_at_feet = block_at_feet.as_block_kind();
 
-        **on_climbable = tags::blocks::CLIMBABLE.contains(&registry_block_at_feet)
-            || (tags::blocks::TRAPDOORS.contains(&registry_block_at_feet)
+        **on_climbable = VANILLA_TAGS[CLIMBABLE].contains(&registry_block_at_feet)
+            || (VANILLA_TAGS[TRAPDOORS].contains(&registry_block_at_feet)
                 && is_trapdoor_usable_as_ladder(block_at_feet, block_pos, &world));
     }
 }

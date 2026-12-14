@@ -2,27 +2,45 @@ use std::sync::LazyLock;
 
 use azalea_codec::Codec;
 use azalea_core::identifier::Identifier;
-use indexmap::{IndexMap, IndexSet};
+use indexmap::IndexMap;
 
 use crate::holder::{
     Registries, RegistryContents,
-    tags::{TagContents, TagElements, TagKey, Tags},
+    tags::{TagContents, TagKey, Tags, UnknownRegistry, elements::TagElements},
 };
+
+/// The default registries and tags on an unmodded Minecraft server without
+/// datapacks.
+///
+/// For convenience, [`VANILLA_REGISTRY_CONTENTS`] and [`VANILLA_TAGS`] also
+/// exist.
+pub static VANILLA_REGISTRIES: LazyLock<Registries> = LazyLock::new(|| Registries {
+    contents: VANILLA_REGISTRY_CONTENTS.clone(),
+    tags: VANILLA_TAGS.clone(),
+});
+
+/// The default registry contents on a vanilla Minecraft server.
+///
+/// Also see [`VANILLA_REGISTRIES`].
+pub static VANILLA_REGISTRY_CONTENTS: LazyLock<RegistryContents> =
+    LazyLock::new(uncached_read_default_registries);
+/// The default tags on a vanilla Minecraft server.
+///
+/// Also see [`VANILLA_REGISTRIES`].
+pub static VANILLA_TAGS: LazyLock<TagContents> = LazyLock::new(uncached_read_default_tags);
 
 fn uncached_read_default_registries() -> RegistryContents {
     let data = include_str!("registries.json");
-    let mut data = data.to_owned().into_bytes();
 
     // serde_json instead of simd_json because of https://github.com/simd-lite/simd-json/issues/378
-    let json = serde_json::from_slice::<serde_json::Value>(&mut data).unwrap();
+    let json = serde_json::from_str::<serde_json::Value>(data).unwrap();
 
     RegistryContents::codec_read(&json).unwrap()
 }
 
 fn uncached_read_default_tags() -> TagContents {
     let data = include_str!("tags.json");
-    let mut data = data.to_owned().into_bytes();
-    let json = serde_json::from_slice::<serde_json::Value>(&mut data).unwrap();
+    let json = serde_json::from_str::<serde_json::Value>(data).unwrap();
     let builder = TagBuilders::codec_read(&json).unwrap();
 
     let mut contents = TagContents::default();
@@ -43,16 +61,6 @@ fn uncached_read_default_tags() -> TagContents {
     contents
 }
 
-pub static DEFAULT_VANILLA_SERVER_REGISTRY_CONTENTS: LazyLock<RegistryContents> =
-    LazyLock::new(uncached_read_default_registries);
-pub static DEFAULT_VANILLA_SERVER_TAGS: LazyLock<TagContents> =
-    LazyLock::new(uncached_read_default_tags);
-
-pub static DEFAULT_VANILLA_SERVER_REGISTRIES: LazyLock<Registries> = LazyLock::new(|| Registries {
-    contents: DEFAULT_VANILLA_SERVER_REGISTRY_CONTENTS.clone(),
-    tags: DEFAULT_VANILLA_SERVER_TAGS.clone(),
-});
-
 #[derive(Codec)]
 struct TagBuilders(IndexMap<Identifier, TagBuilder>);
 #[derive(Codec, Clone)]
@@ -66,7 +74,7 @@ enum TagBuilderEntry {
 // this exists because tags are allowed to reference each other
 impl TagBuilder {
     fn resolve(&self, key: &TagKey) -> TagElements {
-        let mut idents = IndexSet::new();
+        let mut elements = Vec::<UnknownRegistry>::new();
 
         for entry in self
             .0
@@ -78,15 +86,15 @@ impl TagBuilder {
                     // if we have two tags referencing each other than yeah,
                     // this will stack overflow. we only use this for trusted
                     // data tho, so it's fine!
-                    idents.extend(self.resolve(inner_key).idents);
+                    elements.extend(&self.resolve(inner_key));
                 }
-                TagBuilderEntry::Element(ident) => {
-                    idents.insert(ident.clone());
+                TagBuilderEntry::Element(element) => {
+                    elements.push(element.clone().into());
                 }
             }
         }
 
-        TagElements { idents }
+        TagElements::from_iter(elements)
     }
 }
 
@@ -96,6 +104,6 @@ mod tests {
 
     #[test]
     fn test_registry_codecs_from_server_registries() {
-        let _ = &*DEFAULT_VANILLA_SERVER_REGISTRIES;
+        let _ = &*VANILLA_REGISTRIES;
     }
 }

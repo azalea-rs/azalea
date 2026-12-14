@@ -141,6 +141,12 @@ impl BufReadError {
         Self::from(BufReadErrorRepr::Custom(message.into()))
     }
 }
+impl From<&'static str> for BufReadError {
+    fn from(message: &'static str) -> Self {
+        Self::custom(message)
+    }
+}
+
 macro_rules! buf_read_error_from_impl {
     ($ty: ty $(,$function:path)?) => {
         impl From<$ty> for BufReadError {

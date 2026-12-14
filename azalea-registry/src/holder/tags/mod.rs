@@ -1,4 +1,11 @@
-use std::io::{self, Cursor, Write};
+pub mod elements;
+
+use std::{
+    io::{self, Cursor, Write},
+    marker::PhantomData,
+    mem,
+    ops::Index,
+};
 
 use azalea_buf::{AzBuf, BufReadError};
 use azalea_codec::Codec;
@@ -6,7 +13,18 @@ use azalea_core::identifier::Identifier;
 use indexmap::{IndexMap, IndexSet};
 use tracing::warn;
 
-use crate::holder::Registries;
+use crate::{
+    Registry,
+    holder::{Registries, tags::elements::TagElements},
+};
+
+/// The registry tags that a server is using.
+///
+/// ```
+/// # use azalea_registry::{builtin::ItemKind, holder::default::VANILLA_TAGS, tags};
+///
+/// assert!(VANILLA_TAGS[tags::items::LOGS].contains(&ItemKind::OakLog))
+/// ```
 
 #[derive(Clone, Debug, Default, PartialEq, Codec)]
 #[codec(transparent)]
@@ -16,12 +34,7 @@ pub struct TagContents {
 #[derive(Clone, Debug, Default, PartialEq, Codec)]
 #[codec(transparent)]
 pub struct Tags {
-    pub tag_map: IndexMap<TagKey, TagElements>,
-}
-#[derive(Clone, Debug, PartialEq, Codec)]
-#[codec(transparent)]
-pub struct TagElements {
-    pub idents: IndexSet<Identifier>,
+    pub tag_map: IndexMap<TagKey, TagElements<UnknownRegistry>>,
 }
 
 impl TagContents {
@@ -33,15 +46,36 @@ impl TagContents {
                 .or_insert_with(|| v.clone());
         }
     }
+    pub fn get_untyped(
+        &self,
+        registry: &Identifier,
+        tag: &TagKey,
+    ) -> Option<&TagElements<UnknownRegistry>> {
+        self.registry_map.get(registry)?.tag_map.get(tag)
+    }
 }
 impl Tags {
     pub fn extend(&mut self, other: &Tags) {
         for (k, v) in &other.tag_map {
             self.tag_map
                 .entry(k.clone())
-                .and_modify(|t| t.idents.extend(v.idents.clone()))
+                .and_modify(|t| t.extend(v.clone()))
                 .or_insert_with(|| v.clone());
         }
+    }
+}
+
+impl<R: Registry> Index<&TagKey<R>> for TagContents {
+    type Output = TagElements<R>;
+
+    /// Returns the contents of a tag.
+    ///
+    /// If the tag does not exist, an empty [`TypedTagElements`] will be
+    /// returned.
+    fn index(&self, idx: &TagKey<R>) -> &Self::Output {
+        self.get_untyped(&R::NAME, idx.erase_type())
+            .and_then(|e| e.resolve())
+            .unwrap_or_default()
     }
 }
 
@@ -56,7 +90,7 @@ impl AzBuf for TagContents {
             let mut registry_tags = Tags::default();
 
             for (tag_key, element_ids) in registry_tags_unres.tag_map {
-                let mut elements = IndexSet::new();
+                let mut elements = Vec::new();
                 let mut invalid_ids = Vec::new();
                 for id in element_ids.ids {
                     let element = registries.contents.protocol_id_to_identifier(&registry, id);
@@ -64,7 +98,7 @@ impl AzBuf for TagContents {
                         invalid_ids.push(id);
                         continue;
                     };
-                    elements.insert(element);
+                    elements.push(element);
                 }
                 if !invalid_ids.is_empty() {
                     warn!("got TagElements with invalid element ids {invalid_ids:?}");
@@ -72,7 +106,7 @@ impl AzBuf for TagContents {
 
                 registry_tags
                     .tag_map
-                    .insert(tag_key, TagElements { idents: elements });
+                    .insert(tag_key, TagElements::try_from(elements)?);
             }
 
             resolved.registry_map.insert(registry, registry_tags);
@@ -92,10 +126,10 @@ impl AzBuf for TagContents {
             for (tag_key, elements) in &registry_tags.tag_map {
                 let mut ids = IndexSet::new();
                 let mut invalid_els = Vec::new();
-                for element in &elements.idents {
+                for element in elements.iter() {
                     let id = registries
                         .contents
-                        .identifier_to_protocol_id(&registry, &element);
+                        .identifier_to_protocol_id(registry, element);
                     let Some(id) = id else {
                         invalid_els.push(element);
                         continue;
@@ -138,7 +172,28 @@ struct TagElementsUnresolved {
 /// The inner identifier does not have a leading `#`, although the [`Codec`]
 /// string representation does prefixed it with a leading `#`.
 #[derive(Clone, Debug, PartialEq, AzBuf, Eq, Hash)]
-pub struct TagKey(pub Identifier);
+#[repr(C)]
+pub struct TagKey<R: Registry = UnknownRegistry>(pub Identifier, PhantomData<R>);
+
+impl<R: Registry> TagKey<R> {
+    pub fn new(s: impl Into<String>) -> Self {
+        Self(Identifier::new(s), PhantomData)
+    }
+    pub const fn const_new(s: &'static str) -> Self {
+        Self(Identifier::const_new(s), PhantomData)
+    }
+    pub fn erase_type(&self) -> &TagKey {
+        // SAFETY: we're transmuting to another TagKey with (maybe) different
+        // generics. it's marked with #[repr(C)] to ensure the layouts are
+        // well-defined, just in case.
+        unsafe { mem::transmute::<&TagKey<R>, &TagKey<UnknownRegistry>>(self) }
+    }
+
+    #[deprecated = "replaced with `VANILLA_TAGS[key].contains(...)`."]
+    pub fn contains(&self, _: !) -> ! {
+        unimplemented!()
+    }
+}
 
 impl Codec for TagKey {
     fn codec_read<O: azalea_codec::Ops>(ops: &O) -> azalea_codec::error::ReadResult<Self> {
@@ -148,9 +203,31 @@ impl Codec for TagKey {
                 "tag ke does not start with #",
             ));
         };
-        Ok(Self(Identifier::new(s)))
+        Ok(Self::new(s))
     }
     fn codec_write<O: azalea_codec::Ops>(&self) -> azalea_codec::error::WriteResult<O> {
-        format!("#{}", self.0.to_string()).codec_write()
+        format!("#{}", self.0).codec_write()
+    }
+}
+
+#[derive(AzBuf, PartialEq, Eq, PartialOrd, Ord, Clone, Hash, Debug)]
+pub struct UnknownRegistry(Identifier);
+impl Registry for UnknownRegistry {
+    const NAME: Identifier = Identifier::const_new("azalea:unknown");
+    fn from_id(_ctx: azalea_buf::Ctx, _id: u32) -> Result<Self, BufReadError> {
+        unimplemented!()
+    }
+    fn to_id(&self, _ctx: azalea_buf::Ctx) -> io::Result<u32> {
+        unimplemented!()
+    }
+}
+impl From<Identifier> for UnknownRegistry {
+    fn from(ident: Identifier) -> Self {
+        Self(ident)
+    }
+}
+impl From<UnknownRegistry> for Identifier {
+    fn from(r: UnknownRegistry) -> Self {
+        r.0
     }
 }

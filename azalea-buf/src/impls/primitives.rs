@@ -1,5 +1,6 @@
 use std::{
     io::{self, Cursor, Read, Write},
+    marker::PhantomData,
     num::NonZeroU8,
 };
 
@@ -228,5 +229,14 @@ impl AzBuf for f64 {
     }
     fn azalea_write(&self, _ctx: crate::Ctx, buf: &mut impl Write) -> io::Result<()> {
         buf.write_f64::<BE>(*self)
+    }
+}
+
+impl<T> AzBuf for PhantomData<T> {
+    fn azalea_read(_ctx: crate::Ctx, _buf: &mut Cursor<&[u8]>) -> Result<Self, BufReadError> {
+        Ok(Self)
+    }
+    fn azalea_write(&self, _ctx: crate::Ctx, _buf: &mut impl Write) -> io::Result<()> {
+        Ok(())
     }
 }
