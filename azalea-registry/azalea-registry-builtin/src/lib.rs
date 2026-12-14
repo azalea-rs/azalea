@@ -28,3 +28,53 @@ pub trait BuiltinRegistry:
     fn builtin_from_id(id: u32) -> Option<Self>;
     fn builtin_into_id(&self) -> u32;
 }
+
+macro_rules! declare_registries {
+    (
+        $(
+            $name:literal => $ty:ty,
+        )*
+    ) => {
+        /// Resolve a built-in registry from its protocol ID into its [`Identifier`].
+        ///
+        /// Also see `RegistryContents::protocol_id_to_identifier`.
+        ///
+        /// [`Identifier`]: azalea_core::identifier::Identifier
+        pub fn protocol_id_to_identifier(
+            registry: &azalea_core::identifier::Identifier,
+            id: u32,
+        ) -> Option<azalea_core::identifier::Identifier> {
+            if registry.namespace() != "minecraft" {
+                return None;
+            }
+            Some(match registry.path() {
+                $(
+                    $name => <$ty>::from_u32(id)?.to_identifier(),
+                )*
+                _ => return None,
+            })
+        }
+
+
+        /// Resolve a built-in registry from its protocol ID into its [`Identifier`].
+        ///
+        /// Also see `RegistryContents::identifier_to_protocol_id`.
+        ///
+        /// [`Identifier`]: azalea_core::identifier::Identifier
+        pub fn identifier_to_protocol_id(
+            registry: &azalea_core::identifier::Identifier,
+            variant: &azalea_core::identifier::Identifier,
+        ) -> Option<u32> {
+            if registry.namespace() != "minecraft" {
+                return None;
+            }
+            Some(match registry.path() {
+                $(
+                    $name => $crate::BuiltinRegistry::builtin_into_id(&<$ty>::try_from(variant).ok()?),
+                )*
+                _ => return None,
+            })
+        }
+    };
+}
+pub(crate) use declare_registries;

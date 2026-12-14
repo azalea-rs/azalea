@@ -186,8 +186,11 @@ pub fn registry(input: TokenStream) -> TokenStream {
         impl #name {
             /// Convert the value to a stringified identifier, formatted like
             /// `"minecraft:air"`.
-            pub fn to_str(&self) -> &'static str {
+            pub const fn to_str(&self) -> &'static str {
                 Self::VARIANT_IDENTS[*self as usize]
+            }
+            pub const fn to_identifier(&self) -> ::azalea_core::identifier::Identifier {
+                ::azalea_core::identifier::Identifier::const_new(self.to_str())
             }
         }
         const impl azalea_codec::types::ConstFromStr for #name {

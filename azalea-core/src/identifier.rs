@@ -8,6 +8,7 @@ use std::{
     io::{self, Cursor, Write},
     num::NonZeroUsize,
     str::FromStr,
+    sync::Arc,
 };
 
 use azalea_buf::{AzBuf, BufReadError};
@@ -15,7 +16,11 @@ use azalea_codec::{Codec, error::ReadError};
 
 /// An identifier, like `minecraft:stone` or `brigadier:number`.
 ///
-/// All registry variants can be converted to an identifier.
+/// This type can always be cheaply cloned, as it is represented internally
+/// either by an `Arc<str>` or by a `&'static str` (depending on how it was
+/// constructed).
+///
+/// Identifiers are often used by Minecraft for representing registry variants.
 ///
 /// This was formerly called a `ResourceLocation`.
 #[doc(alias = "ResourceLocation")]
@@ -24,11 +29,12 @@ pub enum Identifier {
     Owned {
         // empty namespaces aren't allowed, so NonZero is fine
         colon_index: Option<NonZeroUsize>,
-        inner: Box<str>,
+        inner: Arc<str>,
     },
     Static(IdentifierRef<'static>),
 }
 const _: () = assert!(size_of::<Identifier>() == 24);
+
 #[derive(Clone, Copy, Eq, PartialEq, Debug)]
 pub struct IdentifierRef<'a>(
     // this string is required to be include a namespace

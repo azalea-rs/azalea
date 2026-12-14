@@ -27,7 +27,7 @@ macro_rules! data_registry {
         }
         impl $enum_name {
             /// A static slice containing all known variants of this registry
-            /// key (except of course for the `Other` variant).
+            /// key (except, of course, the `Other` variant).
             pub const ALL: &'static [Self] = &[
                 $(
                     Self::$variant

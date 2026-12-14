@@ -18,17 +18,27 @@ def generate_builtin_registries(registries: dict):
 
     existing_registry_enum_names = set()
 
+    declare_registries_code = []
+
     for registry_name_ident, registry in registries.items():
         # registry!(BlockKind, {
         #     Air => "minecraft:air",
         #     Stone => "minecraft:stone"
         # });
+        if registry_name_ident.startswith("minecraft:"):
+            registry_name_ident_unprefixed = registry_name_ident[len("minecraft:") :]
+        else:
+            registry_name_ident_unprefixed = registry_name_ident
 
         registry_enum_name = registry_name_to_enum_name(
             identifier_to_path(registry_name_ident)
         )
 
         existing_registry_enum_names.add(registry_enum_name)
+
+        declare_registries_code.append(
+            f'    "{registry_name_ident_unprefixed}" => {registry_enum_name},'
+        )
 
         registry_code = []
         registry_code.append(f'enum {registry_enum_name} => "{registry_name_ident}" {{')
@@ -76,6 +86,13 @@ def generate_builtin_registries(registries: dict):
                 code.pop(i)
                 # close the registry! block
                 code.pop(i)
+        if code[i] == "declare_registries! {":
+            # and update this macro when we come across it
+            i += 1
+            while code[i] != "}":
+                code.pop(i)
+            code.insert(i, "\n".join(declare_registries_code))
+
         else:
             i += 1
 

@@ -67,7 +67,7 @@ pub struct RegistryContents {
     #[codec(flatten)]
     pub extra: Box<IndexMap<Identifier, RegistryType<NbtTag>>>,
 }
-registry_holder_macro::registry_holder!(
+registry_contents_macro::registry_contents!(
     dimension_type: dimension_type::DimensionKindElement,
     enchantment: enchantment::EnchantmentData,
     recipe: recipe::RecipeData,
@@ -75,9 +75,9 @@ registry_holder_macro::registry_holder!(
 );
 
 // declared like this so we can use the macro before this block :>
-mod registry_holder_macro {
+mod registry_contents_macro {
     #[macro_export]
-    macro_rules! registry_holder {
+    macro_rules! registry_contents {
         ($($registry:ident $(: $ty:ty)?),* $(,)?) => {
             impl RegistryContents {
                 pub fn append(
@@ -127,18 +127,25 @@ mod registry_holder_macro {
                 /// Convert a protocol ID for a registry key (like the protocol_id for
                 /// something that implements `DataRegistry`) and convert it to its string
                 /// name.
+                ///
+                /// If a registry is built-in, it will be resolved with
+                /// [`crate::builtin::protocol_id_to_identifier`].
                 pub fn protocol_id_to_identifier(
                     &self,
-                    registry: Identifier,
+                    registry: &Identifier,
                     protocol_id: u32,
-                ) -> Option<&Identifier> {
+                ) -> Option<Identifier> {
+                    if let Some(ident) = crate::builtin::protocol_id_to_identifier(registry, protocol_id) {
+                        return Some(ident);
+                    }
+
                     let index = protocol_id as usize;
 
                     if registry.namespace() == "minecraft" {
                         match registry.path() {
                             $(
                                 stringify!($registry) => {
-                                    return self.$registry.map.get_index(index).map(|(k, _)| k);
+                                    return self.$registry.map.get_index(index).map(|(k, _)| k.clone());
                                 }
                             )*
                             _ => {}
@@ -146,17 +153,20 @@ mod registry_holder_macro {
                     }
 
                     self.extra
-                        .get(&registry)
+                        .get(registry)
                         .and_then(|r| r.map.get_index(index))
-                        .map(|(k, _)| k)
+                        .map(|(k, _)| k.clone())
                 }
 
                 pub fn identifier_to_protocol_id(
                     &self,
-                    registry: &'static str,
-                    ident: Identifier,
+                    registry: &Identifier,
+                    variant: &Identifier,
                 ) -> Option<u32> {
-                    let registry = Identifier::from(registry);
+                    if let Some(id) = crate::builtin::identifier_to_protocol_id(registry, variant) {
+                        return Some(id);
+                    }
+
                     if registry.namespace() == "minecraft" {
                         match registry.path() {
                             $(
@@ -164,7 +174,7 @@ mod registry_holder_macro {
                                     return self
                                         .$registry
                                         .map
-                                        .get_index_of(&ident)
+                                        .get_index_of(variant)
                                         .map(|i| i as u32);
                                 }
                             )*
@@ -173,8 +183,8 @@ mod registry_holder_macro {
                     }
 
                     self.extra
-                        .get(&registry)
-                        .and_then(|r| r.map.get_index_of(&ident))
+                        .get(registry)
+                        .and_then(|r| r.map.get_index_of(variant))
                         .map(|i| i as u32)
                 }
             }
@@ -202,7 +212,7 @@ mod registry_holder_macro {
             };
     }
 
-    pub use registry_holder;
+    pub use registry_contents;
 }
 
 impl Default for &'static Registries {
