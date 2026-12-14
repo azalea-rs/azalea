@@ -86,6 +86,40 @@ def get_registry_tags(version_id: str, name: str):
     return tags
 
 
+def get_tags(version_id: str):
+    generate_data_from_server_jar(version_id)
+    tags_directory = get_dir_location(
+        f"__cache__/generated-{version_id}/data/minecraft/tags"
+    )
+    if not os.path.exists(tags_directory):
+        return {}
+
+    tags = {}
+    for registry in sorted(os.listdir(tags_directory)):
+        tags[registry] = {}
+        registry_tags_dir = os.path.join(tags_directory, registry)
+        for root, dirs, files in os.walk(registry_tags_dir, topdown=False):
+            for name in sorted(files):
+                file = os.path.join(root, name)
+                relative_path = file.replace(registry_tags_dir, "")[1:]
+                if not file.endswith(".json"):
+                    continue
+                tag_name = relative_path.removesuffix(".json")
+
+                # these are not actually part of the tag name
+                not_prefixes = {"biome", "structure", "world_preset"}
+                for p in not_prefixes:
+                    if tag_name.startswith(f"{p}/"):
+                        tag_name = tag_name[len(p) + 1 :]
+                        break
+
+                with open(file, "r") as f:
+                    # prefix it with a # so we can use azalea's TagKey Codec to
+                    # read it later
+                    tags[registry]["#" + tag_name] = json.load(f)["values"]
+    return tags
+
+
 def get_data_registry_vanilla_defaults(version_id: str):
     """
     Returns the default values for every data registry entry.
@@ -117,7 +151,9 @@ def get_data_registry_vanilla_defaults(version_id: str):
 
     for registry_name in sorted(os.listdir(data_registries_dir)):
         add_entries_in_dir(data_registries_dir, registry_name)
-    for registry_name in sorted(os.listdir(os.path.join(data_registries_dir, "worldgen"))):
+    for registry_name in sorted(
+        os.listdir(os.path.join(data_registries_dir, "worldgen"))
+    ):
         if registry_name == "biome":
             add_entries_in_dir(
                 data_registries_dir, os.path.join("worldgen", registry_name)

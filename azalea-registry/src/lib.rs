@@ -178,6 +178,7 @@ impl<D: Codec> Codec for HolderSet<D> {
                 contents: vec![],
             });
         }
+
         if let Ok(d) = D::codec_read(ops) {
             return Ok(Self::Direct { contents: vec![d] });
         }

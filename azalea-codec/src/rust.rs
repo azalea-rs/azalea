@@ -1,5 +1,5 @@
 use std::{
-    collections::{BTreeMap, HashMap},
+    collections::{BTreeMap, HashMap, HashSet},
     hash::Hash,
     mem::ManuallyDrop,
 };
@@ -7,7 +7,7 @@ use std::{
 use crate::{
     Codec, Defaultable, Incomplete, MapCodec, MapLike, Ops,
     error::{ReadError, ReadResult, WriteResult},
-    impl_codec_from, impl_defaultable, impl_mapcodec, impl_mapcodec_from,
+    impl_codec_for_list, impl_codec_from, impl_defaultable, impl_mapcodec, impl_mapcodec_from,
 };
 
 impl Codec for String {
@@ -79,23 +79,9 @@ impl_numbers!(
     f32, f64
 );
 
-impl<T: Codec> Codec for Vec<T> {
-    fn codec_read<O: Ops>(ops: &O) -> ReadResult<Self> {
-        ops.get_list().and_then(|l| {
-            l.into_iter()
-                .map(|i| T::codec_read(&i))
-                .collect::<ReadResult<Vec<T>>>()
-        })
-    }
-    fn codec_write<O: Ops>(&self) -> WriteResult<O> {
-        O::create_list(
-            &self
-                .iter()
-                .map(|i| i.codec_write())
-                .collect::<WriteResult<Box<[O]>>>()?,
-        )
-    }
-}
+impl_codec_for_list!(Vec<T>);
+impl_codec_for_list!(<T: Hash + Eq> HashSet<T>);
+
 crate::impl_defaultable!(<T: Codec> for Vec<T>, self, self.is_empty());
 
 fn array_codec_read<const N: usize, T: Codec + Clone>(ops: &impl Ops) -> ReadResult<[T; N]> {
