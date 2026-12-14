@@ -397,10 +397,7 @@ fn generate_test_cases_for_stream_codec(
                 SpecificHolderSet::Direct {
                     contents: vec![SoundEventKind::try_from(1).unwrap()],
                 },
-                SpecificHolderSet::Named {
-                    key: TagKey::const_new("holderset_key"),
-                    contents: vec![],
-                },
+                SpecificHolderSet::Named(TagKey::const_new("holderset_key")),
             ]))
         }
         "collection" => {

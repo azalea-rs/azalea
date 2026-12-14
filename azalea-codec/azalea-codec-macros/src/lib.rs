@@ -376,7 +376,7 @@ pub fn derive_codec(input: TokenStream) -> TokenStream {
                     1,
                     "#[derive(Codec)] cannot be used on structs with more than one unnamed field."
                 );
-                derive_transparent_impl(&attrs, &ident, &fields.unnamed[0], &generics)
+                derive_transparent_impl(&attrs, &ident, &fields.unnamed[0], &[], &generics)
             }
             syn::Fields::Unit => derive_unit_struct_impl(&ident),
         },
@@ -393,6 +393,7 @@ fn derive_transparent_impl(
     attrs: &[Attribute],
     ident: &Ident,
     field: &Field,
+    skip_fields: &[&Field],
     generics: &Generics,
 ) -> TokenStream {
     let _struct_attrs = match parse_struct_attrs(attrs) {
@@ -410,11 +411,27 @@ fn derive_transparent_impl(
         quote! { <_>::codec_read(ops) }
     };
 
+    let mut skip_defaults = quote! {};
+    for skipped in skip_fields {
+        let field_attrs = match parse_field_attrs(&skipped.attrs) {
+            Ok(a) => a,
+            Err(e) => return e.into_compile_error().into(),
+        };
+        let skip_ident = skipped
+            .ident
+            .as_ref()
+            .expect("skip fields in unnamed structs are not supported");
+        let default = field_attrs
+            .default
+            .unwrap_or_else(|| quote! { Default::default() });
+        skip_defaults.extend(quote! { #skip_ident: #default, });
+    }
+
     let read_expr;
     let write_expr;
     if let Some(field_ident) = &field.ident {
         read_expr = quote! {
-            #base_read_expr.map(|#field_ident| Self { #field_ident })
+            #base_read_expr.map(|#field_ident| Self { #field_ident, #skip_defaults })
         };
         write_expr = quote! { self.#field_ident };
     } else {
