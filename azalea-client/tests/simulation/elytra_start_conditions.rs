@@ -94,8 +94,8 @@ fn press_jump(simulation: &mut Simulation, sent_packets: &SentPackets) -> (bool,
     )
 }
 
-/// somthing else i was trying elytra and no levitation, both vanilla and azalea
-/// start fall flying. the harness made worked
+/// something else i was trying elytra and no levitation, both vanilla and
+/// azalea start fall flying. the harness made worked
 #[test]
 fn test_elytra_starts_when_allowed() {
     let _lock = init();
