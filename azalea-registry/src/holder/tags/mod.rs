@@ -173,7 +173,7 @@ struct TagElementsUnresolved {
 /// string representation does prefixed it with a leading `#`.
 #[derive(Clone, Debug, PartialEq, AzBuf, Eq, Hash)]
 #[repr(C)]
-pub struct TagKey<R: Registry = UnknownRegistry>(pub Identifier, PhantomData<R>);
+pub struct TagKey<R = UnknownRegistry>(pub Identifier, PhantomData<R>);
 
 impl<R: Registry> TagKey<R> {
     pub fn new(s: impl Into<String>) -> Self {
@@ -195,7 +195,7 @@ impl<R: Registry> TagKey<R> {
     }
 }
 
-impl Codec for TagKey {
+impl<R: Registry> Codec for TagKey<R> {
     fn codec_read<O: azalea_codec::Ops>(ops: &O) -> azalea_codec::error::ReadResult<Self> {
         let s = String::codec_read(ops)?;
         let Some(s) = s.strip_prefix('#') else {

@@ -1,13 +1,17 @@
 use std::assert_matches;
 
 use proc_macro::TokenStream;
+use proc_macro2::Span;
 use quote::{ToTokens, quote};
 use syn::{
-    Attribute, Field, GenericParam, Generics, Ident, Variant, Visibility, punctuated::Punctuated,
-    token::Comma,
+    Attribute, ConstParam, Field, FieldModifiers, GenericParam, Generics, Ident, LifetimeParam,
+    Type, TypeParam, Variant, Visibility, punctuated::Punctuated, spanned::Spanned, token::Comma,
 };
 
-use crate::{attrs, make_try_from_impl, utils};
+use crate::{
+    attrs, make_try_from_impl,
+    utils::{self, create_codec_attr},
+};
 
 pub fn derive_codec_for_enum(
     vis: &Visibility,
@@ -35,6 +39,18 @@ pub fn derive_codec_for_enum(
     let mut used_default_snake_case_key = false;
 
     let mut used_variant_key_anywhere: bool = false;
+
+    // require all of our generics to have Codec
+    let mut generics = generics.clone();
+    for param in &mut generics.params {
+        if let GenericParam::Type(ty) = param {
+            ty.bounds.push(syn::TypeParamBound::Verbatim(
+                quote! { ::azalea_codec::Codec },
+            ));
+        }
+    }
+
+    let (impl_generics, ty_generics, where_clause) = generics.split_for_impl();
 
     for variant in &variants {
         let variant_name = &variant.ident;
@@ -113,9 +129,9 @@ You must do one of the following:
             is_treated_as_named_enum = true;
             is_actually_named_enum = true;
         } else if enum_attrs.tag.is_some() {
+            is_treated_as_named_enum = true;
             // rust lets us pretend that a unit enum is named
             is_actually_named_enum = first_variant_field.is_none();
-            is_treated_as_named_enum = true;
         }
 
         let field_type: syn::Type;
@@ -142,12 +158,13 @@ You must do one of the following:
             // struct that's marked #[derive(Codec)]
             debug_field_name_string = format!("{ident}::{variant_name}");
             // field type now becomes the name of the struct
-            field_type = syn::Type::Verbatim(
-                Ident::new(&format!("Codec__{ident}__{variant_name}"), ident.span())
-                    .to_token_stream(),
-            );
+            let field_type_ident =
+                Ident::new(&format!("Codec__{ident}__{variant_name}"), ident.span());
+            let ty_generics_turbofish = ty_generics.as_turbofish();
+            field_type = syn::Type::Verbatim(quote! { #field_type_ident #ty_generics_turbofish });
 
             let mut field_names = Vec::new();
+            let mut phantomdata_field_names = Vec::new();
             let mut construct_extracted_struct = quote! {};
 
             let mut variant_struct_contents = variant.fields.clone();
@@ -157,6 +174,87 @@ You must do one of the following:
                 syn::Fields::Unnamed(f) => filter_attributes_in_fields(&mut f.unnamed),
                 _ => {}
             }
+            variant_struct_contents = match variant_struct_contents {
+                // if it's unnamed, convert it into a named enum
+                syn::Fields::Unnamed(f) => {
+                    let mut f = f.unnamed;
+                    assert_eq!(f.len(), 1);
+                    // #[codec(flatten)] value
+                    let span = f.span();
+                    f[0].ident = Some(Ident::new("value", span));
+                    f[0].attrs.push(create_codec_attr(quote! { flatten }));
+                    syn::Fields::Named(syn::FieldsNamed {
+                        brace_token: Default::default(),
+                        named: f,
+                    })
+                }
+                // and if it's a unit struct, also make it a named enum to make
+                // it easier if we want to add fields later
+                syn::Fields::Unit => syn::Fields::Named(syn::FieldsNamed {
+                    brace_token: Default::default(),
+                    named: Default::default(),
+                }),
+                _ => variant_struct_contents,
+            };
+
+            // now add PhantomData fields if we have generics
+            match &mut variant_struct_contents {
+                syn::Fields::Named(f) => {
+                    for generic in &generics.params {
+                        let generic = generic.clone();
+                        let (generic, generic_name) = match generic {
+                            GenericParam::Lifetime(l) => (
+                                GenericParam::Lifetime(LifetimeParam {
+                                    lifetime: l.lifetime.clone(),
+                                    attrs: Default::default(),
+                                    colon_token: Default::default(),
+                                    bounds: Default::default(),
+                                }),
+                                format!("lifetime__{}", l.lifetime.ident.to_string()),
+                            ),
+                            GenericParam::Type(t) => (
+                                GenericParam::Type(TypeParam {
+                                    ident: t.ident.clone(),
+                                    attrs: Default::default(),
+                                    colon_token: Default::default(),
+                                    bounds: Default::default(),
+                                    default: Default::default(),
+                                }),
+                                t.ident.to_string(),
+                            ),
+                            GenericParam::Const(c) => (
+                                GenericParam::Const(ConstParam {
+                                    ident: c.ident.clone(),
+                                    attrs: Default::default(),
+                                    const_token: Default::default(),
+                                    colon_token: Default::default(),
+                                    ty: c.ty,
+                                    default: Default::default(),
+                                }),
+                                c.ident.to_string(),
+                            ),
+                        };
+
+                        let phantomdata_field_ident = Ident::new(
+                            &format!("__phantom_data_{generic_name}"),
+                            Span::call_site(),
+                        );
+
+                        phantomdata_field_names.push(phantomdata_field_ident.clone());
+                        f.named.push(Field {
+                            attrs: vec![create_codec_attr(quote! { skip })],
+                            vis: Visibility::Inherited,
+                            modifiers: FieldModifiers::default(),
+                            ident: Some(phantomdata_field_ident),
+                            colon_token: Some(Default::default()),
+                            ty: Type::Verbatim(quote! { ::std::marker::PhantomData<#generic> }),
+                            default: None,
+                        })
+                    }
+                }
+                _ => unreachable!(),
+            };
+
             let mut variant_codec_attrs = quote! {};
 
             let variant_struct_contents = if let Some(tag) = &enum_attrs.tag {
@@ -181,26 +279,14 @@ You must do one of the following:
                     });
                 }
 
-                match variant_struct_contents {
-                    syn::Fields::Named(f) => {
-                        let f = &f.named;
-                        for field in f {
-                            field_names.push(field.ident.clone().unwrap());
-                        }
-                        quote! { { #f } }
-                    }
-                    syn::Fields::Unnamed(f) => {
-                        let f = &f.unnamed;
-                        assert_eq!(f.len(), 1);
-                        // we'll have to turn this unnamed field into a named
-                        // one to be able to fit the __codec_tag in there.
-                        field_names.push(Ident::new("value", ident.span()));
-                        quote! { { #[codec(flatten)] value: #f, } }
-                    }
-                    syn::Fields::Unit => {
-                        quote! { {} }
-                    }
+                let syn::Fields::Named(f) = variant_struct_contents else {
+                    unreachable!();
+                };
+                let f = &f.named;
+                for field in f {
+                    field_names.push(field.ident.clone().unwrap());
                 }
+                quote! { { #f } }
             } else {
                 for field in variant.fields.iter() {
                     let field_name = field
@@ -209,7 +295,7 @@ You must do one of the following:
                         .expect("cannot mix named and unnamed fields in Codec enums");
                     field_names.push(field_name.clone());
                 }
-                quote! {#variant_struct_contents}
+                quote! { #variant_struct_contents }
             };
 
             for a in unhandled_attrs.drain(..) {
@@ -226,7 +312,7 @@ You must do one of the following:
                 #[allow(nonstandard_style)]
                 #[derive(::azalea_codec::Codec)]
                 #variant_codec_attrs
-                #vis struct #field_type #variant_struct_contents
+                #vis struct #field_type_ident #impl_generics #where_clause #variant_struct_contents
             });
 
             let mut comma_separated_field_names = quote! {};
@@ -234,6 +320,11 @@ You must do one of the following:
                 comma_separated_field_names.extend(quote! { #field_name, });
                 construct_extracted_struct.extend(quote! { #field_name: #field_name.clone(), });
             }
+            for phantomdata_field_name in &phantomdata_field_names {
+                construct_extracted_struct
+                    .extend(quote! { #phantomdata_field_name: ::std::marker::PhantomData, });
+            }
+
             let construct_extracted_struct = quote! { #field_type { #construct_extracted_struct } };
             let construct_variant_inner = if is_actually_named_enum {
                 quote! { { #comma_separated_field_names } }
@@ -241,6 +332,8 @@ You must do one of the following:
                 quote! { (value) }
             };
             let construct_variant = quote! { Self::#variant_name #construct_variant_inner };
+
+            comma_separated_field_names.extend(quote! { .. });
 
             codec_read_impl.extend(quote! {
                 match <#field_type>::codec_read(__codec_ops) {
@@ -367,21 +460,16 @@ You must do one of the following:
         )
     };
 
-    let (_, ty_generics, _) = generics.split_for_impl();
-
     let mut impl_generics_inner = quote! {};
     for param in &generics.params {
         if !impl_generics_inner.is_empty() {
             impl_generics_inner.extend(quote! {,});
         }
-        impl_generics_inner.extend(quote! { #param });
-        if let GenericParam::Type(ty) = param {
-            if ty.colon_token.is_some() {
-                impl_generics_inner.extend(quote! { + ::azalea_codec::Codec });
-            } else {
-                impl_generics_inner.extend(quote! { : ::azalea_codec::Codec });
-            }
+        let mut param = param.clone();
+        if let GenericParam::Type(ty) = &mut param {
+            ty.default = None;
         }
+        impl_generics_inner.extend(quote! { #param });
     }
 
     let try_from_impl = make_try_from_impl(&enum_attrs.try_from);

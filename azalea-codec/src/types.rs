@@ -93,7 +93,8 @@ impl MapCodec for Drain {
     }
 }
 
-#[derive(Clone, Debug, PartialEq)]
+/// `#[codec(with = CompactListCodec::<_>)]`
+#[derive(Clone, Debug, PartialEq, Default)]
 pub struct CompactListCodec<T>(pub T);
 impl<T: IntoIterator<Item = V> + FromIterator<V> + Clone, V: Codec + Any> Codec
     for CompactListCodec<T>
@@ -119,6 +120,11 @@ impl<T: IntoIterator<Item = V> + FromIterator<V> + Clone, V: Codec + Any> Codec
         } else {
             v.codec_write()
         }
+    }
+}
+impl<T> From<Vec<T>> for CompactListCodec<Vec<T>> {
+    fn from(value: Vec<T>) -> Self {
+        Self(value)
     }
 }
 

@@ -10,7 +10,7 @@ use crate::{Registry, holder::tags::UnknownRegistry};
 /// A set of registry items.
 #[derive(Clone, Debug, PartialEq)]
 #[repr(C)]
-pub struct TagElements<R: Registry = UnknownRegistry> {
+pub struct TagElements<R = UnknownRegistry> {
     entries: Vec<Identifier>,
     _phantom: PhantomData<R>,
 }

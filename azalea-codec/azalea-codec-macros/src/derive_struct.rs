@@ -90,7 +90,7 @@ pub fn derive_codec_for_named_fields_struct(
                 #field_name: ::azalea_codec::error::ReadResult<#field_type>,
             });
 
-            if attrs.optional || attrs.lenient {
+            if attrs.optional || attrs.lenient || attrs.skip {
                 if let Some(default) = &attrs.default {
                     incomplete_struct_new.extend(quote! {
                         #field_name: Ok(#default),
@@ -135,7 +135,8 @@ pub fn derive_codec_for_named_fields_struct(
         // update the error to help with debugging
         let read_fn = quote! { #read_fn.map_err(|e| e.while_reading_key(#field_name_string)) };
 
-        if attrs.flatten {
+        if attrs.skip {
+        } else if attrs.flatten {
             // formatted like this to more easily handle multiple flattened
             // fields
             codec_read_map_item_remaining_impl.extend(quote! {
@@ -179,7 +180,8 @@ pub fn derive_codec_for_named_fields_struct(
             field_ref
         };
 
-        if attrs.flatten {
+        if attrs.skip {
+        } else if attrs.flatten {
             codec_write_to_map_impl.extend(quote! {
                 ::azalea_codec::MapCodec::codec_write_to_map(&#field_ref, __codec_map)?;
             });

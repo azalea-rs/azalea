@@ -53,9 +53,12 @@ use crate::attrs::{parse_field_attrs, parse_struct_attrs};
 /// optional *and* allow invalid values for the type, you can use
 /// `#[codec(lenient)]` instead.
 ///
-/// When using either of these attributes, you can also choose to set a
+/// If `#[codec(skip)]` is set on a field, then it is always treated as default,
+/// and is never read or written.
+///
+/// When using any three of these attributes, you can also choose to set a
 /// `#[codec(default = ...)]`. Otherwise the `Default` implementation is used,
-/// though the type must implement
+/// although the type must implement
 /// [`Defaultable`](../azalea_codec/trait.Defaultable.html).
 ///
 /// ```
