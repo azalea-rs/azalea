@@ -6,5 +6,5 @@ The entire contents of this crate are re-exported by `azalea-registry`, which
 you should probably be using instead.
 
 This exists for when you want some types from `azalea-registry`, without having
-to pull in the whole crate. This is mostly meant to be used interally within
+to pull in the whole crate. This is mostly meant to be used internally within
 Azalea to avoid cyclic dependencies.
