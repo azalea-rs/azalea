@@ -30,6 +30,8 @@ use azalea_codec::Codec;
 use azalea_core::identifier::Identifier;
 pub use azalea_registry_macros as macros;
 
+use crate::holder::tags::TagKey;
+
 pub trait Registry:
     AzBuf + Ord + Clone + Hash + Into<Identifier> + TryFrom<Identifier> + 'static
 where
@@ -113,13 +115,16 @@ impl<D: Registry, C: AzBuf> AzBuf for CustomRegistry<D, C> {
 #[derive(Clone, PartialEq)]
 pub enum HolderSet<D> {
     Direct { contents: Vec<D> },
-    Named { key: Identifier, contents: Vec<D> },
+    Named { key: TagKey, contents: Vec<D> },
 }
 impl<D: AzBuf> AzBuf for HolderSet<D> {
     fn azalea_read(ctx: azalea_buf::Ctx, buf: &mut Cursor<&[u8]>) -> Result<Self, BufReadError> {
         let size = i32::azalea_read_var(ctx, buf)?.wrapping_sub(1);
         Ok(if size == -1 {
-            let key = Identifier::azalea_read(ctx, buf)?;
+            let key = TagKey::azalea_read(ctx, buf)?;
+            // let registries = <&Registries>::from(ctx);
+            // registries.tags.registry_map
+
             Self::Named {
                 key,
                 contents: Vec::new(),
@@ -167,7 +172,7 @@ impl<D> From<Vec<D>> for HolderSet<D> {
 }
 impl<D: Codec> Codec for HolderSet<D> {
     fn codec_read<O: azalea_codec::Ops>(ops: &O) -> azalea_codec::error::ReadResult<Self> {
-        if let Ok(key) = Identifier::codec_read(ops) {
+        if let Ok(key) = TagKey::codec_read(ops) {
             return Ok(Self::Named {
                 key,
                 contents: vec![],

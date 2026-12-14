@@ -16,15 +16,15 @@ pub(crate) fn protocol_id_to_registry<R: Registry>(
     let registries = <&Registries>::from(ctx);
     let ident = registries
         .contents
-        .protocol_id_to_identifier(R::NAME.into(), id)
+        .protocol_id_to_identifier(&R::NAME.into(), id)
         .ok_or_else(|| {
             BufReadError::custom(format!(
                 "got a resolvable {} with id {id}, which isn't in our registry",
                 R::NAME
             ))
         })?;
-    let ident = ident.clone();
-    R::try_from(ident).map_err(|_| panic!("identifier returned by `protocol_id_to_identifier` should always be valid for this registry"))
+    R::try_from(ident)
+        .map_err(|_| panic!("identifier returned by `protocol_id_to_identifier` should always be valid for this registry"))
 }
 pub(crate) fn registry_to_protocol_id<R: Registry>(
     registry: &R,
@@ -34,7 +34,7 @@ pub(crate) fn registry_to_protocol_id<R: Registry>(
     let ident = registry.clone().into();
     let id = registries
         .contents
-        .identifier_to_protocol_id(R::NAME, ident.clone())
+        .identifier_to_protocol_id(&R::NAME.into(), &ident)
         .ok_or_else(|| {
             io::Error::other(format!(
                 "got a resolvable {} with value {ident}, which isn't in our registry",
