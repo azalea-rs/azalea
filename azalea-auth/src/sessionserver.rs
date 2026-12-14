@@ -82,7 +82,7 @@ pub async fn join(opts: SessionServerJoinOpts<'_>) -> Result<(), ClientSessionSe
         REQWEST_CLIENT.clone()
     };
 
-    join_with_server_id_hash(&client, opts.access_token, opts.uuid, &opts.digest).await
+    join_with_server_id_hash(&client, opts.access_token, opts.uuid, opts.digest).await
 }
 
 pub async fn join_with_server_id_hash(

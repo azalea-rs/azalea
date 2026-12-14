@@ -8,7 +8,7 @@
 pub mod block_predicate;
 pub mod block_state_provider;
 pub mod components;
-pub mod default_server;
+pub mod default;
 pub mod dimension_type;
 pub mod enchantment;
 pub mod entity_effect;
@@ -18,6 +18,17 @@ pub mod recipe;
 pub mod sound;
 pub mod tags;
 pub mod value;
+
+#[doc(hidden)]
+pub mod default_server {
+    use std::sync::LazyLock;
+
+    use crate::holder::RegistryContents;
+
+    #[deprecated = "moved to `VANILLA_REGISTRY_CONTENTS`"]
+    pub static DEFAULT_VANILLA_SERVER_REGISTRIES: &LazyLock<RegistryContents> =
+        &super::default::VANILLA_REGISTRY_CONTENTS;
+}
 
 use std::{any::Any, sync::LazyLock};
 
@@ -135,7 +146,7 @@ mod registry_contents_macro {
                     registry: &Identifier,
                     protocol_id: u32,
                 ) -> Option<Identifier> {
-                    if let Some(ident) = crate::builtin::protocol_id_to_identifier(registry, protocol_id) {
+                    if let Some(ident) = $crate::builtin::protocol_id_to_identifier(registry, protocol_id) {
                         return Some(ident);
                     }
 
@@ -163,7 +174,7 @@ mod registry_contents_macro {
                     registry: &Identifier,
                     variant: &Identifier,
                 ) -> Option<u32> {
-                    if let Some(id) = crate::builtin::identifier_to_protocol_id(registry, variant) {
+                    if let Some(id) = $crate::builtin::identifier_to_protocol_id(registry, variant) {
                         return Some(id);
                     }
 
@@ -193,12 +204,12 @@ mod registry_contents_macro {
                 impl RegistryDeserializesTo for $ty {
                     fn get_for_registry<'a>(
                         registries: &'a RegistryContents,
-                        registry_name: &'static str,
+                        registry: &Identifier,
                         protocol_id: u32,
                     ) -> Option<&'a Self> {
-                        if registry_name != stringify!($registry) {
+                        if registry.namespace() != "minecraft" || registry.path() != stringify!($registry) {
                             error!(
-                                "called RegistryDeserializesTo::get_for_registry with the wrong registry: {registry_name}"
+                                "called RegistryDeserializesTo::get_for_registry with the wrong registry: {registry}"
                             );
                         }
                         registries
@@ -263,7 +274,7 @@ impl<T: Codec + Clone> RegistryType<T> {
 pub trait RegistryDeserializesTo {
     fn get_for_registry<'a>(
         registries: &'a RegistryContents,
-        registry_name: &'static str,
+        registry: &Identifier,
         protocol_id: u32,
     ) -> Option<&'a Self>;
 }
@@ -271,12 +282,12 @@ pub trait RegistryDeserializesTo {
 impl RegistryDeserializesTo for NbtTag {
     fn get_for_registry<'a>(
         registries: &'a RegistryContents,
-        registry_name: &'static str,
+        registry: &Identifier,
         protocol_id: u32,
     ) -> Option<&'a Self> {
         registries
             .extra
-            .get(&Identifier::new(registry_name))?
+            .get(registry)?
             .map
             .get_index(protocol_id as usize)
             .map(|i| i.1)

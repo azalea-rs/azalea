@@ -15,7 +15,9 @@ use azalea_physics_collision::{
     BlockWithShape,
     shape::{EMPTY_SHAPE, VoxelShape},
 };
-use azalea_registry::{builtin::BlockKind, tags};
+use azalea_registry::{
+    builtin::BlockKind, holder::default::VANILLA_TAGS, tags::blocks::FALL_DAMAGE_RESETTING,
+};
 use azalea_world::ChunkStorage;
 
 #[derive(Clone, Debug)]
@@ -37,7 +39,7 @@ impl ClipContext {
             BlockShapeType::Outline => block_state.outline_shape(pos),
             BlockShapeType::Visual => block_state.collision_shape(pos),
             BlockShapeType::FallDamageResetting => {
-                if tags::blocks::FALL_DAMAGE_RESETTING.contains(&BlockKind::from(block_state)) {
+                if VANILLA_TAGS[FALL_DAMAGE_RESETTING].contains(&BlockKind::from(block_state)) {
                     block_state.collision_shape(pos)
                 } else {
                     Cow::Borrowed(&EMPTY_SHAPE)

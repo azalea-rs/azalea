@@ -8,7 +8,9 @@ use azalea_physics::{PhysicsSystems, collision::BlockWithShape};
 use azalea_protocol::packets::game::s_player_action::{self, ServerboundPlayerAction};
 use azalea_registry::{
     builtin::{BlockKind, ItemKind},
+    holder::default::VANILLA_TAGS,
     item::ItemStack,
+    tags::items::SWORDS,
 };
 use azalea_world::{WorldName, Worlds};
 use bevy_app::{App, Plugin, Update};
@@ -503,7 +505,7 @@ pub fn handle_finish_mining_block_observer(
     if game_mode == GameMode::Creative {
         let held_item = inventory.held_item().kind();
         if matches!(held_item, ItemKind::Trident | ItemKind::DebugStick)
-            || azalea_registry::tags::items::SWORDS.contains(&held_item)
+            || VANILLA_TAGS[SWORDS].contains(&held_item)
         {
             return;
         }

@@ -16,7 +16,7 @@ pub(crate) fn protocol_id_to_registry<R: Registry>(
     let registries = <&Registries>::from(ctx);
     let ident = registries
         .contents
-        .protocol_id_to_identifier(&R::NAME.into(), id)
+        .protocol_id_to_identifier(&R::NAME, id)
         .ok_or_else(|| {
             BufReadError::custom(format!(
                 "got a resolvable {} with id {id}, which isn't in our registry",
@@ -34,7 +34,7 @@ pub(crate) fn registry_to_protocol_id<R: Registry>(
     let ident = registry.clone().into();
     let id = registries
         .contents
-        .identifier_to_protocol_id(&R::NAME.into(), &ident)
+        .identifier_to_protocol_id(&R::NAME, &ident)
         .ok_or_else(|| {
             io::Error::other(format!(
                 "got a resolvable {} with value {ident}, which isn't in our registry",
@@ -49,7 +49,7 @@ pub trait DeserializableDataRegistry: Registry {
 
     fn resolve<'a>(&self, registries: &'a Registries) -> Option<&'a Self::DeserializesTo> {
         let protocol_id = registry_to_protocol_id(self, azalea_buf::Ctx::new(registries)).ok()?;
-        Self::DeserializesTo::get_for_registry(&registries.contents, Self::NAME, protocol_id)
+        Self::DeserializesTo::get_for_registry(&registries.contents, &Self::NAME, protocol_id)
     }
 }
 

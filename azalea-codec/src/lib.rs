@@ -72,12 +72,12 @@ pub trait Codec: Sized {
 macro_rules! impl_codec_from {
     ($(<$($generic:ident$(: $constraint:ident $(+ $constraint2:ident)*  )?),*>)? $this:ident $(<$($this_generic:ident),+>)?, $other:ty, struct $incomplete:ident) => {
         impl $(<$($generic: $crate::Codec $(+ $constraint $(+$constraint2)*)*,)*>)? $crate::Codec for $this $(<$($this_generic),*>)? {
-            type Incomplete = $incomplete<$($($this_generic),*)?>;
+            type Incomplete = $incomplete<$($($generic),*)?>;
             fn codec_read<O: $crate::Ops>(ops: &O) -> $crate::error::ReadResult<Self> {
-                <$other>::codec_read(ops).map(Into::into)
+                Ok(<$other>::codec_read(ops)?.try_into()?)
             }
             fn codec_write<O: $crate::Ops>(&self) -> $crate::error::WriteResult<O> {
-                <$other>::from(self.clone()).codec_write()
+                <$other>::try_from(self.clone())?.codec_write()
             }
         }
         #[doc(hidden)]
@@ -85,17 +85,17 @@ macro_rules! impl_codec_from {
         pub struct $incomplete $(<$($generic: $crate::Codec $(+ $constraint $(+$constraint2)*)*,)*>)?(
             pub <$other as $crate::Codec>::Incomplete
         );
-        impl<$($($generic: $crate::Codec $(+ $constraint $(+$constraint2)*)*),*)?> $crate::Incomplete for $incomplete$(<$($this_generic),*>)? {
+        impl<$($($generic: $crate::Codec $(+ $constraint $(+$constraint2)*)*),*)?> $crate::Incomplete for $incomplete$(<$($generic),*>)? {
             type Complete = $this $(<$($this_generic),*>)?;
             fn new(name: &'static str) -> Self {
                 Self(<_>::new(name))
             }
             fn build(self) -> $crate::error::ReadResult<Self::Complete> {
-                self.0.build().map(Into::into)
+                Ok(self.0.build()?.try_into()?)
             }
         }
 
-        impl $(<$($generic: $crate::Codec $(+ $constraint $(+ $constraint2)*)?),*>)? $crate::NewOk for $incomplete<$($($this_generic),*)?>
+        impl $(<$($generic: $crate::Codec $(+ $constraint $(+ $constraint2)*)?),*>)? $crate::NewOk for $incomplete<$($($generic),*)?>
             where Self: $crate::Incomplete,
             for<'a> <$other as $crate::Codec>::Incomplete: $crate::NewOk,
         {

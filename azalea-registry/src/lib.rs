@@ -33,18 +33,18 @@ pub use azalea_registry_macros as macros;
 use crate::holder::tags::TagKey;
 
 pub trait Registry:
-    AzBuf + Ord + Clone + Hash + Into<Identifier> + TryFrom<Identifier> + 'static
+    AzBuf + Ord + Clone + Hash + Debug + Into<Identifier> + TryFrom<Identifier, Error: Debug> + 'static
 where
     Self: Sized,
 {
-    const NAME: &'static str;
+    const NAME: Identifier;
 
     fn from_id(ctx: azalea_buf::Ctx, id: u32) -> Result<Self, BufReadError>;
     fn to_id(&self, ctx: azalea_buf::Ctx) -> io::Result<u32>;
 }
 
 impl<T: BuiltinRegistry> Registry for T {
-    const NAME: &'static str = T::NAME;
+    const NAME: Identifier = T::NAME;
     fn from_id(_ctx: azalea_buf::Ctx, id: u32) -> Result<Self, BufReadError> {
         T::builtin_from_id(id)
             .ok_or_else(|| BufReadErrorRepr::UnexpectedEnumVariant { id: id as i32 }.into())

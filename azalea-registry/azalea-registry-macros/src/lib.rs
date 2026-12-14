@@ -137,7 +137,7 @@ pub fn registry(input: TokenStream) -> TokenStream {
             }
         }
         impl azalea_registry_builtin::BuiltinRegistry for #name {
-            const NAME: &'static str = #registry_name;
+            const NAME: ::azalea_core::identifier::Identifier = ::azalea_core::identifier::Identifier::const_new(#registry_name);
             fn builtin_from_id(id: u32) -> Option<Self> {
                 Self::from_u32(id)
             }

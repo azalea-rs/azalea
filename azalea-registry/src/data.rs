@@ -45,7 +45,7 @@ macro_rules! data_registry {
 
 
         impl crate::Registry for $enum_name {
-            const NAME: &'static str = $registry_name;
+            const NAME: Identifier = Identifier::const_new($registry_name);
             fn from_id(ctx: azalea_buf::Ctx, id: u32) -> Result<Self, azalea_buf::BufReadError> {
                 crate::data_registry::protocol_id_to_registry(ctx, id)
             }

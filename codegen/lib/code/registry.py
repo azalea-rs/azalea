@@ -8,7 +8,7 @@ BUILTIN_REGISTRIES_DIR = get_dir_location(
 DATA_REGISTRIES_DIR = get_dir_location("../azalea-registry/src/data.rs")
 
 DEFAULT_REGISTRIES_DIR = get_dir_location(
-    "../azalea-registry/src/holder/default_server/registries.json"
+    "../azalea-registry/src/holder/default/registries.json"
 )
 
 
