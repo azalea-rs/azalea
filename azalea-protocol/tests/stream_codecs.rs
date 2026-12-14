@@ -30,7 +30,13 @@ use azalea_protocol::{
 };
 use azalea_registry::{
     builtin::SoundEventKind,
-    holder::{default_server::DEFAULT_VANILLA_SERVER_REGISTRIES, sound::SoundEvent},
+    holder::{
+        default_server::{
+            DEFAULT_VANILLA_SERVER_REGISTRIES, DEFAULT_VANILLA_SERVER_REGISTRY_CONTENTS,
+        },
+        sound::SoundEvent,
+        tags::TagKey,
+    },
 };
 use simd_json::{owned::Value, prelude::*};
 use simdnbt::owned::{NbtCompound, NbtTag};
@@ -291,7 +297,7 @@ fn generate_test_cases_for_stream_codec(
         }
         "registry" | "holderRegistry" => {
             let registry_key = data["registryKey"].as_str().unwrap();
-            let num_variants = DEFAULT_VANILLA_SERVER_REGISTRIES
+            let num_variants = DEFAULT_VANILLA_SERVER_REGISTRY_CONTENTS
                 .keys(registry_key.into())
                 .len()
                 // won't be present if it's a builtin registry
@@ -394,7 +400,7 @@ fn generate_test_cases_for_stream_codec(
                     contents: vec![SoundEventKind::try_from(1).unwrap()],
                 },
                 SpecificHolderSet::Named {
-                    key: "holderset_key".into(),
+                    key: TagKey("holderset_key".into()),
                     contents: vec![],
                 },
             ]))

@@ -1,3 +1,5 @@
+import json
+
 from lib.code.registry import registry_name_to_enum_name
 from lib.utils import (
     identifier_to_namespace,
@@ -10,8 +12,17 @@ from lib.utils import (
 
 TAGS_DIR = get_dir_location("../azalea-registry/src/tags")
 
+DEFAULT_TAGS_DIR = get_dir_location(
+    "../azalea-registry/src/holder/default_server/tags.json"
+)
 
-def generate_tags(
+
+def generate_tags(tags: dict):
+    with open(DEFAULT_TAGS_DIR, "w") as f:
+        f.write(json.dumps(tags, indent=2))
+
+
+def generate_registry_tags(
     registries: dict,
     tags: dict,
     file_name: str,

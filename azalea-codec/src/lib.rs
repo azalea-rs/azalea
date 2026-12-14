@@ -212,6 +212,29 @@ macro_rules! impl_mapcodec {
     };
 }
 
+#[macro_export]
+macro_rules! impl_codec_for_list {
+    ($(<T: $constraint:ident $(+ $constraint2:ident)*>)? $this:ident $(<$($this_generic:ident),+>)?) => {
+        impl<T: $crate::Codec $(+ $constraint $(+ $constraint2)*)?> $crate::Codec for $this $(<$($this_generic),*>)? {
+            fn codec_read<O: $crate::Ops>(ops: &O) -> $crate::ReadResult<Self> {
+                ops.get_list().and_then(|l| {
+                    l.into_iter()
+                        .map(|i| T::codec_read(&i))
+                        .collect::<$crate::ReadResult<Self>>()
+                })
+            }
+            fn codec_write<O: $crate::Ops>(&self) -> $crate::WriteResult<O> {
+                O::create_list(
+                    &self
+                        .iter()
+                        .map(|i| i.codec_write())
+                        .collect::<$crate::WriteResult<Box<[O]>>>()?,
+                )
+            }
+        }
+    };
+}
+
 #[doc(hidden)]
 #[macro_export]
 macro_rules! internal_impl_serde_with {

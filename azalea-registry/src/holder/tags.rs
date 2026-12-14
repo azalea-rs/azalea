@@ -8,15 +8,18 @@ use tracing::warn;
 
 use crate::holder::Registries;
 
-#[derive(Clone, Debug, Default, PartialEq)]
+#[derive(Clone, Debug, Default, PartialEq, Codec)]
+#[codec(transparent)]
 pub struct TagContents {
     pub registry_map: IndexMap<Identifier, Tags>,
 }
-#[derive(Clone, Debug, Default, PartialEq)]
+#[derive(Clone, Debug, Default, PartialEq, Codec)]
+#[codec(transparent)]
 pub struct Tags {
     pub tag_map: IndexMap<TagKey, TagElements>,
 }
-#[derive(Clone, Debug, PartialEq)]
+#[derive(Clone, Debug, PartialEq, Codec)]
+#[codec(transparent)]
 pub struct TagElements {
     pub idents: IndexSet<Identifier>,
 }
@@ -130,6 +133,24 @@ struct TagElementsUnresolved {
     ids: IndexSet<u32>,
 }
 
-/// A reference to a tag (without the leading #), like `minecraft:planks`.
-#[derive(Clone, Debug, PartialEq, AzBuf, Eq, Hash, Codec)]
+/// A reference to a tag, like `minecraft:planks`.
+///
+/// The inner identifier does not have a leading `#`, although the [`Codec`]
+/// string representation does prefixed it with a leading `#`.
+#[derive(Clone, Debug, PartialEq, AzBuf, Eq, Hash)]
 pub struct TagKey(pub Identifier);
+
+impl Codec for TagKey {
+    fn codec_read<O: azalea_codec::Ops>(ops: &O) -> azalea_codec::error::ReadResult<Self> {
+        let s = String::codec_read(ops)?;
+        let Some(s) = s.strip_prefix('#') else {
+            return Err(azalea_codec::error::ReadError::custom(
+                "tag ke does not start with #",
+            ));
+        };
+        Ok(Self(Identifier::new(s)))
+    }
+    fn codec_write<O: azalea_codec::Ops>(&self) -> azalea_codec::error::WriteResult<O> {
+        format!("#{}", self.0.to_string()).codec_write()
+    }
+}
