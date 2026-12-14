@@ -15,6 +15,7 @@ pub struct FieldAttrs {
     pub flatten: bool,
     pub optional: bool,
     pub lenient: bool,
+    pub skip: bool,
     /// If this is set, then we compare against this value instead of using
     /// Defaultable.
     pub default: Option<TokenStream>,
@@ -42,6 +43,7 @@ impl Parse for FieldAttrs {
                     attrs.default = Some(default.to_token_stream());
                 }
                 "lenient" => attrs.lenient = true,
+                "skip" => attrs.skip = true,
                 "with" => {
                     input.parse::<syn::Token![=]>()?;
                     let with = input.parse::<syn::Path>()?;
@@ -68,6 +70,7 @@ pub fn parse_field_attrs(attrs: &[syn::Attribute]) -> syn::Result<FieldAttrs> {
             optional,
             default,
             lenient,
+            skip,
             with,
         } = attr.parse_args()?;
         a.rename = rename.or(a.rename);
@@ -75,6 +78,7 @@ pub fn parse_field_attrs(attrs: &[syn::Attribute]) -> syn::Result<FieldAttrs> {
         a.optional |= optional;
         a.default = default.or(a.default);
         a.lenient |= lenient;
+        a.skip |= skip;
         a.with = with.or(a.with);
     }
     if a.optional && a.lenient {
@@ -85,6 +89,10 @@ pub fn parse_field_attrs(attrs: &[syn::Attribute]) -> syn::Result<FieldAttrs> {
     }
     if a.default.is_some() && !a.optional && !a.lenient {
         panic!("if 'default' is set then 'optional' or 'lenient' must be set too")
+    }
+
+    if a.skip && (a.rename.is_some() || a.flatten || a.optional || a.lenient || a.with.is_some()) {
+        panic!("if 'skip' is set then no other attributes are allowed, other than 'default'")
     }
 
     Ok(a)

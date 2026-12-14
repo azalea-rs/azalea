@@ -164,10 +164,10 @@ pub enum LootItemCondition {
         term: Box<LootItemCondition>,
     },
     AnyOf {
-        terms: HolderSet<LootItemCondition>,
+        terms: HolderSet<LootConditionKind, LootItemCondition>,
     },
     AllOf {
-        terms: HolderSet<LootItemCondition>,
+        terms: HolderSet<LootConditionKind, LootItemCondition>,
     },
     // TODO: implement the rest
     #[codec(allow_unknown_keys)]

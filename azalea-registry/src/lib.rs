@@ -26,11 +26,11 @@ use std::{
 };
 
 use azalea_buf::{AzBuf, AzBufVar, BufReadError, BufReadErrorRepr};
-use azalea_codec::Codec;
+use azalea_codec::{Codec, types::CompactListCodec};
 use azalea_core::identifier::Identifier;
 pub use azalea_registry_macros as macros;
 
-use crate::holder::tags::TagKey;
+use crate::holder::tags::{TagContents, TagKey};
 
 pub trait Registry:
     AzBuf + Ord + Clone + Hash + Debug + Into<Identifier> + TryFrom<Identifier, Error: Debug> + 'static
@@ -112,30 +112,27 @@ impl<D: Registry, C: AzBuf> AzBuf for CustomRegistry<D, C> {
     }
 }
 
-#[derive(Clone, PartialEq)]
-pub enum HolderSet<D> {
-    Direct { contents: Vec<D> },
-    Named { key: TagKey, contents: Vec<D> },
+#[derive(Clone, PartialEq, Codec)]
+pub enum HolderSet<R: Registry, E: Clone + 'static = R> {
+    Named(TagKey<R>),
+    Direct {
+        #[codec(with = CompactListCodec::<_>)]
+        contents: Vec<E>,
+    },
 }
-impl<D: AzBuf> AzBuf for HolderSet<D> {
+impl<R: Registry> AzBuf for HolderSet<R> {
     fn azalea_read(ctx: azalea_buf::Ctx, buf: &mut Cursor<&[u8]>) -> Result<Self, BufReadError> {
         let size = i32::azalea_read_var(ctx, buf)?.wrapping_sub(1);
-        Ok(if size == -1 {
+        if size == -1 {
             let key = TagKey::azalea_read(ctx, buf)?;
-            // let registries = <&Registries>::from(ctx);
-            // registries.tags.registry_map
-
-            Self::Named {
-                key,
-                contents: Vec::new(),
-            }
-        } else {
-            let mut contents = Vec::new();
-            for _ in 0..size {
-                contents.push(D::azalea_read(ctx, buf)?);
-            }
-            Self::Direct { contents }
-        })
+            return Ok(Self::Named(key));
+        }
+        let mut contents = Vec::new();
+        for _ in 0..size {
+            contents.push(R::azalea_read(ctx, buf)?);
+        }
+        let contents = contents.into();
+        Ok(Self::Direct { contents })
     }
     fn azalea_write(&self, ctx: azalea_buf::Ctx, buf: &mut impl Write) -> io::Result<()> {
         match self {
@@ -145,7 +142,7 @@ impl<D: AzBuf> AzBuf for HolderSet<D> {
                     item.azalea_write(ctx, buf)?;
                 }
             }
-            Self::Named { key, contents: _ } => {
+            Self::Named(key) => {
                 0i32.azalea_write_var(ctx, buf)?;
                 key.azalea_write(ctx, buf)?;
             }
@@ -153,64 +150,36 @@ impl<D: AzBuf> AzBuf for HolderSet<D> {
         Ok(())
     }
 }
-impl<D: Debug> Debug for HolderSet<D> {
+impl<R: Registry, E: Clone + Debug + 'static> Debug for HolderSet<R, E> {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
         match self {
             Self::Direct { contents } => f.debug_list().entries(contents).finish(),
-            Self::Named { key, contents } => f
-                .debug_struct("Named")
-                .field("key", key)
-                .field("contents", contents)
-                .finish(),
+            Self::Named(key) => f.debug_struct("Named").field("key", key).finish(),
         }
     }
 }
-impl<D> From<Vec<D>> for HolderSet<D> {
-    fn from(contents: Vec<D>) -> Self {
-        Self::Direct { contents }
-    }
-}
-impl<D: Codec> Codec for HolderSet<D> {
-    fn codec_read<O: azalea_codec::Ops>(ops: &O) -> azalea_codec::error::ReadResult<Self> {
-        if let Ok(key) = TagKey::codec_read(ops) {
-            return Ok(Self::Named {
-                key,
-                contents: vec![],
-            });
-        }
-
-        if let Ok(d) = D::codec_read(ops) {
-            return Ok(Self::Direct { contents: vec![d] });
-        }
-        if let Ok(contents) = Vec::<D>::codec_read(ops) {
-            return Ok(Self::Direct { contents });
-        }
-
-        Err(azalea_codec::error::ReadError::custom("invalid holderset"))
-    }
-    fn codec_write<O: azalea_codec::Ops>(&self) -> azalea_codec::error::WriteResult<O> {
-        match self {
-            Self::Direct { contents } => {
-                if contents.len() == 1 {
-                    contents[0].codec_write()
-                } else {
-                    contents.codec_write()
-                }
-            }
-            Self::Named { key, contents: _ } => key.codec_write(),
+impl<R: Registry, E: Clone + 'static> From<Vec<E>> for HolderSet<R, E> {
+    fn from(contents: Vec<E>) -> Self {
+        Self::Direct {
+            contents: contents.into(),
         }
     }
 }
+impl<R: Registry, E: Clone + 'static> From<E> for HolderSet<R, E> {
+    fn from(entry: E) -> Self {
+        Self::from(vec![entry])
+    }
+}
 
-impl<D: Registry> Default for HolderSet<D> {
+impl<R: Registry, E: Clone + 'static> Default for HolderSet<R, E> {
     fn default() -> Self {
         Self::Direct {
-            contents: Vec::new(),
+            contents: Default::default(),
         }
     }
 }
 
-impl<D: Registry + Codec> azalea_codec::Defaultable for HolderSet<D> {
+impl<R: Registry + Codec> azalea_codec::Defaultable for HolderSet<R> {
     fn is_default(&self) -> bool {
         match self {
             Self::Direct { contents } => contents.is_empty(),
@@ -219,14 +188,14 @@ impl<D: Registry + Codec> azalea_codec::Defaultable for HolderSet<D> {
     }
 }
 
-impl<D: Registry> HolderSet<D>
+impl<R: Registry> HolderSet<R>
 where
-    Identifier: From<D>,
+    Identifier: From<R>,
 {
-    pub fn contains(&self, value: D) -> bool {
+    pub fn contains(&self, value: R, tags: &TagContents) -> bool {
         match self {
             HolderSet::Direct { contents } => contents.contains(&value),
-            HolderSet::Named { key: _, contents } => contents.contains(&value),
+            HolderSet::Named(key) => tags[key].contains(&value),
         }
     }
 }

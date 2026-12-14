@@ -1,6 +1,7 @@
 use azalea_block::{BlockBehavior, BlockTrait};
 use azalea_registry::{
     builtin::{BlockKind, MobEffect},
+    holder::default::VANILLA_TAGS,
     item::{ItemStack, components::Tool},
 };
 
@@ -57,7 +58,7 @@ fn has_correct_tool_for_drops(block: &dyn BlockTrait, item: &ItemStack) -> bool 
     let registry_block = block.as_block_kind();
     for rule in &tool.rules {
         if let Some(correct) = rule.correct_for_drops
-            && rule.blocks.contains(registry_block)
+            && rule.blocks.contains(registry_block, &VANILLA_TAGS)
         {
             return correct;
         }
@@ -122,7 +123,7 @@ fn base_destroy_speed(block: BlockKind, item: &ItemStack) -> f32 {
     let Some(tool) = tool else { return 1. };
     for rule in &tool.rules {
         if let Some(speed) = rule.speed
-            && rule.blocks.contains(block)
+            && rule.blocks.contains(block, &VANILLA_TAGS)
         {
             return speed;
         }
