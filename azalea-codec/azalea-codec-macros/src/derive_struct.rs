@@ -18,12 +18,31 @@ pub fn derive_codec_for_named_fields_struct(
         Err(e) => return syn::Error::into_compile_error(e).into(),
     };
     if attrs.transparent {
+        let mut skip_fields = Vec::new();
+        let mut non_skip_fields = Vec::new();
+        for field in &fields.named {
+            let field_attrs = match attrs::parse_field_attrs(&field.attrs) {
+                Ok(a) => a,
+                Err(e) => return syn::Error::into_compile_error(e).into(),
+            };
+            if field_attrs.skip {
+                skip_fields.push(field);
+            } else {
+                non_skip_fields.push(field)
+            }
+        }
         assert_eq!(
-            fields.named.len(),
+            non_skip_fields.len(),
             1,
             "cannot mark structs with more than one field as transparent"
         );
-        return derive_transparent_impl(attrs_slice, ident, &fields.named[0], generics);
+        return derive_transparent_impl(
+            attrs_slice,
+            ident,
+            &non_skip_fields[0],
+            &skip_fields,
+            generics,
+        );
     }
 
     let incomplete = Ident::new(&format!("__Incomplete__{ident}"), ident.span());

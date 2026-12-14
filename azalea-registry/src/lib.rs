@@ -115,6 +115,7 @@ impl<D: Registry, C: AzBuf> AzBuf for CustomRegistry<D, C> {
 #[derive(Clone, PartialEq, Codec)]
 pub enum HolderSet<R: Registry, E: Clone + 'static = R> {
     Named(TagKey<R>),
+    #[codec(transparent)]
     Direct {
         #[codec(with = CompactListCodec::<_>)]
         contents: Vec<E>,
