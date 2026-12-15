@@ -257,7 +257,7 @@ impl Codec for DataComponents {
                     "data components are required to have data",
                 ));
             };
-            map.insert(k.clone(), v.clone());
+            map.insert(*k, v.clone());
         }
 
         Ok(Self(Arc::new(map)))

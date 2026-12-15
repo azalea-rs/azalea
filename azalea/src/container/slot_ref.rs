@@ -19,7 +19,7 @@ impl SlotRef {
     }
 
     /// Returns the [`ItemStack`] at the slot if the container is still open, or
-    /// returns `None` if the container is closed.
+    /// an error if the container is closed.
     ///
     /// Consider using [`Self::map_item`] for performance if you want to avoid
     /// cloning the `ItemStack`.
@@ -39,9 +39,17 @@ impl SlotRef {
             .ok_or(ContainerError::InvalidSlot)
     }
 
-    /// Returns true if the slot is empty, or if the container is closed.
-    pub fn is_empty(&self) -> bool {
-        self.item().map(|i| i.is_empty()).unwrap_or(true)
+    /// Returns true if the slot is empty.
+    ///
+    /// See [`ItemStack::is_empty`].
+    pub fn is_empty(&self) -> ContainerResult<bool> {
+        self.item().map(|i| i.is_empty())
+    }
+    /// Returns the amount of the item in the slot.
+    ///
+    /// See [`ItemStack::count`].
+    pub fn count(&self) -> ContainerResult<i32> {
+        self.item().map(|i| i.count())
     }
 
     #[doc(hidden)]

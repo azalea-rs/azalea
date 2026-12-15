@@ -31,7 +31,7 @@ _Currently supported Minecraft version: `26.4`._
 - Support everything that a vanilla Minecraft client can do.
 - Have an intuitive and easy to use API.
 - Make it easy to have many bots working at the same time.
-- Don't trigger anti-cheats.
+- Don't flag anti-cheats.
 - Support the latest Minecraft version.
 - Be fast and efficient.
 

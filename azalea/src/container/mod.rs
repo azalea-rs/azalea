@@ -1,4 +1,6 @@
+pub mod crafting;
 pub mod handle;
+pub mod player;
 pub mod slot_ref;
 
 use std::fmt::Debug;
@@ -8,11 +10,22 @@ use azalea_core::position::BlockPos;
 use azalea_entity::inventory::Inventory;
 use azalea_physics::collision::BlockWithShape;
 use azalea_protocol::packets::game::ClientboundGamePacket;
-use azalea_registry::item::ItemStack;
+use azalea_registry::{
+    HolderSet,
+    builtin::{ItemKind, MenuKind},
+    item::ItemStack,
+};
 use bevy_app::{App, Plugin, Update};
 use bevy_ecs::{component::Component, prelude::MessageReader, system::Commands};
 
-use crate::{Client, client_impl::error::AzaleaResult};
+use crate::{
+    Client,
+    client_impl::error::AzaleaResult,
+    container::{
+        crafting::{CraftingError, CraftingHandle},
+        player::{PlayerInventoryHandle, PlayerInventoryHandleRef},
+    },
+};
 
 pub struct ContainerPlugin;
 impl Plugin for ContainerPlugin {
@@ -22,13 +35,16 @@ impl Plugin for ContainerPlugin {
 }
 
 impl Client {
-    /// Open a container in the world, like a chest.
+    /// Try to open a container in the world, like a chest.
     ///
     /// Use [`Client::open_inventory`] to open your own inventory.
     ///
     /// This function times out after 5 seconds (100 ticks). Use
     /// [`Self::open_container_at_with_timeout_ticks`] if you would like to
     /// configure this.
+    ///
+    /// If you're opening a crafting table, you should use
+    /// [`Self::open_crafting_table_at`] instead.
     ///
     /// ```
     /// # use azalea::{prelude::*, registry::builtin::BlockKind};
@@ -51,6 +67,24 @@ impl Client {
     ) -> AzaleaResult<Option<handle::ContainerHandle>> {
         self.open_container_at_with_timeout_ticks(pos, Some(20 * 5))
             .await
+    }
+    /// Try to open a crafting table at the given position.
+    ///
+    /// Returns `None` if opening the container failed, or if it wasn't a
+    /// crafting table.
+    ///
+    /// See [`Self::open_container_at`] for more info.
+    pub async fn open_crafting_table_at(
+        &self,
+        pos: BlockPos,
+    ) -> AzaleaResult<Option<CraftingHandle>> {
+        let Some(container) = self.open_container_at(pos).await? else {
+            return Ok(None);
+        };
+        let Ok(Some(MenuKind::Crafting)) = container.kind() else {
+            return Ok(None);
+        };
+        Ok(Some(CraftingHandle::from(container)))
     }
 
     /// Open a container in the world, or time out after a specified amount of
@@ -90,6 +124,27 @@ impl Client {
         self.block_interact(pos);
 
         self.wait_for_container_open(timeout_ticks).await
+    }
+    /// Open a crafting table in the world, or time out after a specified amount
+    /// of ticks.
+    ///
+    /// See [`Self::open_container_at_with_timeout_ticks`] and
+    /// [`Self::open_crafting_table_at`].
+    pub async fn open_crafting_table_at_with_timeout_ticks(
+        &self,
+        pos: BlockPos,
+        timeout_ticks: Option<usize>,
+    ) -> AzaleaResult<Option<CraftingHandle>> {
+        let Some(container) = self
+            .open_container_at_with_timeout_ticks(pos, timeout_ticks)
+            .await?
+        else {
+            return Ok(None);
+        };
+        let Ok(Some(MenuKind::Crafting)) = container.kind() else {
+            return Ok(None);
+        };
+        Ok(Some(CraftingHandle::from(container)))
     }
 
     /// Wait until a container is open, up to the specified number of ticks.
@@ -140,13 +195,33 @@ impl Client {
     /// If you just want to get the items in the player's inventory without
     /// sending any packets, use [`Client::menu`], [`Menu::player_slots_range`],
     /// and [`Menu::slots`].
-    pub fn open_inventory(&self) -> AzaleaResult<Option<handle::ContainerHandle>> {
+    pub fn open_inventory(&self) -> AzaleaResult<Option<PlayerInventoryHandle>> {
         let inventory = self.component::<Inventory>()?;
         Ok(if inventory.id == 0 {
-            Some(handle::ContainerHandle::new(0, self.clone()))
+            Some(PlayerInventoryHandle::from(handle::ContainerHandle::new(
+                0,
+                self.clone(),
+            )))
         } else {
             None
         })
+    }
+
+    /// Craft something in the player's inventory crafting grid based on its
+    /// vanilla recipe.
+    ///
+    /// This will error if we already have another container open.
+    ///
+    /// Also see [`Self::open_inventory`] and
+    /// [`PlayerInventoryHandleRef::craft`].
+    pub async fn craft_2x2(
+        &self,
+        result: impl Into<HolderSet<ItemKind>>,
+    ) -> AzaleaResult<Result<(), CraftingError>> {
+        let Some(inv) = self.open_inventory()? else {
+            return Ok(Err(CraftingError::NotACraftingMenu));
+        };
+        Ok(inv.craft(result).await)
     }
 
     /// Returns a [`ContainerHandleRef`] to the client's currently open
@@ -160,11 +235,11 @@ impl Client {
     /// won't trigger anticheats, use [`Client::open_inventory`].
     ///
     /// To open a container in the world, use [`Client::open_container_at`].
-    pub fn get_inventory(&self) -> AzaleaResult<handle::ContainerHandleRef> {
-        Ok(handle::ContainerHandleRef::new(
+    pub fn get_inventory(&self) -> AzaleaResult<PlayerInventoryHandleRef> {
+        Ok(PlayerInventoryHandleRef(handle::ContainerHandleRef::new(
             self.component::<Inventory>()?.id,
             self.clone(),
-        ))
+        )))
     }
 
     /// Get the item in the bot's hotbar that is currently being held in its
@@ -190,6 +265,8 @@ pub fn handle_menu_opened_event(
     }
 }
 
+// TODO: when we remove these, strip all the `handle::`s from the usages
+// elsewhere in this file
 #[doc(hidden)]
 #[deprecated = "moved to `handle::ContainerHandle`."]
 pub type ContainerHandle = handle::ContainerHandle;

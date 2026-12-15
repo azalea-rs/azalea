@@ -25,6 +25,26 @@ pub enum ClickOperation {
     QuickCraft(QuickCraftClick),
     PickupAll(PickupAllClick),
 }
+impl ClickOperation {
+    pub fn left_click(slot: impl Into<usize>) -> Self {
+        PickupClick::Left {
+            slot: Some(slot.into() as u16),
+        }
+        .into()
+    }
+    pub fn right_click(slot: impl Into<usize>) -> Self {
+        PickupClick::Right {
+            slot: Some(slot.into() as u16),
+        }
+        .into()
+    }
+    pub fn shift_click(slot: impl Into<usize>) -> Self {
+        QuickMoveClick::Left {
+            slot: slot.into() as u16,
+        }
+        .into()
+    }
+}
 
 #[derive(Clone, Debug)]
 pub enum PickupClick {

@@ -19,13 +19,13 @@ pub fn generate(input: &DeclareMenus) -> TokenStream {
     let player_fields = player_fields.expect("Player variant must be present");
 
     quote! {
-        #[derive(Clone, Debug, Default)]
+        #[derive(Clone, Debug, Default, PartialEq)]
         pub struct Player {
             #player_fields
         }
 
         /// A menu, which is a fixed collection of slots.
-        #[derive(Clone, Debug)]
+        #[derive(Clone, Debug, PartialEq)]
         pub enum Menu {
             Player(Player),
             #variants
