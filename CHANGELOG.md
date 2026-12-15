@@ -11,11 +11,12 @@ is breaking anyways, semantic versioning is not followed.
 ### Added
 
 - The default vanilla tags are now parsed into a `VANILLA_TAGS` static.
+- Easier inventory operations with `SlotRef`.
 
 ### Changed
 
 - The old `RegistryTag` statics were replaced with simple `TagKey` references.
-- `Identifier` is now cheaper to clone.
+- `Identifier` and `ItemStack` are now cheaper to clone.
 
 ### Fixed
 

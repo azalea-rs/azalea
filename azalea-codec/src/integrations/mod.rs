@@ -1,5 +1,7 @@
 #[cfg(feature = "indexmap")]
 pub mod indexmap;
+#[cfg(feature = "parking_lot")]
+pub mod parking_lot;
 #[cfg(feature = "serde_json")]
 pub mod serde_json;
 #[cfg(feature = "simd-json")]

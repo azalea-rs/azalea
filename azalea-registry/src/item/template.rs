@@ -4,6 +4,7 @@ use azalea_registry_builtin::builtin::ItemKind;
 
 use crate::item::components::{DataComponent, DataComponentTrait, patch::DataComponentPatch};
 
+/// A representation of an item that isn't in an inventory yet.
 #[derive(Codec, Clone, Debug, PartialEq, AzBuf)]
 #[codec(try_from = ItemKind)]
 pub struct ItemStackTemplate {
