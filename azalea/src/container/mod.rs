@@ -117,10 +117,6 @@ impl Client {
             let _ = ticks.recv().await;
         }
 
-        self.ecs
-            .write()
-            .entity_mut(self.entity)
-            .insert(WaitingForInventoryOpen);
         self.block_interact(pos);
 
         self.wait_for_container_open(timeout_ticks).await
@@ -157,20 +153,24 @@ impl Client {
         &self,
         timeout_ticks: Option<usize>,
     ) -> AzaleaResult<Option<handle::ContainerHandle>> {
+        self.ecs
+            .write()
+            .entity_mut(self.entity)
+            .insert(WaitingForInventoryOpen);
+
         let mut ticks = self.get_tick_broadcaster();
         let mut elapsed_ticks = 0;
         while ticks.recv().await.is_ok() {
+            if Some(elapsed_ticks) == timeout_ticks {
+                return Ok(None);
+            }
+
             let ecs = self.ecs.read();
             if ecs.get::<WaitingForInventoryOpen>(self.entity).is_none() {
                 break;
             }
 
             elapsed_ticks += 1;
-            if let Some(timeout_ticks) = timeout_ticks
-                && elapsed_ticks >= timeout_ticks
-            {
-                return Ok(None);
-            }
         }
 
         let inventory_id = self.component::<Inventory>()?.id;
