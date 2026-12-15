@@ -187,13 +187,14 @@ impl ContainerHandleRef {
     ) -> Result<Option<()>, ContainerError> {
         let menu = self.menu()?;
         let mut ticks_waited = 0;
+        let mut wait = self.client.get_tick_broadcaster();
 
         loop {
             if Some(ticks_waited) == timeout_ticks {
                 return Ok(None);
             }
 
-            self.client.wait_ticks(1).await;
+            let _ = wait.recv().await;
 
             if self.client.menu()? != menu {
                 return Ok(Some(()));

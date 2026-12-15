@@ -221,7 +221,6 @@ pub enum CommandArgument {
     Long(MinMaxBounds<i64>),
     LootModifier { context: ContextKeySet },
     LootPredicate { context: ContextKeySet },
-    // TODO: azalea should extract this one
     LootTable { context: ContextKeySet },
     Message,
     NbtCompoundTag,

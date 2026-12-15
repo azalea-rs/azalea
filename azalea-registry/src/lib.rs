@@ -178,6 +178,13 @@ impl<R: Registry> From<R> for HolderSet<R> {
         }
     }
 }
+impl<R: Registry> FromIterator<R> for HolderSet<R> {
+    fn from_iter<I: IntoIterator<Item = R>>(iter: I) -> Self {
+        Self::Direct {
+            contents: iter.into_iter().collect(),
+        }
+    }
+}
 
 impl<R: Registry, E: Clone + 'static> Default for HolderSet<R, E> {
     fn default() -> Self {
@@ -204,7 +211,7 @@ impl<R: Registry> HolderSet<R> {
         }
     }
     /// Iterate over the contents of this set, given the tags in our registry.
-    pub fn into_iter(self, tags: &TagContents) -> impl IntoIterator<Item = R> {
+    pub fn into_iter(self, tags: &TagContents) -> impl Iterator<Item = R> {
         match self {
             Self::Named(key) => tags[&key].into_iter(),
             Self::Direct { contents } => contents.into_iter(),
