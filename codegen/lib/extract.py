@@ -151,6 +151,7 @@ def get_data_registry_vanilla_defaults(version_id: str):
 
     for registry_name in sorted(os.listdir(data_registries_dir)):
         add_entries_in_dir(data_registries_dir, registry_name)
+
     for registry_name in sorted(
         os.listdir(os.path.join(data_registries_dir, "worldgen"))
     ):

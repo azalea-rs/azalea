@@ -110,7 +110,7 @@ def generate_data_registries(data_registries: dict):
 
     existing_registry_enum_names = set()
     for registry_name, registry_entries in data_registries.items():
-        registry_enum_name = registry_name_to_enum_name(registry_name.split("/")[-1])
+        registry_enum_name = registry_name_to_enum_name(registry_name)
         existing_registry_enum_names.add(registry_enum_name)
 
     # delete the unused data registries
@@ -141,7 +141,7 @@ def generate_data_registries(data_registries: dict):
         #     }
         # }
 
-        registry_enum_name = registry_name_to_enum_name(registry_name.split("/")[-1])
+        registry_enum_name = registry_name_to_enum_name(registry_name)
 
         registry_code = []
         registry_code.append(f'enum {registry_enum_name} => "{registry_name}" {{')
@@ -188,6 +188,11 @@ def generate_data_registries(data_registries: dict):
 
 
 def registry_name_to_enum_name(registry_name: str) -> str:
+    if "/" in registry_name:
+        prefix, registry_name = registry_name.rsplit("/")
+        if prefix != "worldgen" or registry_name != "biome":
+            registry_name = f"{prefix}_{registry_name}"
+
     registry_name = identifier_to_path(registry_name)
 
     if registry_name == "block_type":

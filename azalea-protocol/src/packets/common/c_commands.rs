@@ -4,7 +4,10 @@ use azalea_buf::{AzBuf, AzBufVar, BufReadError, assert_same_variants, impl_azbuf
 use azalea_codec::Codec;
 use azalea_core::{bitset::FixedBitSet, identifier::Identifier};
 use azalea_protocol_macros::{ClientboundConfigPacket, ClientboundGamePacket};
-use azalea_registry::builtin::{CommandArgumentKind, CommandSuggestionKind};
+use azalea_registry::builtin::{
+    CommandArgumentKind, CommandSuggestionKind, ContextFloatProviderKind, ContextIntProviderKind,
+    ContextKeySet, SlotSourceKind,
+};
 use tracing::warn;
 
 use crate::common::min_max_bounds::MinMaxBounds;
@@ -47,49 +50,57 @@ impl AzBuf for Entry {
         };
 
         // argument node
-        if node_type == 2 {
-            let argument_node = if has_suggestions_type {
-                let a = ArgumentNodeStubWithSuggestion::azalea_read(ctx, buf)?;
-                ArgumentNode {
-                    id: a.id,
-                    argument: a.argument,
-                    custom_suggestion: Some(a.custom_suggestion),
-                }
-            } else {
-                let a = ArgumentNodeStubWithoutSuggestion::azalea_read(ctx, buf)?;
-                ArgumentNode {
-                    id: a.id,
-                    argument: a.argument,
-                    custom_suggestion: None,
-                }
-            };
+        match node_type {
+            3 => {
+                return Err(BufReadError::custom(
+                    "invalid node type while parsing brigadier node",
+                ));
+            }
+            2 => {
+                let argument_node = if has_suggestions_type {
+                    let a = ArgumentNodeStubWithSuggestion::azalea_read(ctx, buf)?;
+                    ArgumentNode {
+                        id: a.id,
+                        argument: a.argument,
+                        custom_suggestion: Some(a.custom_suggestion),
+                    }
+                } else {
+                    let a = ArgumentNodeStubWithoutSuggestion::azalea_read(ctx, buf)?;
+                    ArgumentNode {
+                        id: a.id,
+                        argument: a.argument,
+                        custom_suggestion: None,
+                    }
+                };
 
-            Ok(Entry {
-                is_executable,
-                children,
-                redirect_node,
-                node_type: NodeType::Argument(argument_node),
-                is_restricted,
-            })
-        }
-        // literal node
-        else if node_type == 1 {
-            let name = String::azalea_read(ctx, buf)?;
-            Ok(Entry {
-                is_executable,
-                children,
-                redirect_node,
-                node_type: NodeType::Literal { id: name },
-                is_restricted,
-            })
-        } else {
-            Ok(Entry {
+                Ok(Entry {
+                    is_executable,
+                    children,
+                    redirect_node,
+                    node_type: NodeType::Argument(argument_node),
+                    is_restricted,
+                })
+            }
+            1 => {
+                // literal node
+                let name = String::azalea_read(ctx, buf)?;
+                Ok(Entry {
+                    is_executable,
+                    children,
+                    redirect_node,
+                    node_type: NodeType::Literal { id: name },
+                    is_restricted,
+                })
+            }
+            0 => Ok(Entry {
                 is_executable,
                 children,
                 redirect_node,
                 node_type: NodeType::Root,
                 is_restricted,
-            })
+            }),
+            // we only had two bits
+            _ => unreachable!(),
         }
     }
     fn azalea_write(&self, ctx: azalea_buf::Ctx, buf: &mut impl Write) -> io::Result<()> {
@@ -185,8 +196,8 @@ pub enum CommandArgument {
     Bool,
     ColumnPos,
     Component,
-    ContextFloatProvider,
-    ContextIntProvider,
+    ContextFloatProvider { context: ContextFloatProviderKind },
+    ContextIntProvider { context: ContextIntProviderKind },
     Dialog,
     Dimension,
     Double(MinMaxBounds<f64>),
@@ -208,9 +219,10 @@ pub enum CommandArgument {
     ItemSlots,
     ItemStack,
     Long(MinMaxBounds<i64>),
-    LootModifier,
-    LootPredicate,
-    LootTable,
+    LootModifier { context: ContextKeySet },
+    LootPredicate { context: ContextKeySet },
+    // TODO: azalea should extract this one
+    LootTable { context: ContextKeySet },
     Message,
     NbtCompoundTag,
     NbtPath,
@@ -228,7 +240,7 @@ pub enum CommandArgument {
     Rotation,
     ScoreHolder { allows_multiple: bool },
     ScoreboardSlot,
-    SlotSource,
+    SlotSource { context: SlotSourceKind },
     Style,
     SwingAnimation,
     Swizzle,
@@ -236,10 +248,10 @@ pub enum CommandArgument {
     TeamColor,
     TemplateMirror,
     TemplateRotation,
-    Time { min: i32 },
+    Time(MinMaxBounds<i32>),
     Uuid,
-    Vec2,
-    Vec3,
+    Vec2 { auto_center: bool },
+    Vec3 { auto_center: bool },
     Word,
 }
 const _: () = assert_same_variants::<CommandArgument, CommandArgumentKind>();
@@ -267,6 +279,7 @@ impl_azbuf_bitset! {
     players_only = 1,
 }
 
+#[derive(Debug)]
 struct BrigadierNodeStubFlags {
     node_type: u8,
     is_executable: bool,
@@ -307,6 +320,7 @@ impl Entry {
 
 #[cfg(test)]
 mod tests {
+
     use super::*;
 
     #[test]
@@ -351,7 +365,7 @@ mod tests {
             redirect_node: Some(5),
             node_type: NodeType::Argument(ArgumentNode {
                 id: "position".into(),
-                argument: CommandArgument::Vec3,
+                argument: CommandArgument::Vec3 { auto_center: true },
                 custom_suggestion: Some(CommandSuggestion::Literal {
                     values: vec!["meow".into()],
                 }),

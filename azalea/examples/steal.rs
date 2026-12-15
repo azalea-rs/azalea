@@ -3,10 +3,7 @@
 use std::sync::Arc;
 
 use azalea::{BlockPos, pathfinder::goals::RadiusGoal, prelude::*};
-use azalea_registry::{
-    builtin::{BlockKind, ItemKind},
-    item::ItemStack,
-};
+use azalea_registry::builtin::{BlockKind, ItemKind};
 use parking_lot::Mutex;
 
 #[tokio::main]

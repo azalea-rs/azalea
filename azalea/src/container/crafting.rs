@@ -89,7 +89,7 @@ pub(crate) async fn craft(
         return Err(CraftingError::Timeout);
     }
 
-    return Ok(());
+    Ok(())
 }
 
 fn solve_recipe(
@@ -99,7 +99,7 @@ fn solve_recipe(
     tags: &TagContents,
 ) -> Result<ClickOperations, CraftingError> {
     let result = result.into();
-    for candidate_result in result.into_iter(&tags) {
+    for candidate_result in result.into_iter(tags) {
         let Some(recipe) = recipe_registry.get(candidate_result.into()) else {
             continue;
         };
@@ -122,10 +122,13 @@ impl CraftingHandleRef {
     /// undesirable when playing on a server with an anticheat.
     ///
     /// ```
-    /// # use azalea::{container::crafting::CraftingError, prelude::*};
-    /// # fn example(crafting_table: &CraftingHandle) -> Result<(), CraftingError> {
-    /// crafting_table.craft(items::PLANKS)?;
-    /// crafting_table.craft(ItemKind::CraftingTable)?;
+    /// # use azalea::{
+    /// #     container::crafting::{CraftingError, CraftingHandle},
+    /// #     prelude::*,
+    /// # };
+    /// # async fn example(crafting_table: &CraftingHandle) -> Result<(), CraftingError> {
+    /// crafting_table.craft(items::PLANKS).await?;
+    /// crafting_table.craft(ItemKind::CraftingTable).await?;
     /// # Ok(())
     /// # }
     /// ```
