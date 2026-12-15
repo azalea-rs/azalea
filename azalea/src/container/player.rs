@@ -18,10 +18,10 @@ impl PlayerInventoryHandleRef {
     ///
     /// ```
     /// # use azalea::{prelude::*, container::crafting::CraftingError};
-    /// # fn example(bot: &Client) -> Result<(), CraftingError> {
+    /// # async fn example(bot: &Client) -> Result<(), CraftingError> {
     /// if let Some(inv) = bot.open_inventory()? {
-    ///     inventory.craft(items::PLANKS)?;
-    ///     inventory.craft(ItemKind::CraftingTable)?;
+    ///     inv.craft(items::PLANKS).await?;
+    ///     inv.craft(ItemKind::CraftingTable).await?;
     /// }
     /// # Ok(())
     /// # }
