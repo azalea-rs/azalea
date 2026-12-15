@@ -43,7 +43,7 @@ fn uncached_read_default_tags() -> TagContents {
     let json = serde_json::from_str::<serde_json::Value>(data).unwrap();
     let builder = TagBuilders::codec_read(&json).unwrap();
 
-    let mut contents = TagContents::default();
+    let mut registry_map = IndexMap::default();
 
     for (registry, builder_tags) in builder.0 {
         let mut tag_map = IndexMap::new();
@@ -55,10 +55,10 @@ fn uncached_read_default_tags() -> TagContents {
             tag_map.insert(builder_tag, elements);
         }
 
-        contents.registry_map.insert(registry, Tags { tag_map });
+        registry_map.insert(registry, Tags { tag_map });
     }
 
-    contents
+    TagContents::new(registry_map)
 }
 
 #[derive(Codec)]

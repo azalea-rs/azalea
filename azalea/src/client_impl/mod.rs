@@ -21,7 +21,11 @@ use azalea_protocol::{
     packets::{Packet, game::ServerboundGamePacket},
     resolve::ResolveError,
 };
-use azalea_registry::{data::Biome, data_registry::DeserializableDataRegistry, holder::Registries};
+use azalea_registry::{
+    data::Biome,
+    data_registry::DeserializableDataRegistry,
+    holder::{Registries, tags::TagContents},
+};
 use azalea_world::{PartialWorld, World, WorldName, biome_id::BiomeId};
 use bevy_app::{App, AppExit};
 use bevy_ecs::{entity::Entity, resource::Resource, world::Mut};
@@ -514,6 +518,13 @@ impl Client {
         let world = self.world()?;
         let registries = &world.read().registries;
         Ok(f(registries))
+    }
+
+    /// Returns the tags from our [`Registries`].
+    ///
+    /// Since [`TagContents`] is backed by an `Arc`, this is cheap.
+    pub fn tags(&self) -> AzaleaResult<TagContents> {
+        self.with_registries(|r| r.tags.clone())
     }
 
     /// Resolve the given registry to its data and call the given function with

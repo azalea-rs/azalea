@@ -5,6 +5,7 @@ use std::{
     marker::PhantomData,
     mem,
     ops::Index,
+    sync::Arc,
 };
 
 use azalea_buf::{AzBuf, BufReadError};
@@ -20,6 +21,8 @@ use crate::{
 
 /// The registry tags that a server is using.
 ///
+/// This is backed by an `Arc`, so it's cheap so clone.
+///
 /// ```
 /// # use azalea_registry::{builtin::ItemKind, holder::default::VANILLA_TAGS, tags};
 ///
@@ -29,7 +32,7 @@ use crate::{
 #[derive(Clone, Debug, Default, PartialEq, Codec)]
 #[codec(transparent)]
 pub struct TagContents {
-    pub registry_map: IndexMap<Identifier, Tags>,
+    pub registry_map: Arc<IndexMap<Identifier, Tags>>,
 }
 #[derive(Clone, Debug, Default, PartialEq, Codec)]
 #[codec(transparent)]
@@ -38,13 +41,23 @@ pub struct Tags {
 }
 
 impl TagContents {
+    pub fn new(map: IndexMap<Identifier, Tags>) -> Self {
+        Self {
+            registry_map: Arc::new(map),
+        }
+    }
+
     pub fn extend(&mut self, other: &TagContents) {
-        for (k, v) in &other.registry_map {
-            self.registry_map
+        let mut new_map = (*self.registry_map).clone();
+
+        for (k, v) in other.registry_map.iter() {
+            new_map
                 .entry(k.clone())
                 .and_modify(|t| t.extend(v))
                 .or_insert_with(|| v.clone());
         }
+
+        *self = Self::new(new_map);
     }
     pub fn get_untyped(
         &self,
@@ -82,7 +95,7 @@ impl<R: Registry> Index<&TagKey<R>> for TagContents {
 impl AzBuf for TagContents {
     fn azalea_read(ctx: azalea_buf::Ctx, buf: &mut Cursor<&[u8]>) -> Result<Self, BufReadError> {
         let unresolved = TagContentsUnresolved::azalea_read(ctx, buf)?;
-        let mut resolved = TagContents::default();
+        let mut resolved = IndexMap::new();
 
         let registries = <&Registries>::from(ctx);
 
@@ -109,10 +122,10 @@ impl AzBuf for TagContents {
                     .insert(tag_key, TagElements::try_from(elements)?);
             }
 
-            resolved.registry_map.insert(registry, registry_tags);
+            resolved.insert(registry, registry_tags);
         }
 
-        Ok(resolved)
+        Ok(TagContents::new(resolved))
     }
 
     fn azalea_write(&self, ctx: azalea_buf::Ctx, buf: &mut impl Write) -> io::Result<()> {
@@ -120,7 +133,7 @@ impl AzBuf for TagContents {
 
         let registries = <&Registries>::from(ctx);
 
-        for (registry, registry_tags) in &self.registry_map {
+        for (registry, registry_tags) in self.registry_map.iter() {
             let mut registry_tags_unres = TagsUnresolved::default();
 
             for (tag_key, elements) in &registry_tags.tag_map {
