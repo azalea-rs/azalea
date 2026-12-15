@@ -26,7 +26,7 @@ use azalea_registry::builtin::EntityKind;
 use azalea_world::{PartialWorld, WorldName, Worlds};
 use bevy_ecs::prelude::*;
 pub use events::*;
-use tracing::{debug, error, warn};
+use tracing::{debug, error, trace, warn};
 
 use crate::{
     ClientInformation,
@@ -1632,9 +1632,14 @@ impl GamePacketHandler<'_> {
     pub fn custom_report_details(&mut self, _p: &ClientboundCustomReportDetails) {}
     pub fn server_links(&mut self, _p: &ClientboundServerLinks) {}
     pub fn player_rotation(&mut self, _p: &ClientboundPlayerRotation) {}
-    pub fn recipe_book_add(&mut self, _p: &ClientboundRecipeBookAdd) {}
-    pub fn recipe_book_remove(&mut self, _p: &ClientboundRecipeBookRemove) {}
+    pub fn recipe_book_add(&mut self, p: &ClientboundRecipeBookAdd) {
+        trace!("Got recipe book add {p:?}");
+    }
+    pub fn recipe_book_remove(&mut self, p: &ClientboundRecipeBookRemove) {
+        trace!("Got recipe book add {p:?}");
+    }
     pub fn recipe_book_settings(&mut self, _p: &ClientboundRecipeBookSettings) {}
+
     pub fn test_instance_block_status(&mut self, _p: &ClientboundTestInstanceBlockStatus) {}
     pub fn waypoint(&mut self, _p: &ClientboundWaypoint) {}
 

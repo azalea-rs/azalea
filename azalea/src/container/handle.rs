@@ -1,12 +1,13 @@
-use std::{fmt, fmt::Debug};
+use std::{
+    fmt::{self, Debug},
+    mem::ManuallyDrop,
+    ptr,
+};
 
 use azalea_chat::FormattedText;
 use azalea_client::client_inventory::{CloseContainerEvent, ContainerClickEvent};
 use azalea_entity::inventory::Inventory;
-use azalea_inventory::{
-    Menu,
-    operations::{ClickOperation, PickupClick, QuickMoveClick},
-};
+use azalea_inventory::{Menu, operations::ClickOperation};
 use azalea_registry::builtin::MenuKind;
 use derive_more::Deref;
 use thiserror::Error;
@@ -34,7 +35,12 @@ impl ContainerHandleRef {
         Self { id, client }
     }
 
-    pub fn close(&self) {
+    /// Tell the server that we're closing this container.
+    ///
+    /// This should only be used if you're directly using
+    /// [`ContainerHandleRef`], as wrapper types like [`ContainerHandle`]
+    /// will typically call this for you.
+    pub fn send_close(&self) {
         self.client.ecs.write().trigger(CloseContainerEvent {
             entity: self.client.entity,
             id: self.id,
@@ -69,10 +75,10 @@ impl ContainerHandleRef {
 
     fn map_inventory<R>(&self, f: impl FnOnce(&Inventory) -> R) -> ContainerResult<R> {
         self.client.query_self::<&Inventory, _>(|inv| {
-            if inv.id == self.id {
-                return Ok(f(inv));
+            if inv.id != self.id {
+                return Err(ContainerError::ContainerClosed);
             }
-            Err(ContainerError::ContainerClosed)
+            Ok(f(inv))
         })?
     }
 
@@ -143,32 +149,66 @@ impl ContainerHandleRef {
 
     /// A shortcut for [`Self::click`] with `PickupClick::Left`.
     pub fn left_click(&self, slot: impl Into<usize>) {
-        self.click(PickupClick::Left {
-            slot: Some(slot.into() as u16),
-        });
-    }
-    /// A shortcut for [`Self::click`] with `QuickMoveClick::Left`.
-    pub fn shift_click(&self, slot: impl Into<usize>) {
-        self.click(QuickMoveClick::Left {
-            slot: slot.into() as u16,
-        });
+        self.click(ClickOperation::left_click(slot));
     }
     /// A shortcut for [`Self::click`] with `PickupClick::Right`.
     pub fn right_click(&self, slot: impl Into<usize>) {
-        self.click(PickupClick::Right {
-            slot: Some(slot.into() as u16),
-        });
+        self.click(ClickOperation::right_click(slot));
+    }
+    /// A shortcut for [`Self::click`] with `QuickMoveClick::Left`.
+    pub fn shift_click(&self, slot: impl Into<usize>) {
+        self.click(ClickOperation::shift_click(slot));
     }
 
     /// Simulate a click in the container and send the packet to perform the
     /// action.
     pub fn click(&self, operation: impl Into<ClickOperation>) {
-        let operation = operation.into();
+        // this event does all that
         self.client.ecs.write().trigger(ContainerClickEvent {
             entity: self.client.entity,
             window_id: self.id,
-            operation,
+            operation: operation.into(),
         });
+    }
+
+    /// Wait the given number of ticks until the container's [`Menu`] changes.
+    ///
+    /// The menu is considered to be different if the `Menu` is not equal (as
+    /// in, `PartialEq`) to the Menu when the function was originally called.
+    ///
+    /// Returns `Ok(None)` on timeout, or `Ok(Some(()))` on success.
+    ///
+    /// If `timeout_ticks` is `None`, then we're allowed to wait forever.
+    ///
+    /// Also see [`Self::wait_for_change`].
+    pub async fn wait_for_change_with_timeout_ticks(
+        &self,
+        timeout_ticks: Option<usize>,
+    ) -> Result<Option<()>, ContainerError> {
+        let menu = self.menu()?;
+        let mut ticks_waited = 0;
+
+        loop {
+            if Some(ticks_waited) == timeout_ticks {
+                return Ok(None);
+            }
+
+            self.client.wait_ticks(1).await;
+
+            if self.client.menu()? != menu {
+                return Ok(Some(()));
+            }
+
+            ticks_waited += 1;
+        }
+    }
+
+    /// Wait until the container's [`Menu`] changes, up to 200 ticks (10
+    /// seconds).
+    ///
+    /// See [`Self::wait_for_change_with_timeout_ticks`] for details.
+    pub async fn wait_for_change(&self) -> Result<Option<()>, ContainerError> {
+        self.wait_for_change_with_timeout_ticks(Some(20 * 10)).await
     }
 }
 
@@ -180,7 +220,7 @@ pub struct ContainerHandle(ContainerHandleRef);
 
 impl Drop for ContainerHandle {
     fn drop(&mut self) {
-        self.0.close();
+        self.0.send_close();
     }
 }
 impl Debug for ContainerHandle {
@@ -198,6 +238,12 @@ impl ContainerHandle {
     /// Closes the inventory by dropping the handle.
     pub fn close(self) {
         // implicitly calls drop
+    }
+
+    pub fn get_ref_without_closing(self) -> ContainerHandleRef {
+        let handle = ManuallyDrop::new(self);
+        // https://stackoverflow.com/questions/68444150/how-do-i-destructure-an-object-without-dropping-it
+        unsafe { ptr::read(&handle.0) }
     }
 }
 

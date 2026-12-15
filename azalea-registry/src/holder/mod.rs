@@ -67,9 +67,14 @@ pub struct RegistryContents {
     #[codec(optional)]
     pub enchantment: RegistryType<enchantment::EnchantmentData>,
     #[codec(optional)]
-    pub recipe: RegistryType<recipe::RecipeData>,
-    #[codec(optional)]
     pub biome: RegistryType<NbtTag>,
+
+    /// This registry is not sent to clients on join, but it is accessible
+    /// through [`VANILLA_REGISTRY_CONTENTS`].
+    ///
+    /// [`VANILLA_REGISTRY_CONTENTS`]: default::VANILLA_REGISTRY_CONTENTS
+    #[codec(optional)]
+    pub recipe: RegistryType<recipe::RecipeData>,
 
     /// Registries that we haven't implemented deserializable types for.
     ///
@@ -250,6 +255,11 @@ impl<T: Codec + Clone> Default for RegistryType<T> {
 }
 azalea_codec::impl_defaultable!(<T: Codec + Clone> for RegistryType<T>, self, self.map.is_empty());
 
+impl<T: Codec + Clone> RegistryType<T> {
+    pub fn get(&self, ident: Identifier) -> Option<&T> {
+        self.map.get(&ident.to_owned())
+    }
+}
 impl<T: Codec + Clone> RegistryType<T> {
     fn append_nbt(&mut self, id: Identifier, entries: Vec<(Identifier, Option<NbtCompound>)>) {
         let map = &mut self.map;

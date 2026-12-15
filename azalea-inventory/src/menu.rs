@@ -8,7 +8,7 @@ use azalea_inventory_macros::declare_menus;
 use azalea_registry::item::ItemStack;
 
 /// A fixed-size list of [`ItemStack`]s.
-#[derive(Clone, Debug)]
+#[derive(Clone, Debug, PartialEq)]
 pub struct SlotList<const N: usize>([ItemStack; N]);
 impl<const N: usize> Deref for SlotList<N> {
     type Target = [ItemStack; N];

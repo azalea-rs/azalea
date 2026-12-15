@@ -11,4 +11,8 @@ pub use crate::{
     Client, ClientBuilder, Event,
     ecs::{component::Component, resource::Resource},
     pathfinder::PathfinderClientExt,
+    registry::{
+        builtin::{BlockKind, ItemKind},
+        tags::{blocks, items},
+    },
 };

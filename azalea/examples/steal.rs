@@ -76,12 +76,9 @@ async fn steal(bot: Client, state: State) -> eyre::Result<()> {
         };
 
         println!("Getting contents of chest at {chest_block:?}");
-        for slot in chest.contents()?.iter() {
+        for slot in chest.contents()? {
             println!("Checking slot: {slot:?}");
-            let ItemStack::Present(item) = slot.item()? else {
-                continue;
-            };
-            if item.kind == ItemKind::Diamond {
+            if slot.item()?.kind() == ItemKind::Diamond {
                 println!("clicking slot ^");
                 slot.left_click();
             }

@@ -12,6 +12,7 @@ is breaking anyways, semantic versioning is not followed.
 
 - The default vanilla tags are now parsed into a `VANILLA_TAGS` static.
 - Easier inventory operations with `SlotRef`.
+- Functions for crafting vanilla recipes from a `Client`.
 
 ### Changed
 

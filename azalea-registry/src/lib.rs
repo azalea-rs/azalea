@@ -112,8 +112,11 @@ impl<D: Registry, C: AzBuf> AzBuf for CustomRegistry<D, C> {
     }
 }
 
+/// A set of registry items.
 #[derive(Clone, PartialEq, Codec)]
 pub enum HolderSet<R: Registry, E: Clone + 'static = R> {
+    /// A reference to a registry tag, where the actual contents of this set are
+    /// held.
     Named(TagKey<R>),
     #[codec(transparent)]
     Direct {
@@ -132,7 +135,6 @@ impl<R: Registry> AzBuf for HolderSet<R> {
         for _ in 0..size {
             contents.push(R::azalea_read(ctx, buf)?);
         }
-        let contents = contents.into();
         Ok(Self::Direct { contents })
     }
     fn azalea_write(&self, ctx: azalea_buf::Ctx, buf: &mut impl Write) -> io::Result<()> {
@@ -161,14 +163,19 @@ impl<R: Registry, E: Clone + Debug + 'static> Debug for HolderSet<R, E> {
 }
 impl<R: Registry, E: Clone + 'static> From<Vec<E>> for HolderSet<R, E> {
     fn from(contents: Vec<E>) -> Self {
-        Self::Direct {
-            contents: contents.into(),
-        }
+        Self::Direct { contents }
     }
 }
-impl<R: Registry, E: Clone + 'static> From<&TagKey<R>> for HolderSet<R, E> {
+impl<R: Registry> From<&TagKey<R>> for HolderSet<R> {
     fn from(key: &TagKey<R>) -> Self {
         Self::Named(key.clone())
+    }
+}
+impl<R: Registry> From<R> for HolderSet<R> {
+    fn from(item: R) -> Self {
+        Self::Direct {
+            contents: vec![item],
+        }
     }
 }
 
@@ -189,14 +196,18 @@ impl<R: Registry + Codec> azalea_codec::Defaultable for HolderSet<R> {
     }
 }
 
-impl<R: Registry> HolderSet<R>
-where
-    Identifier: From<R>,
-{
+impl<R: Registry> HolderSet<R> {
     pub fn contains(&self, value: R, tags: &TagContents) -> bool {
         match self {
-            HolderSet::Direct { contents } => contents.contains(&value),
-            HolderSet::Named(key) => tags[key].contains(&value),
+            Self::Named(key) => tags[key].contains(&value),
+            Self::Direct { contents } => contents.contains(&value),
+        }
+    }
+    /// Iterate over the contents of this set, given the tags in our registry.
+    pub fn into_iter(self, tags: &TagContents) -> impl IntoIterator<Item = R> {
+        match self {
+            Self::Named(key) => tags[&key].into_iter(),
+            Self::Direct { contents } => contents.into_iter(),
         }
     }
 }

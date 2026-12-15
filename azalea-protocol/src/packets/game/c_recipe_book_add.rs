@@ -7,7 +7,7 @@ use crate::{common::recipe::RecipeDisplayData, packets::game::s_place_recipe::Re
 
 #[derive(AzBuf, ClientboundGamePacket, Clone, Debug, PartialEq)]
 pub struct ClientboundRecipeBookAdd {
-    pub entries: Vec<RecipeBookAddEntry>,
+    pub entries: Box<[RecipeBookAddEntry]>,
     pub replace: bool,
 }
 
@@ -36,5 +36,5 @@ pub struct RecipeDisplayEntry {
     #[var]
     pub group: u32,
     pub category: RecipeBookCategory,
-    pub crafting_requirements: Option<Vec<Ingredient>>,
+    pub crafting_requirements: Option<Box<[Ingredient]>>,
 }
