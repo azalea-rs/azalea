@@ -748,7 +748,6 @@ pub struct OminousBottleAmplifier {
 #[derive(AzBuf, Clone, Debug, PartialEq, Codec)]
 #[codec(transparent)]
 pub struct Recipes {
-    // pub recipes: Vec<Identifier>,
     pub recipes: NbtTag,
 }
 

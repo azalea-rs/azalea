@@ -33,13 +33,10 @@ pub enum Identifier {
     },
     Static(StaticIdentifier),
 }
-const _: () = assert!(size_of::<Identifier>() == 24);
-
 #[derive(Clone, Copy, Eq, PartialEq, Debug)]
-pub struct StaticIdentifier(
-    // this string is required to be include a namespace
-    &'static str,
-);
+pub struct StaticIdentifier(&'static str);
+
+const _: () = assert!(size_of::<Identifier>() == 24);
 
 impl Default for Identifier {
     fn default() -> Self {
@@ -53,7 +50,6 @@ impl Default for StaticIdentifier {
 }
 
 static DEFAULT_NAMESPACE: &str = "minecraft";
-// static REALMS_NAMESPACE: &str = "realms";
 
 impl Identifier {
     pub fn new(s: impl Into<String>) -> Self {

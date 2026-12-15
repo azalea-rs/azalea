@@ -39,7 +39,7 @@ pub fn derive_codec_for_named_fields_struct(
         return derive_transparent_impl(
             attrs_slice,
             ident,
-            &non_skip_fields[0],
+            non_skip_fields[0],
             &skip_fields,
             generics,
         );

@@ -62,21 +62,18 @@ pub struct SmithingRecipeDisplay {
 pub enum SlotDisplayData {
     Empty,
     AnyFuel,
-    WithAnyPotion(Box<WithAnyPotionSlotDisplay>),
+    WithAnyPotion(Box<SlotDisplayData>),
     OnlyWithComponent(Box<OnlyWithComponentSlotDisplay>),
     Item(ItemSlotDisplay),
-    ItemStack(ItemStackSlotDisplay),
-    Tag(TagSlotDisplay),
+    ItemStack(ItemStackTemplate),
+    Tag(HolderSet<ItemKind>),
     Dyed(Box<DyedSlotDemo>),
     SmithingTrim(Box<SmithingTrimDemoSlotDisplay>),
     WithRemainder(Box<WithRemainderSlotDisplay>),
-    Composite(CompositeSlotDisplay),
+    Composite(Vec<SlotDisplayData>),
 }
+const _: () = assert!(size_of::<SlotDisplayData>() == 32);
 
-#[derive(AzBuf, Clone, Debug, PartialEq)]
-pub struct WithAnyPotionSlotDisplay {
-    pub contents: SlotDisplayData,
-}
 #[derive(AzBuf, Clone, Debug, PartialEq)]
 pub struct OnlyWithComponentSlotDisplay {
     pub contents: SlotDisplayData,
@@ -88,17 +85,9 @@ pub struct ItemSlotDisplay {
     pub item: ItemKind,
 }
 #[derive(AzBuf, Clone, Debug, PartialEq)]
-pub struct ItemStackSlotDisplay {
-    pub item: ItemStackTemplate,
-}
-#[derive(AzBuf, Clone, Debug, PartialEq)]
 pub struct DyedSlotDemo {
     pub dye: SlotDisplayData,
     pub target: SlotDisplayData,
-}
-#[derive(AzBuf, Clone, Debug, PartialEq)]
-pub struct TagSlotDisplay {
-    pub tag: HolderSet<ItemKind>,
 }
 #[derive(AzBuf, Clone, Debug, PartialEq)]
 pub struct SmithingTrimDemoSlotDisplay {
@@ -110,8 +99,4 @@ pub struct SmithingTrimDemoSlotDisplay {
 pub struct WithRemainderSlotDisplay {
     pub input: SlotDisplayData,
     pub remainder: SlotDisplayData,
-}
-#[derive(AzBuf, Clone, Debug, PartialEq)]
-pub struct CompositeSlotDisplay {
-    pub contents: Vec<SlotDisplayData>,
 }

@@ -3,7 +3,7 @@ use quote::quote;
 use syn::Ident;
 
 use crate::{
-    parse_macro::{DeclareMenus, Menu},
+    parse_macro::{DeclareMenus, ParsedMenu},
     utils::{to_pascal_case, to_snake_case},
 };
 
@@ -12,6 +12,7 @@ pub fn generate(input: &DeclareMenus) -> TokenStream {
     let mut slot_match_variants = quote! {};
     let mut len_match_variants = quote! {};
     let mut kind_match_variants = quote! {};
+    let mut from_kind_match_variants = quote! {};
     let mut slots_match_variants = quote! {};
     let mut contents_match_variants = quote! {};
     let mut location_match_variants = quote! {};
@@ -29,7 +30,11 @@ pub fn generate(input: &DeclareMenus) -> TokenStream {
         slot_mut_match_variants.extend(generate_match_variant_for_slot_mut(menu, true));
         slot_match_variants.extend(generate_match_variant_for_slot_mut(menu, false));
         len_match_variants.extend(generate_match_variant_for_len(menu));
-        kind_match_variants.extend(generate_match_variant_for_kind(menu));
+        generate_match_variant_for_from_kind(
+            menu,
+            &mut from_kind_match_variants,
+            &mut kind_match_variants,
+        );
         slots_match_variants.extend(generate_match_variant_for_slots(menu, false));
         contents_match_variants.extend(generate_match_variant_for_slots(menu, true));
         location_match_variants.extend(generate_match_variant_for_location(menu));
@@ -143,8 +148,16 @@ pub fn generate(input: &DeclareMenus) -> TokenStream {
 
             pub fn from_kind(kind: azalea_registry::builtin::MenuKind) -> Self {
                 match kind {
-                    #kind_match_variants
+                    #from_kind_match_variants
                 }
+            }
+
+            /// Returns the kind of this menu, or `None` if it's just the player inventory.
+            pub fn kind(&self) -> Option<azalea_registry::builtin::MenuKind> {
+                Some(match self {
+                    #kind_match_variants
+                    _ => return None
+                })
             }
 
             /// Return the contents of the menu, including the player's inventory.
@@ -243,7 +256,7 @@ pub fn generate(input: &DeclareMenus) -> TokenStream {
 ///         _ => return None,
 ///     }
 /// } // ...
-pub fn generate_match_variant_for_slot_mut(menu: &Menu, mutable: bool) -> TokenStream {
+pub fn generate_match_variant_for_slot_mut(menu: &ParsedMenu, mutable: bool) -> TokenStream {
     let mut match_arms = quote! {};
     let mut i = 0;
     for field in &menu.fields {
@@ -278,7 +291,7 @@ pub fn generate_match_variant_for_slot_mut(menu: &Menu, mutable: bool) -> TokenS
     )
 }
 
-pub fn generate_match_variant_for_len(menu: &Menu) -> TokenStream {
+pub fn generate_match_variant_for_len(menu: &ParsedMenu) -> TokenStream {
     let length = menu.fields.iter().map(|f| f.length).sum::<usize>();
     generate_matcher(
         menu,
@@ -289,14 +302,18 @@ pub fn generate_match_variant_for_len(menu: &Menu) -> TokenStream {
     )
 }
 
-pub fn generate_match_variant_for_kind(menu: &Menu) -> TokenStream {
+pub fn generate_match_variant_for_from_kind(
+    menu: &ParsedMenu,
+    from_kind_match_variants: &mut TokenStream,
+    kind_match_variants: &mut TokenStream,
+) {
     // azalea_registry::builtin::MenuKind::Generic9x3 => Menu::Generic9x3 {
     // contents: Default::default(), player: Default::default() },
 
     let menu_name = &menu.name;
     let menu_field_names = if menu.name == "Player" {
         // player isn't in MenuKind
-        return quote! {};
+        return;
     } else {
         let mut menu_field_names = quote! {};
         for field in &menu.fields {
@@ -306,12 +323,15 @@ pub fn generate_match_variant_for_kind(menu: &Menu) -> TokenStream {
         quote! { { #menu_field_names } }
     };
 
-    quote! {
+    kind_match_variants.extend(quote! {
+        Menu::#menu_name { .. } => azalea_registry::builtin::MenuKind::#menu_name,
+    });
+    from_kind_match_variants.extend(quote! {
         azalea_registry::builtin::MenuKind::#menu_name => Menu::#menu_name #menu_field_names,
-    }
+    });
 }
 
-pub fn generate_match_variant_for_slots(menu: &Menu, skip_player: bool) -> TokenStream {
+pub fn generate_match_variant_for_slots(menu: &ParsedMenu, skip_player: bool) -> TokenStream {
     let mut instructions = quote! {};
     let mut idx = 0_u16;
     for field in &menu.fields {
@@ -342,7 +362,7 @@ pub fn generate_match_variant_for_slots(menu: &Menu, skip_player: bool) -> Token
     )
 }
 
-pub fn generate_match_variant_for_location(menu: &Menu) -> TokenStream {
+pub fn generate_match_variant_for_location(menu: &ParsedMenu) -> TokenStream {
     let mut match_arms = quote! {};
     let mut i = 0;
 
@@ -373,7 +393,7 @@ pub fn generate_match_variant_for_location(menu: &Menu) -> TokenStream {
     )
 }
 
-pub fn generate_match_variant_for_player_slots_range(menu: &Menu) -> TokenStream {
+pub fn generate_match_variant_for_player_slots_range(menu: &ParsedMenu) -> TokenStream {
     // Menu::Player(Player { .. }) => Player::INVENTORY_SLOTS_RANGE,,
     // Menu::Generic9x3 { .. } => Menu::GENERIC9X3_SLOTS_RANGE,
     // ..
@@ -400,7 +420,7 @@ pub fn generate_match_variant_for_player_slots_range(menu: &Menu) -> TokenStream
     }
 }
 
-fn generate_menu_consts(menu: &Menu) -> TokenStream {
+fn generate_menu_consts(menu: &ParsedMenu) -> TokenStream {
     let mut menu_consts = quote! {};
 
     let mut i = 0;
@@ -433,7 +453,11 @@ fn generate_menu_consts(menu: &Menu) -> TokenStream {
     menu_consts
 }
 
-pub fn generate_matcher(menu: &Menu, match_arms: &TokenStream, needs_fields: bool) -> TokenStream {
+pub fn generate_matcher(
+    menu: &ParsedMenu,
+    match_arms: &TokenStream,
+    needs_fields: bool,
+) -> TokenStream {
     let menu_name = &menu.name;
     let menu_field_names = if needs_fields {
         let mut menu_field_names = quote! {};

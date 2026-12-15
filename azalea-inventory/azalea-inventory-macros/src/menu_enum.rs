@@ -4,7 +4,7 @@
 use proc_macro2::TokenStream;
 use quote::quote;
 
-use crate::parse_macro::{DeclareMenus, Field, Menu};
+use crate::parse_macro::{DeclareMenus, Field, ParsedMenu};
 
 pub fn generate(input: &DeclareMenus) -> TokenStream {
     let mut variants = quote! {};
@@ -40,7 +40,7 @@ pub fn generate(input: &DeclareMenus) -> TokenStream {
 ///     inventory: [ItemStack; 36],
 ///     offhand: ItemStack,
 /// },
-fn generate_variant_for_menu(menu: &Menu) -> TokenStream {
+fn generate_variant_for_menu(menu: &ParsedMenu) -> TokenStream {
     let name = &menu.name;
     let fields = generate_fields(&menu.fields, false);
 

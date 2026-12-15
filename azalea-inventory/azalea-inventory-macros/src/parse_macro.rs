@@ -25,13 +25,13 @@ impl Parse for Field {
 ///     ...
 /// }
 /// ```
-pub struct Menu {
+pub struct ParsedMenu {
     /// The menu name, e.g. `Player`
     pub name: Ident,
     pub fields: Vec<Field>,
 }
 
-impl Parse for Menu {
+impl Parse for ParsedMenu {
     fn parse(input: ParseStream) -> Result<Self> {
         let name = input.parse::<Ident>()?;
 
@@ -55,12 +55,12 @@ impl Parse for Menu {
 /// ...
 /// ```
 pub struct DeclareMenus {
-    pub menus: Vec<Menu>,
+    pub menus: Vec<ParsedMenu>,
 }
 impl Parse for DeclareMenus {
     fn parse(input: ParseStream) -> Result<Self> {
         let menus = input
-            .parse_terminated(Menu::parse, Token![,])?
+            .parse_terminated(ParsedMenu::parse, Token![,])?
             .into_iter()
             .collect();
         Ok(Self { menus })
