@@ -7,6 +7,7 @@ use azalea_inventory::{
     Menu,
     operations::{ClickOperation, PickupClick, QuickMoveClick},
 };
+use azalea_registry::builtin::MenuKind;
 use derive_more::Deref;
 use thiserror::Error;
 
@@ -18,8 +19,8 @@ use crate::{Client, container::slot_ref::SlotRef, error::MissingComponentError};
 /// if that behavior is desired.
 #[derive(Clone)]
 pub struct ContainerHandleRef {
-    id: i32,
-    client: Client,
+    pub id: i32,
+    pub client: Client,
 }
 impl Debug for ContainerHandleRef {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
@@ -128,6 +129,16 @@ impl ContainerHandleRef {
         Ok(self
             .map_inventory(|inv| inv.container_menu_title.clone())?
             .map(|t| *t))
+    }
+
+    /// Returns the [`MenuKind`] of this container, or `None` if it's the player
+    /// inventory.
+    ///
+    /// This is a shortcut for `self.menu()?.kind()`.
+    ///
+    /// Also see [`Menu::kind`].
+    pub fn kind(&self) -> ContainerResult<Option<MenuKind>> {
+        Ok(self.menu()?.kind())
     }
 
     /// A shortcut for [`Self::click`] with `PickupClick::Left`.

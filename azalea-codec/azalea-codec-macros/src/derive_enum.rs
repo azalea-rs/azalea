@@ -210,7 +210,7 @@ You must do one of the following:
                                     colon_token: Default::default(),
                                     bounds: Default::default(),
                                 }),
-                                format!("lifetime__{}", l.lifetime.ident.to_string()),
+                                format!("lifetime__{}", l.lifetime.ident),
                             ),
                             GenericParam::Type(t) => (
                                 GenericParam::Type(TypeParam {
