@@ -51,7 +51,18 @@ impl MaxStackSizeExt for ItemKind {
     }
 }
 
-/// Either an item in an inventory or nothing.
+/// The contents of an inventory slot.
+///
+/// This is the main type for representing items, and it's used for the case
+/// where an item may or may not be present. When the slot is guaranteed to be
+/// non-empty, [`ItemStackData`] should be used instead.
+///
+/// This type can be cheaply cloned, as the inner [`DataComponentPatch`] is
+/// backed by an `Arc`. It does not have interior mutability, however.
+///
+/// Also see [`ItemStackTemplate`].
+///
+/// [`ItemStackTemplate`]: template::ItemStackTemplate
 #[derive(Clone, Debug, Default, PartialEq, Codec)]
 pub enum ItemStack {
     #[codec(unit)]

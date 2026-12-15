@@ -15,15 +15,17 @@ serde_json = { workspace = true, optional = true }
 simd-json = { workspace = true, optional = true }
 simdnbt = { workspace = true, optional = true }
 uuid = { workspace = true, optional = true }
+parking_lot = { workspace = true, optional = true }
 
 [lints]
 workspace = true
 
 [features]
-default = ["serde_json", "simdnbt", "uuid", "indexmap"]
+default = ["serde_json", "simdnbt", "uuid", "indexmap", "parking_lot"]
 
 serde_json = ["dep:serde_json", "dep:serde"]
 simd-json = ["dep:simd-json"]
 simdnbt = ["dep:simdnbt"]
 uuid = ["dep:uuid"]
 indexmap = ["dep:indexmap"]
+parking_lot = ["dep:parking_lot"]

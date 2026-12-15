@@ -373,6 +373,7 @@ version = "0.17.0+mc26.4"
 dependencies = [
  "azalea-codec-macros",
  "indexmap",
+ "parking_lot 0.13.0",
  "serde",
  "serde_json",
  "simd-json",
@@ -589,6 +590,7 @@ dependencies = [
  "azalea-registry-macros",
  "crc32c",
  "indexmap",
+ "parking_lot 0.13.0",
  "serde_json",
  "simd-json",
  "simdnbt",

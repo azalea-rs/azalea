@@ -23,5 +23,6 @@ serialization formats come built-in as optional features.
 - `simd-json`: support for `simd_json::OwnedValue` as a serialization format.
 - `simdnbt`: support for `simdnbt::owned::NbtTag` as a serialization format.
 - `uuid`: support for `uuid::Uuid` as a data type.
-- `indexmap`: support for `index_map::IndexMap` as a data type.
+- `indexmap`: support for `index_map::{IndexMap, IndexSet}` as data types.
+- `parking_lot`: support for `parking_lot::{Mutex, RwLock}` as data types.
 

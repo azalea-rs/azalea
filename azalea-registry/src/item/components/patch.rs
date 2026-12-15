@@ -1,7 +1,7 @@
 use std::{
     fmt::Debug,
     io::{self, Cursor, Write},
-    sync::LazyLock,
+    sync::{Arc, LazyLock},
 };
 
 use azalea_buf::{AzBuf, AzBufVar, BufReadError};
@@ -16,13 +16,14 @@ use crate::{
 
 /// An update to an item's data components.
 ///
-/// This is represented as a map of data component kinds to, optionally, the
-/// value of that component.
+/// This is represented as a map of data component kinds to value of that
+/// component.
 ///
-/// Note that in vanilla items come with their own set of default components,
-/// and Azalea does not implement that yet.
+/// This type is backed internally by an `Arc` so it can be cheaply cloned, but
+/// mutating the component patch will replace the `Arc` with a new one so old
+/// references are unaffected.
 #[derive(Default, Clone, Debug, PartialEq)]
-pub struct DataComponentPatch(Box<IndexMap<DataComponentKind, Option<DataComponent>>>);
+pub struct DataComponentPatch(Arc<IndexMap<DataComponentKind, Option<DataComponent>>>);
 
 pub static EMPTY_DATA_COMPONENT_PATCH: LazyLock<DataComponentPatch> =
     LazyLock::new(DataComponentPatch::default);
@@ -95,7 +96,10 @@ impl DataComponentPatch {
         if let Some(value) = &value {
             assert_eq!(kind, value.kind());
         }
-        self.0.insert(kind, value);
+        // this is relatively cheap because DataComponent variants are also Arc
+        let mut new = self.0.as_ref().clone();
+        new.insert(kind, value);
+        self.0 = Arc::new(new);
     }
 }
 
@@ -219,14 +223,14 @@ impl Codec for InvertibleDataComponentKind {
 ///
 /// Also see [`DataComponentPatch`].
 #[derive(Default, Clone, Debug, PartialEq)]
-pub struct DataComponents(Box<IndexMap<DataComponentKind, DataComponent>>);
+pub struct DataComponents(Arc<IndexMap<DataComponentKind, DataComponent>>);
 impl From<Box<[DataComponent]>> for DataComponents {
     fn from(list: Box<[DataComponent]>) -> Self {
         let mut map = IndexMap::new();
         for c in list.into_iter() {
             map.insert(c.kind(), c);
         }
-        Self(Box::new(map))
+        Self(Arc::new(map))
     }
 }
 impl From<&DataComponents> for Box<[DataComponent]> {
@@ -247,23 +251,23 @@ impl Codec for DataComponents {
     fn codec_read<O: azalea_codec::Ops>(ops: &O) -> azalea_codec::error::ReadResult<Self> {
         let p = DataComponentPatch::codec_read(ops)?;
         let mut map = IndexMap::new();
-        for (k, v) in p.0.into_iter() {
+        for (k, v) in p.0.iter() {
             let Some(v) = v else {
                 return Err(azalea_codec::error::ReadError::custom(
                     "data components are required to have data",
                 ));
             };
-            map.insert(k, v);
+            map.insert(k.clone(), v.clone());
         }
 
-        Ok(Self(Box::new(map)))
+        Ok(Self(Arc::new(map)))
     }
     fn codec_write<O: azalea_codec::Ops>(&self) -> azalea_codec::error::WriteResult<O> {
         let mut map = IndexMap::new();
         for (&k, v) in self.0.iter() {
             map.insert(k, Some(v.clone()));
         }
-        DataComponentPatch(Box::new(map)).codec_write()
+        DataComponentPatch(Arc::new(map)).codec_write()
     }
 }
 azalea_codec::impl_defaultable!(DataComponents);

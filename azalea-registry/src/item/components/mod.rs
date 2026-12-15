@@ -6,6 +6,7 @@ use std::{
     collections::HashMap,
     fmt::{self, Debug, Display},
     io::{self, Cursor, Write},
+    sync::Arc,
 };
 
 use azalea_buf::{AzBuf, BufReadError, assert_same_variants};
@@ -47,7 +48,7 @@ macro_rules! define_data_components {
         #[derive(Clone, Debug, PartialEq)]
         pub enum DataComponent {
             // this is boxed to prevent the enum from getting too big
-            $( $x(Box<$x>), )*
+            $( $x(Arc<$x>), )*
         }
         impl DataComponent {
             pub fn codec_read_as<O: azalea_codec::Ops>(
@@ -58,7 +59,7 @@ macro_rules! define_data_components {
                     $(
                         DataComponentKind::$x => {
                             $x::codec_read(ops)
-                                .map(|i| Self::$x(Box::new(i)))?
+                                .map(|i| Self::$x(Arc::new(i)))?
                         },
                     )*
                 })
@@ -96,7 +97,7 @@ macro_rules! define_data_components {
                     $(
                         DataComponentKind::$x => {
                             let v = $x::azalea_read(ctx, buf)?;
-                            Self::$x(Box::new(v))
+                            Self::$x(Arc::new(v))
                         },
                     )*
                 })
@@ -117,7 +118,7 @@ macro_rules! define_data_components {
         $(
             impl From<$x> for DataComponent {
                 fn from(c: $x) -> Self {
-                    Self::$x(Box::new(c))
+                    Self::$x(Arc::new(c))
                 }
             }
             impl DataComponentTrait for $x {

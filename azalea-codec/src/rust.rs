@@ -2,11 +2,12 @@ use std::{
     collections::{BTreeMap, HashMap, HashSet},
     hash::Hash,
     mem::ManuallyDrop,
+    sync::{Arc, Mutex, RwLock},
 };
 
 use crate::{
     Codec, Defaultable, Incomplete, MapCodec, MapLike, Ops,
-    error::{ReadError, ReadResult, WriteResult},
+    error::{ReadError, ReadResult, WriteError, WriteResult},
     impl_codec_for_list, impl_codec_from, impl_defaultable, impl_mapcodec, impl_mapcodec_from,
 };
 
@@ -282,6 +283,37 @@ impl<T: Codec> Codec for ManuallyDrop<T> {
     }
     fn codec_write<O: Ops>(&self) -> WriteResult<O> {
         (**self).codec_write()
+    }
+}
+impl<T: Codec> Codec for Arc<T> {
+    type Incomplete = T::Incomplete;
+    fn codec_read<O: Ops>(ops: &O) -> ReadResult<Self> {
+        T::codec_read(ops).map(Arc::new)
+    }
+    fn codec_write<O: Ops>(&self) -> WriteResult<O> {
+        (**self).codec_write()
+    }
+}
+impl<T: Codec> Codec for Mutex<T> {
+    type Incomplete = T::Incomplete;
+    fn codec_read<O: Ops>(ops: &O) -> ReadResult<Self> {
+        T::codec_read(ops).map(Mutex::new)
+    }
+    fn codec_write<O: Ops>(&self) -> WriteResult<O> {
+        self.lock()
+            .map_err(|e| WriteError::custom(e.to_string()))?
+            .codec_write()
+    }
+}
+impl<T: Codec> Codec for RwLock<T> {
+    type Incomplete = T::Incomplete;
+    fn codec_read<O: Ops>(ops: &O) -> ReadResult<Self> {
+        T::codec_read(ops).map(RwLock::new)
+    }
+    fn codec_write<O: Ops>(&self) -> WriteResult<O> {
+        self.read()
+            .map_err(|e| WriteError::custom(e.to_string()))?
+            .codec_write()
     }
 }
 
