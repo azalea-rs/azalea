@@ -538,7 +538,7 @@ pub fn handle_finish_mining_block_observer(
 }
 
 /// Abort mining a block.
-#[derive(Message)]
+#[derive(Message, Debug)]
 pub struct StopMiningBlockEvent {
     pub entity: Entity,
 }
@@ -549,6 +549,8 @@ pub fn handle_stop_mining_block_event(
     mut query: Query<(&MineBlockPos, &mut MineProgress)>,
 ) {
     for event in events.read() {
+        trace!("StopMiningBlockEvent: {event:?}");
+
         let (mine_block_pos, mut mine_progress) = query.get_mut(event.entity).unwrap();
 
         let mine_block_pos =
@@ -646,7 +648,10 @@ pub fn continue_mining_block(
                 current_mining_item,
             )
         {
-            trace!("continue mining block at {:?}", mining.pos);
+            trace!(
+                "continue mining block at {:?}, mine_progress={}",
+                mining.pos, **mine_progress
+            );
             let world_lock = worlds.get(world_name).unwrap();
             let world = world_lock.read();
             let target_block_state = world.get_block_state(mining.pos).unwrap_or_default();
@@ -666,6 +671,7 @@ pub fn continue_mining_block(
                 attributes,
                 active_effects,
             );
+            trace!("incremented mine_progress to {}", **mine_progress);
 
             if **mine_ticks % 4. == 0. {
                 // vanilla makes a mining sound here

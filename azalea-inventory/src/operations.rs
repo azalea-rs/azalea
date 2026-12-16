@@ -1,7 +1,7 @@
 use std::ops::RangeInclusive;
 
 use azalea_buf::AzBuf;
-use azalea_registry::item::{ItemStack, ItemStackData, MaxStackSizeExt};
+use azalea_registry::item::{ItemComponentsExt, ItemStack, ItemStackData};
 
 use crate::{
     AnvilMenuLocation, BeaconMenuLocation, BlastFurnaceMenuLocation, BrewingStandMenuLocation,
@@ -26,21 +26,36 @@ pub enum ClickOperation {
     PickupAll(PickupAllClick),
 }
 impl ClickOperation {
+    /// Shortcut for [`PickupClick::Left`].
     pub fn left_click(slot: impl Into<usize>) -> Self {
         PickupClick::Left {
             slot: Some(slot.into() as u16),
         }
         .into()
     }
+    /// Shortcut for [`PickupClick::Right`].
     pub fn right_click(slot: impl Into<usize>) -> Self {
         PickupClick::Right {
             slot: Some(slot.into() as u16),
         }
         .into()
     }
+    /// Shortcut for [`QuickMoveClick::Left`].
     pub fn shift_click(slot: impl Into<usize>) -> Self {
         QuickMoveClick::Left {
             slot: slot.into() as u16,
+        }
+        .into()
+    }
+    /// Like pressing number keys while hovering over an item.
+    ///
+    /// The hotbar slot numbers are 0-indexed.
+    ///
+    /// This function is a shortcut for [`SwapClick`].
+    pub fn hotbar_swap(slot: impl Into<usize>, hotbar_idx: u8) -> Self {
+        SwapClick {
+            source_slot: slot.into() as u16,
+            target_slot: hotbar_idx,
         }
         .into()
     }

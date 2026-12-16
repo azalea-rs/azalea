@@ -157,7 +157,7 @@ impl<R: Registry, E: Clone + Debug + 'static> Debug for HolderSet<R, E> {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
         match self {
             Self::Direct { contents } => f.debug_list().entries(contents).finish(),
-            Self::Named(key) => f.debug_struct("Named").field("key", key).finish(),
+            Self::Named(key) => f.debug_tuple("Named").field(key).finish(),
         }
     }
 }

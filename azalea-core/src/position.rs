@@ -167,6 +167,16 @@ macro_rules! vec3_impl {
             pub fn with_z(&self, z: $type) -> Self {
                 Self { z, ..*self }
             }
+
+            pub fn offset_y(self, y: $type) -> Self {
+                self.offset_xyz(0 as $type, y, 0 as $type)
+            }
+            pub fn offset_xz(self, x: $type, z: $type) -> Self {
+                self.offset_xyz(x, 0 as $type, z)
+            }
+            pub fn offset_xyz(self, x: $type, y: $type, z: $type) -> Self {
+                self + Self::new(x, y, z)
+            }
         }
 
         impl Add for &$name {

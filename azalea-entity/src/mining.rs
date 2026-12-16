@@ -2,7 +2,7 @@ use azalea_block::{BlockBehavior, BlockTrait};
 use azalea_registry::{
     builtin::{BlockKind, MobEffect},
     holder::default::VANILLA_TAGS,
-    item::{ItemStack, components::Tool},
+    item::{ItemComponentsExt, ItemStack, components::Tool},
 };
 
 use crate::{ActiveEffects, Attributes, FluidOnEyes, Physics};

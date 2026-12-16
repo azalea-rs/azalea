@@ -1,8 +1,11 @@
 use std::ops::{Deref, RangeInclusive};
 
-use azalea_registry::holder::{
-    RegistryType,
-    default::{VANILLA_REGISTRY_CONTENTS, VANILLA_TAGS},
+use azalea_registry::{
+    holder::{
+        RegistryType,
+        default::{VANILLA_REGISTRY_CONTENTS, VANILLA_TAGS},
+    },
+    item::ItemStack,
 };
 use thiserror::Error;
 
@@ -50,7 +53,7 @@ pub struct CraftingHandleRef(pub ContainerHandleRef);
 pub(crate) async fn craft(
     container: &ContainerHandleRef,
     result: impl Into<HolderSet<ItemKind>>,
-) -> Result<(), CraftingError> {
+) -> Result<ItemStack, CraftingError> {
     let menu = container.menu()?;
 
     // make sure we return a good error by checking this first
@@ -79,8 +82,9 @@ pub(crate) async fn craft(
     container.client.wait_ticks(1).await;
 
     let result_slot = container.slot_ref_for(solved.result_slot);
+    let result_item = result_slot.item()?;
 
-    if result_slot.is_empty()? {
+    if result_item.is_empty() {
         return Err(CraftingError::NoResult);
     }
 
@@ -89,7 +93,7 @@ pub(crate) async fn craft(
         return Err(CraftingError::Timeout);
     }
 
-    Ok(())
+    Ok(result_item)
 }
 
 fn solve_recipe(
@@ -122,17 +126,21 @@ impl CraftingHandleRef {
     /// undesirable when playing on a server with an anticheat.
     ///
     /// ```
-    /// # use azalea::{
-    /// #     container::crafting::{CraftingError, CraftingHandle},
-    /// #     prelude::*,
-    /// # };
-    /// # async fn example(crafting_table: &CraftingHandle) -> Result<(), CraftingError> {
-    /// crafting_table.craft(items::PLANKS).await?;
-    /// crafting_table.craft(ItemKind::CraftingTable).await?;
+    /// # use azalea::{container::crafting::CraftingError, prelude::*};
+    /// # async fn example(bot: &Client) -> Result<(), CraftingError> {
+    /// if let Some(crafting_table_pos) = bot.find_block(BlockKind::Chest) {
+    ///     if let Some(crafting_table) = bot.open_crafting_table_at(crafting_table_pos) {
+    ///         crafting_table.craft(items::PLANKS).await?;
+    ///         crafting_table.craft(ItemKind::CraftingTable).await?;
+    ///     }
+    /// }
     /// # Ok(())
     /// # }
     /// ```
-    pub async fn craft(&self, result: impl Into<HolderSet<ItemKind>>) -> Result<(), CraftingError> {
+    pub async fn craft(
+        &self,
+        result: impl Into<HolderSet<ItemKind>>,
+    ) -> Result<ItemStack, CraftingError> {
         craft(&self.0, result).await
     }
 }

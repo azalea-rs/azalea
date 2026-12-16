@@ -1,6 +1,6 @@
 use std::ops::Deref;
 
-use azalea_registry::{HolderSet, builtin::ItemKind};
+use azalea_registry::{HolderSet, builtin::ItemKind, item::ItemStack};
 
 use crate::container::{
     crafting::{CraftingError, craft},
@@ -29,8 +29,11 @@ impl PlayerInventoryHandleRef {
     ///
     /// Also see [`CraftingHandleRef::craft`].
     ///
-    /// [`CraftingHandleRef::craft`](crate::container::crafting::CraftingHandleRef::craft)
-    pub async fn craft(&self, result: impl Into<HolderSet<ItemKind>>) -> Result<(), CraftingError> {
+    /// [`CraftingHandleRef::craft`]: crate::container::crafting::CraftingHandleRef::craft
+    pub async fn craft(
+        &self,
+        result: impl Into<HolderSet<ItemKind>>,
+    ) -> Result<ItemStack, CraftingError> {
         craft(&self.0, result).await
     }
 }

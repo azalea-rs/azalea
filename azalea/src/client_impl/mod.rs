@@ -1,6 +1,7 @@
 use std::{collections::HashMap, sync::Arc};
 
 use azalea_auth::game_profile::GameProfile;
+use azalea_block::BlockStates;
 use azalea_client::{
     DefaultPlugins,
     connection::RawConnection,
@@ -12,7 +13,7 @@ use azalea_client::{
     start_ecs_runner,
     tick_counter::TicksConnected,
 };
-use azalea_core::entity_id::MinecraftEntityId;
+use azalea_core::{entity_id::MinecraftEntityId, position::BlockPos};
 use azalea_entity::indexing::{EntityIdIndex, EntityUuidIndex};
 use azalea_protocol::{
     account::Account,
@@ -354,6 +355,23 @@ impl Client {
     pub fn world(&self) -> AzaleaResult<Arc<RwLock<World>>> {
         let world_holder = self.component::<WorldHolder>()?;
         Ok(world_holder.shared.clone())
+    }
+
+    /// Find the nearest block in the world matching the given state(s).
+    ///
+    /// This is sorted by distance to our client. To search from a different
+    /// starting position, use [`World::find_block`].
+    ///
+    /// If you need more than just the single nearest block, use
+    /// [`World::find_blocks`].
+    pub fn find_block(
+        &self,
+        block_states: impl Into<BlockStates>,
+    ) -> AzaleaResult<Option<BlockPos>> {
+        Ok(self
+            .world()?
+            .read()
+            .find_block(self.position()?, block_states))
     }
 
     /// Get an `RwLock` with a reference to the world that this client has

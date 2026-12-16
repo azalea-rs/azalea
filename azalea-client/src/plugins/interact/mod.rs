@@ -28,7 +28,7 @@ use azalea_protocol::packets::game::{
     ServerboundInteract, ServerboundPunch, ServerboundUseItem, s_interact::InteractionHand,
     s_use_item_on::ServerboundUseItemOn,
 };
-use azalea_registry::item::{ItemStack, ItemStackData, components};
+use azalea_registry::item::{ItemComponentsExt, ItemStack, ItemStackData, components};
 use azalea_world::World;
 use bevy_app::{App, Plugin, Update};
 use bevy_ecs::prelude::*;

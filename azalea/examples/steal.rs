@@ -54,7 +54,7 @@ async fn steal(bot: Client, state: State) -> eyre::Result<()> {
         let chest_block = bot
             .world()?
             .read()
-            .find_blocks(bot.position()?, &BlockKind::Chest.into())
+            .find_blocks(bot.position()?, BlockKind::Chest)
             .find(
                 // find the closest chest that hasn't been checked
                 |block_pos| !state.checked_chests.lock().contains(block_pos),
@@ -67,19 +67,22 @@ async fn steal(bot: Client, state: State) -> eyre::Result<()> {
 
         bot.goto(RadiusGoal::new(chest_block.center(), 3.)).await;
 
-        let Some(chest) = bot.open_container_at(chest_block).await? else {
+        let Ok(chest) = bot.open_container_at(chest_block).await else {
             println!("Couldn't open chest at {chest_block:?}");
             continue;
         };
 
         println!("Getting contents of chest at {chest_block:?}");
-        for slot in chest.contents()? {
-            println!("Checking slot: {slot:?}");
-            if slot.item()?.kind() == ItemKind::Diamond {
-                println!("clicking slot ^");
-                slot.left_click();
-            }
-        }
+
+        // steal as many diamonds as possible >:3
+        let _ = chest.take(ItemKind::Diamond, usize::MAX).await;
+
+        // a manual implementation would look like this:
+        // for slot in chest.contents()? {
+        //     if slot.item()?.kind() == ItemKind::Diamond {
+        //         slot.shift_click();
+        //     }
+        // }
     }
 
     bot.chat("Done");

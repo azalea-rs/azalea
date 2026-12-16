@@ -276,7 +276,7 @@ azalea_codec::impl_defaultable!(DataComponents);
 mod tests {
     use azalea_registry_builtin::builtin::ItemKind;
 
-    use crate::item::{ItemStack, components::MapId};
+    use crate::item::{ItemComponentsExt, ItemStack, components::MapId};
 
     #[test]
     fn test_get_component() {

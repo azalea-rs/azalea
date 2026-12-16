@@ -1,5 +1,5 @@
 use azalea_inventory::operations::ThrowClick;
-use azalea_registry::item::{ItemStack, components::DataComponentTrait};
+use azalea_registry::item::{ItemComponentsExt, ItemStack, components::DataComponentTrait};
 
 use crate::container::handle::{ContainerError, ContainerHandleRef, ContainerResult};
 
@@ -58,14 +58,21 @@ impl SlotRef {
         self.item().ok()?.get_component().cloned()
     }
 
+    /// Shortcut for [`ContainerHandleRef::left_click`].
     pub fn left_click(&self) {
         self.container.left_click(self.index);
     }
+    /// Shortcut for [`ContainerHandleRef::right_click`].
     pub fn right_click(&self) {
         self.container.right_click(self.index);
     }
+    /// Shortcut for [`ContainerHandleRef::shift_click`].
     pub fn shift_click(&self) {
         self.container.shift_click(self.index);
+    }
+    /// Shortcut for [`ContainerHandleRef::hotbar_swap`].
+    pub fn hotbar_swap(&self, hotbar_idx: u8) {
+        self.container.hotbar_swap(self.index, hotbar_idx);
     }
 
     /// Dropping an item, like pressing Q on it.

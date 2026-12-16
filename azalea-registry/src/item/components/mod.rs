@@ -587,12 +587,12 @@ pub struct ToolRule {
 #[derive(AzBuf, Clone, Debug, PartialEq, Codec)]
 pub struct Tool {
     pub rules: Vec<ToolRule>,
-    #[codec(optional)]
+    #[codec(optional, default = 1.)]
     pub default_mining_speed: f32,
     #[var]
-    #[codec(optional)]
+    #[codec(optional, default = 1)]
     pub damage_per_block: i32,
-    #[codec(optional)]
+    #[codec(optional, default = true)]
     pub can_destroy_blocks_in_creative: bool,
 }
 

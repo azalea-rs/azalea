@@ -9,7 +9,7 @@ use azalea_registry::{
     data_registry::DeserializableDataRegistry,
     holder::value::AttributeEffect,
     item::{
-        ItemStack,
+        ItemComponentsExt, ItemStack,
         components::{self, AttributeModifier, EquipmentSlot},
     },
 };

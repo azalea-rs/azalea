@@ -51,11 +51,9 @@ impl AzBuf for Entry {
 
         // argument node
         match node_type {
-            3 => {
-                return Err(BufReadError::custom(
-                    "invalid node type while parsing brigadier node",
-                ));
-            }
+            3 => Err(BufReadError::custom(
+                "invalid node type while parsing brigadier node",
+            )),
             2 => {
                 let argument_node = if has_suggestions_type {
                     let a = ArgumentNodeStubWithSuggestion::azalea_read(ctx, buf)?;
