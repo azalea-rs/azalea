@@ -206,7 +206,13 @@ dependencies = [
 
 [[package]]
 name = "azalea"
+<<<<<<< HEAD
 version = "0.17.0+mc26.4.1"
+||||||| parent of 8da2197c (26.4.1-rc-3)
+version = "0.17.0+mc26.4.1-rc-1"
+=======
+version = "0.17.0+mc26.4.1-rc-3"
+>>>>>>> 8da2197c (26.4.1-rc-3)
 dependencies = [
  "azalea-auth",
  "azalea-block",
@@ -247,7 +253,13 @@ dependencies = [
 
 [[package]]
 name = "azalea-auth"
+<<<<<<< HEAD
 version = "0.17.0+mc26.4.1"
+||||||| parent of 8da2197c (26.4.1-rc-3)
+version = "0.17.0+mc26.4.1-rc-1"
+=======
+version = "0.17.0+mc26.4.1-rc-3"
+>>>>>>> 8da2197c (26.4.1-rc-3)
 dependencies = [
  "azalea-buf",
  "azalea-codec",
@@ -268,7 +280,13 @@ dependencies = [
 
 [[package]]
 name = "azalea-block"
+<<<<<<< HEAD
 version = "0.17.0+mc26.4.1"
+||||||| parent of 8da2197c (26.4.1-rc-3)
+version = "0.17.0+mc26.4.1-rc-1"
+=======
+version = "0.17.0+mc26.4.1-rc-3"
+>>>>>>> 8da2197c (26.4.1-rc-3)
 dependencies = [
  "azalea-block-macros",
  "azalea-buf",
@@ -280,7 +298,13 @@ dependencies = [
 
 [[package]]
 name = "azalea-block-macros"
+<<<<<<< HEAD
 version = "0.17.0+mc26.4.1"
+||||||| parent of 8da2197c (26.4.1-rc-3)
+version = "0.17.0+mc26.4.1-rc-1"
+=======
+version = "0.17.0+mc26.4.1-rc-3"
+>>>>>>> 8da2197c (26.4.1-rc-3)
 dependencies = [
  "proc-macro2",
  "quote",
@@ -289,7 +313,13 @@ dependencies = [
 
 [[package]]
 name = "azalea-brigadier"
+<<<<<<< HEAD
 version = "0.17.0+mc26.4.1"
+||||||| parent of 8da2197c (26.4.1-rc-3)
+version = "0.17.0+mc26.4.1-rc-1"
+=======
+version = "0.17.0+mc26.4.1-rc-3"
+>>>>>>> 8da2197c (26.4.1-rc-3)
 dependencies = [
  "azalea-buf",
  "azalea-chat",
@@ -300,7 +330,13 @@ dependencies = [
 
 [[package]]
 name = "azalea-buf"
+<<<<<<< HEAD
 version = "0.17.0+mc26.4.1"
+||||||| parent of 8da2197c (26.4.1-rc-3)
+version = "0.17.0+mc26.4.1-rc-1"
+=======
+version = "0.17.0+mc26.4.1-rc-3"
+>>>>>>> 8da2197c (26.4.1-rc-3)
 dependencies = [
  "azalea-buf-macros",
  "azalea-codec",
@@ -316,7 +352,13 @@ dependencies = [
 
 [[package]]
 name = "azalea-buf-macros"
+<<<<<<< HEAD
 version = "0.17.0+mc26.4.1"
+||||||| parent of 8da2197c (26.4.1-rc-3)
+version = "0.17.0+mc26.4.1-rc-1"
+=======
+version = "0.17.0+mc26.4.1-rc-3"
+>>>>>>> 8da2197c (26.4.1-rc-3)
 dependencies = [
  "proc-macro2",
  "quote",
@@ -325,7 +367,13 @@ dependencies = [
 
 [[package]]
 name = "azalea-chat"
+<<<<<<< HEAD
 version = "0.17.0+mc26.4.1"
+||||||| parent of 8da2197c (26.4.1-rc-3)
+version = "0.17.0+mc26.4.1-rc-1"
+=======
+version = "0.17.0+mc26.4.1-rc-3"
+>>>>>>> 8da2197c (26.4.1-rc-3)
 dependencies = [
  "azalea-buf",
  "azalea-codec",
@@ -338,7 +386,13 @@ dependencies = [
 
 [[package]]
 name = "azalea-client"
+<<<<<<< HEAD
 version = "0.17.0+mc26.4.1"
+||||||| parent of 8da2197c (26.4.1-rc-3)
+version = "0.17.0+mc26.4.1-rc-1"
+=======
+version = "0.17.0+mc26.4.1-rc-3"
+>>>>>>> 8da2197c (26.4.1-rc-3)
 dependencies = [
  "async-compat",
  "azalea-auth",
@@ -377,7 +431,13 @@ dependencies = [
 
 [[package]]
 name = "azalea-codec"
+<<<<<<< HEAD
 version = "0.17.0+mc26.4.1"
+||||||| parent of 8da2197c (26.4.1-rc-3)
+version = "0.17.0+mc26.4.1-rc-1"
+=======
+version = "0.17.0+mc26.4.1-rc-3"
+>>>>>>> 8da2197c (26.4.1-rc-3)
 dependencies = [
  "azalea-codec-macros",
  "indexmap",
@@ -392,7 +452,13 @@ dependencies = [
 
 [[package]]
 name = "azalea-codec-macros"
+<<<<<<< HEAD
 version = "0.17.0+mc26.4.1"
+||||||| parent of 8da2197c (26.4.1-rc-3)
+version = "0.17.0+mc26.4.1-rc-1"
+=======
+version = "0.17.0+mc26.4.1-rc-3"
+>>>>>>> 8da2197c (26.4.1-rc-3)
 dependencies = [
  "azalea-codec",
  "proc-macro2",
@@ -403,7 +469,13 @@ dependencies = [
 
 [[package]]
 name = "azalea-core"
+<<<<<<< HEAD
 version = "0.17.0+mc26.4.1"
+||||||| parent of 8da2197c (26.4.1-rc-3)
+version = "0.17.0+mc26.4.1-rc-1"
+=======
+version = "0.17.0+mc26.4.1-rc-3"
+>>>>>>> 8da2197c (26.4.1-rc-3)
 dependencies = [
  "azalea-buf",
  "azalea-chat",
@@ -421,7 +493,13 @@ dependencies = [
 
 [[package]]
 name = "azalea-crypto"
+<<<<<<< HEAD
 version = "0.17.0+mc26.4.1"
+||||||| parent of 8da2197c (26.4.1-rc-3)
+version = "0.17.0+mc26.4.1-rc-1"
+=======
+version = "0.17.0+mc26.4.1-rc-3"
+>>>>>>> 8da2197c (26.4.1-rc-3)
 dependencies = [
  "aes",
  "azalea-buf",
@@ -441,7 +519,13 @@ dependencies = [
 
 [[package]]
 name = "azalea-entity"
+<<<<<<< HEAD
 version = "0.17.0+mc26.4.1"
+||||||| parent of 8da2197c (26.4.1-rc-3)
+version = "0.17.0+mc26.4.1-rc-1"
+=======
+version = "0.17.0+mc26.4.1-rc-3"
+>>>>>>> 8da2197c (26.4.1-rc-3)
 dependencies = [
  "azalea-block",
  "azalea-buf",
@@ -472,7 +556,13 @@ dependencies = [
 
 [[package]]
 name = "azalea-inventory"
+<<<<<<< HEAD
 version = "0.17.0+mc26.4.1"
+||||||| parent of 8da2197c (26.4.1-rc-3)
+version = "0.17.0+mc26.4.1-rc-1"
+=======
+version = "0.17.0+mc26.4.1-rc-3"
+>>>>>>> 8da2197c (26.4.1-rc-3)
 dependencies = [
  "azalea-auth",
  "azalea-buf",
@@ -491,7 +581,13 @@ dependencies = [
 
 [[package]]
 name = "azalea-inventory-macros"
+<<<<<<< HEAD
 version = "0.17.0+mc26.4.1"
+||||||| parent of 8da2197c (26.4.1-rc-3)
+version = "0.17.0+mc26.4.1-rc-1"
+=======
+version = "0.17.0+mc26.4.1-rc-3"
+>>>>>>> 8da2197c (26.4.1-rc-3)
 dependencies = [
  "proc-macro2",
  "quote",
@@ -500,7 +596,13 @@ dependencies = [
 
 [[package]]
 name = "azalea-language"
+<<<<<<< HEAD
 version = "0.17.0+mc26.4.1"
+||||||| parent of 8da2197c (26.4.1-rc-3)
+version = "0.17.0+mc26.4.1-rc-1"
+=======
+version = "0.17.0+mc26.4.1-rc-3"
+>>>>>>> 8da2197c (26.4.1-rc-3)
 dependencies = [
  "compact_str",
  "serde_json",
@@ -508,7 +610,13 @@ dependencies = [
 
 [[package]]
 name = "azalea-physics"
+<<<<<<< HEAD
 version = "0.17.0+mc26.4.1"
+||||||| parent of 8da2197c (26.4.1-rc-3)
+version = "0.17.0+mc26.4.1-rc-1"
+=======
+version = "0.17.0+mc26.4.1-rc-3"
+>>>>>>> 8da2197c (26.4.1-rc-3)
 dependencies = [
  "azalea-block",
  "azalea-core",
@@ -526,7 +634,13 @@ dependencies = [
 
 [[package]]
 name = "azalea-physics-collision"
+<<<<<<< HEAD
 version = "0.17.0+mc26.4.1"
+||||||| parent of 8da2197c (26.4.1-rc-3)
+version = "0.17.0+mc26.4.1-rc-1"
+=======
+version = "0.17.0+mc26.4.1-rc-3"
+>>>>>>> 8da2197c (26.4.1-rc-3)
 dependencies = [
  "azalea-block",
  "azalea-core",
@@ -535,7 +649,13 @@ dependencies = [
 
 [[package]]
 name = "azalea-protocol"
+<<<<<<< HEAD
 version = "0.17.0+mc26.4.1"
+||||||| parent of 8da2197c (26.4.1-rc-3)
+version = "0.17.0+mc26.4.1-rc-1"
+=======
+version = "0.17.0+mc26.4.1-rc-3"
+>>>>>>> 8da2197c (26.4.1-rc-3)
 dependencies = [
  "azalea-auth",
  "azalea-block",
@@ -577,7 +697,13 @@ dependencies = [
 
 [[package]]
 name = "azalea-protocol-macros"
+<<<<<<< HEAD
 version = "0.17.0+mc26.4.1"
+||||||| parent of 8da2197c (26.4.1-rc-3)
+version = "0.17.0+mc26.4.1-rc-1"
+=======
+version = "0.17.0+mc26.4.1-rc-3"
+>>>>>>> 8da2197c (26.4.1-rc-3)
 dependencies = [
  "proc-macro2",
  "quote",
@@ -586,7 +712,13 @@ dependencies = [
 
 [[package]]
 name = "azalea-registry"
+<<<<<<< HEAD
 version = "0.17.0+mc26.4.1"
+||||||| parent of 8da2197c (26.4.1-rc-3)
+version = "0.17.0+mc26.4.1-rc-1"
+=======
+version = "0.17.0+mc26.4.1-rc-3"
+>>>>>>> 8da2197c (26.4.1-rc-3)
 dependencies = [
  "azalea-auth",
  "azalea-block",
@@ -609,7 +741,13 @@ dependencies = [
 
 [[package]]
 name = "azalea-registry-builtin"
+<<<<<<< HEAD
 version = "0.17.0+mc26.4.1"
+||||||| parent of 8da2197c (26.4.1-rc-3)
+version = "0.17.0+mc26.4.1-rc-1"
+=======
+version = "0.17.0+mc26.4.1-rc-3"
+>>>>>>> 8da2197c (26.4.1-rc-3)
 dependencies = [
  "azalea-buf",
  "azalea-codec",
@@ -620,7 +758,13 @@ dependencies = [
 
 [[package]]
 name = "azalea-registry-macros"
+<<<<<<< HEAD
 version = "0.17.0+mc26.4.1"
+||||||| parent of 8da2197c (26.4.1-rc-3)
+version = "0.17.0+mc26.4.1-rc-1"
+=======
+version = "0.17.0+mc26.4.1-rc-3"
+>>>>>>> 8da2197c (26.4.1-rc-3)
 dependencies = [
  "quote",
  "syn 3.0.10",
@@ -628,7 +772,13 @@ dependencies = [
 
 [[package]]
 name = "azalea-world"
+<<<<<<< HEAD
 version = "0.17.0+mc26.4.1"
+||||||| parent of 8da2197c (26.4.1-rc-3)
+version = "0.17.0+mc26.4.1-rc-1"
+=======
+version = "0.17.0+mc26.4.1-rc-3"
+>>>>>>> 8da2197c (26.4.1-rc-3)
 dependencies = [
  "azalea-block",
  "azalea-buf",

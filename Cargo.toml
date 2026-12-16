@@ -24,7 +24,7 @@ resolver = "3"
 # --- Workspace Settings ---
 
 [workspace.package]
-version = "0.17.0+mc26.4.1"
+version = "0.17.0+mc26.4.1-rc-3"
 edition = "2024"
 license = "MIT"
 repository = "https://github.com/azalea-rs/azalea"

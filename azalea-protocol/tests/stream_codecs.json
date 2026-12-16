@@ -3287,7 +3287,13 @@
         "type": {
           "method": "map",
           "maxSize": 8192,
-          "keyCodec": "net.minecraft.resources.Identifier::STREAM_CODEC",
+          "keyCodec": {
+            "method": "map",
+            "inner": {
+              "method": "stringUtf8",
+              "maxStringLength": 256
+            }
+          },
           "valueCodec": "net.minecraft.network.protocol.common.custom.PropertyMap::STREAM_CODEC",
           "constructor": "java.util.HashMap"
         }
@@ -3302,7 +3308,13 @@
         "type": {
           "method": "map",
           "maxSize": 32,
-          "keyCodec": "net.minecraft.resources.Identifier::STREAM_CODEC",
+          "keyCodec": {
+            "method": "map",
+            "inner": {
+              "method": "stringUtf8",
+              "maxStringLength": 64
+            }
+          },
           "valueCodec": {
             "method": "stringUtf8",
             "maxStringLength": 128
