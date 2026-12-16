@@ -3,7 +3,7 @@ use std::{cmp, collections::HashSet};
 use azalea_chat::FormattedText;
 use azalea_inventory::{
     Menu,
-    item::MaxStackSizeExt,
+    item::ItemComponentsExt,
     operations::{
         ClickOperation, CloneClick, PickupAllClick, PickupClick, QuickCraftKind, QuickCraftStatus,
         QuickCraftStatusKind, QuickMoveClick, ThrowClick,

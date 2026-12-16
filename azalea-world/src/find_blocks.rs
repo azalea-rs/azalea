@@ -8,6 +8,9 @@ use crate::{
 impl World {
     /// Find the coordinates of a block in the world.
     ///
+    /// This function is quite fast, and as such there is no built-in range
+    /// limit.
+    ///
     /// Note that this is sorted by `x+y+z` and not `x^2+y^2+z^2` for
     /// performance purposes.
     ///
@@ -22,7 +25,7 @@ impl World {
     pub fn find_block(
         &self,
         nearest_to: impl Into<BlockPos>,
-        block_states: &BlockStates,
+        block_states: impl Into<BlockStates>,
     ) -> Option<BlockPos> {
         self.find_blocks(nearest_to, block_states).next()
     }
@@ -35,11 +38,14 @@ impl World {
     /// Note that this is sorted by `x+y+z` and not `x^2+y^2+z^2` for
     /// performance purposes. Blocks that are at an equal distance are not
     /// guaranteed to be returned in any specific order.
+    ///
+    /// Also see [`Self::find_block`].
     pub fn find_blocks<'a>(
         &'a self,
         nearest_to: impl Into<BlockPos>,
-        block_states: &'a BlockStates,
+        block_states: impl Into<BlockStates>,
     ) -> FindBlocks<'a> {
+        let block_states = block_states.into();
         FindBlocks::new(nearest_to.into(), &self.chunks, block_states)
     }
 }
@@ -49,17 +55,13 @@ pub struct FindBlocks<'a> {
     start_chunk: ChunkPos,
     chunk_iterator: ChunkIterator,
     chunks: &'a ChunkStorage,
-    block_states: &'a BlockStates,
+    block_states: BlockStates,
 
     queued: Vec<BlockPos>,
 }
 
 impl<'a> FindBlocks<'a> {
-    pub fn new(
-        nearest_to: BlockPos,
-        chunks: &'a ChunkStorage,
-        block_states: &'a BlockStates,
-    ) -> Self {
+    pub fn new(nearest_to: BlockPos, chunks: &'a ChunkStorage, block_states: BlockStates) -> Self {
         let start_chunk: ChunkPos = (&nearest_to).into();
         Self {
             nearest_to,
@@ -97,7 +99,7 @@ impl Iterator for FindBlocks<'_> {
             };
 
             find_blocks_in_chunk(
-                self.block_states,
+                &self.block_states,
                 chunk_pos,
                 &chunk.read(),
                 self.chunks.min_y(),
@@ -219,7 +221,7 @@ mod tests {
         chunk_storage.set_block_state(BlockPos { x: 17, y: 0, z: 0 }, BlockKind::Stone.into());
         chunk_storage.set_block_state(BlockPos { x: 0, y: 18, z: 0 }, BlockKind::Stone.into());
 
-        let pos = world.find_block(BlockPos { x: 0, y: 0, z: 0 }, &BlockKind::Stone.into());
+        let pos = world.find_block(BlockPos { x: 0, y: 0, z: 0 }, BlockKind::Stone);
         assert_eq!(pos, Some(BlockPos { x: 17, y: 0, z: 0 }));
     }
 
@@ -245,7 +247,7 @@ mod tests {
         }
 
         let result = world
-            .find_blocks(BlockPos { x: 0, y: 0, z: 0 }, &BlockKind::Stone.into())
+            .find_blocks(BlockPos { x: 0, y: 0, z: 0 }, BlockKind::Stone)
             .collect::<Box<[_]>>();
         let positions = positions.into();
         assert_eq!(result, positions);
@@ -274,7 +276,7 @@ mod tests {
         chunk_storage.set_block_state(BlockPos { x: -1, y: 0, z: 0 }, BlockKind::Stone.into());
         chunk_storage.set_block_state(BlockPos { x: 15, y: 0, z: 0 }, BlockKind::Stone.into());
 
-        let pos = world.find_block(BlockPos { x: 0, y: 0, z: 0 }, &BlockKind::Stone.into());
+        let pos = world.find_block(BlockPos { x: 0, y: 0, z: 0 }, BlockKind::Stone);
         assert_eq!(pos, Some(BlockPos { x: -1, y: 0, z: 0 }));
     }
 }

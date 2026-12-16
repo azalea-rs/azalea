@@ -37,7 +37,7 @@ use azalea_protocol::{
 use azalea_registry::{
     builtin::{EntityKind, MobEffect},
     item::{
-        ItemStack,
+        ItemComponentsExt, ItemStack,
         components::{self, EquipmentSlot},
     },
 };

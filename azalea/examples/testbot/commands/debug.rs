@@ -15,7 +15,7 @@ use azalea::{
 use azalea_core::hit_result::HitResult;
 use azalea_entity::metadata;
 use azalea_inventory::Menu;
-use azalea_registry::item::components::MaxStackSize;
+use azalea_registry::item::{ItemComponentsExt, components::MaxStackSize};
 use azalea_world::{Worlds, chunk::storage::WeakChunkStorage};
 use bevy_app::AppExit;
 use bevy_ecs::{message::Messages, query::With, world::EntityRef};

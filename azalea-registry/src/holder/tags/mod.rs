@@ -1,6 +1,7 @@
 pub mod elements;
 
 use std::{
+    fmt::{self, Debug},
     io::{self, Cursor, Write},
     marker::PhantomData,
     mem,
@@ -184,7 +185,7 @@ struct TagElementsUnresolved {
 ///
 /// The inner identifier does not have a leading `#`, although the [`Codec`]
 /// string representation does prefixed it with a leading `#`.
-#[derive(Clone, Debug, PartialEq, AzBuf, Eq, Hash)]
+#[derive(Clone, PartialEq, AzBuf, Eq, Hash)]
 #[repr(C)]
 pub struct TagKey<R = UnknownRegistry>(pub Identifier, PhantomData<R>);
 
@@ -220,6 +221,11 @@ impl<R: Registry> Codec for TagKey<R> {
     }
     fn codec_write<O: azalea_codec::Ops>(&self) -> azalea_codec::error::WriteResult<O> {
         format!("#{}", self.0).codec_write()
+    }
+}
+impl<R> Debug for TagKey<R> {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        f.debug_tuple("TagKey").field(&self.0).finish()
     }
 }
 

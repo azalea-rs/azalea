@@ -117,6 +117,9 @@ impl World {
     pub fn get_block_outline_shape(&self, pos: BlockPos) -> Option<Cow<'static, VoxelShape>> {
         self.get_block_state(pos).map(|s| s.outline_shape(pos))
     }
+    pub fn get_block_collision_shape(&self, pos: BlockPos) -> Option<Cow<'static, VoxelShape>> {
+        self.get_block_state(pos).map(|s| s.collision_shape(pos))
+    }
 
     /// Similar to [`Self::get_block_state`], but returns data about the fluid
     /// at the position, including for waterlogged blocks.

@@ -86,6 +86,42 @@ impl From<BlockPos> for XZGoal {
         }
     }
 }
+impl XZGoal {
+    pub fn new(x: i32, z: i32) -> Self {
+        Self { x, z }
+    }
+    /// Convert this [`XZGoal`] into an [`XZRadiusGoal`] with the given radius.
+    pub fn with_radius(self, radius: i32) -> XZRadiusGoal {
+        XZRadiusGoal {
+            x: self.x,
+            z: self.z,
+            radius,
+        }
+    }
+}
+
+#[derive(Clone, Copy, Debug, Default, Eq, PartialEq, Codec)]
+pub struct XZRadiusGoal {
+    pub x: i32,
+    pub z: i32,
+    /// A radius of 0 means that we must be at the exact x and z.
+    pub radius: i32,
+}
+azalea_codec::impl_serde!(XZRadiusGoal);
+impl Goal for XZRadiusGoal {
+    fn heuristic(&self, n: BlockPos) -> f32 {
+        XZGoal {
+            x: self.x,
+            z: self.z,
+        }
+        .heuristic(n)
+    }
+    fn success(&self, n: BlockPos) -> bool {
+        let dx = (self.x - n.x) as i64;
+        let dz = (self.z - n.z) as i64;
+        dx.pow(2) + dz.pow(2) <= (self.radius as i64).pow(2)
+    }
+}
 
 fn y_heuristic(dy: f32) -> f32 {
     if dy > 0. {

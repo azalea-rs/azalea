@@ -127,11 +127,10 @@ impl Client {
         }
     }
 
-    /// Mine a block.
-    ///
-    /// This won't turn the bot's head towards the block, so if that's necessary
-    /// you'll have to do that yourself with [`look_at`](Client::look_at).
+    /// Look at the center of a block and mine it.
     pub async fn mine(&self, position: BlockPos) {
+        self.look_at(position.center());
+        self.wait_updates(1).await;
         self.start_mining(position);
 
         let mut receiver = self.get_tick_broadcaster();

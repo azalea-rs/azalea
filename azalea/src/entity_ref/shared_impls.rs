@@ -1,4 +1,7 @@
-use azalea_core::{entity_id::MinecraftEntityId, position::Vec3};
+use azalea_core::{
+    entity_id::MinecraftEntityId,
+    position::{BlockPos, Vec3},
+};
 use azalea_entity::{
     Attributes, Dead, Physics, Position, dimensions::EntityDimensions, metadata::Health,
 };
@@ -54,6 +57,18 @@ impl_entity_functions! {
     }
 
     Client:
+    /// Get the client's block position in the world.
+    ///
+    /// Also see [`Self::position`].
+    EntityRef:
+    /// Get the entity's block position in the world.
+    ///
+    /// Also see [`Client::block_pos`].
+    pub fn block_pos(&self) -> AzaleaResult<BlockPos> {
+        self.position().map(BlockPos::from)
+    }
+
+    Client:
     /// Get the bounding box dimensions for our client, which contains our
     /// width, height, and eye height.
     ///
@@ -75,6 +90,8 @@ impl_entity_functions! {
     ///
     /// This is a shortcut for
     /// `bot.position().up(bot.dimensions().eye_height)`.
+    ///
+    /// The default eye height for players is 1.62.
     EntityRef:
     /// Get the position of this entity's eyes.
     ///

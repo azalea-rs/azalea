@@ -8,11 +8,19 @@ use azalea_chat::FormattedText;
 use azalea_client::client_inventory::{CloseContainerEvent, ContainerClickEvent};
 use azalea_entity::inventory::Inventory;
 use azalea_inventory::{Menu, operations::ClickOperation};
-use azalea_registry::builtin::MenuKind;
+use azalea_registry::{
+    HolderSet,
+    builtin::{ItemKind, MenuKind},
+    item::ItemStack,
+};
 use derive_more::Deref;
 use thiserror::Error;
 
-use crate::{Client, container::slot_ref::SlotRef, error::MissingComponentError};
+use crate::{
+    Client,
+    container::{OpenContainerError, slot_ref::SlotRef},
+    error::MissingComponentError,
+};
 
 /// A handle to a container that may be open.
 ///
@@ -41,10 +49,12 @@ impl ContainerHandleRef {
     /// [`ContainerHandleRef`], as wrapper types like [`ContainerHandle`]
     /// will typically call this for you.
     pub fn send_close(&self) {
-        self.client.ecs.write().trigger(CloseContainerEvent {
+        let mut ecs = self.client.ecs.write();
+        ecs.trigger(CloseContainerEvent {
             entity: self.client.entity,
             id: self.id,
         });
+        ecs.flush();
     }
 
     /// Get the ID of the container.
@@ -101,6 +111,15 @@ impl ContainerHandleRef {
             .map(|idx| self.slot_ref_for(idx))
             .collect())
     }
+    /// Returns the item slots in the container that correspond to the player's
+    /// hotbar.
+    pub fn hotbar_slots(&self) -> ContainerResult<Box<[SlotRef]>> {
+        Ok(self
+            .menu()?
+            .hotbar_slots_range()
+            .map(|idx| self.slot_ref_for(idx))
+            .collect())
+    }
 
     /// Return the contents of the menu, including the player's inventory.
     ///
@@ -147,28 +166,34 @@ impl ContainerHandleRef {
         Ok(self.menu()?.kind())
     }
 
-    /// A shortcut for [`Self::click`] with `PickupClick::Left`.
+    /// A shortcut for [`Self::click`] with [`ClickOperation::left_click`].
     pub fn left_click(&self, slot: impl Into<usize>) {
         self.click(ClickOperation::left_click(slot));
     }
-    /// A shortcut for [`Self::click`] with `PickupClick::Right`.
+    /// A shortcut for [`Self::click`] with [`ClickOperation::right_click`].
     pub fn right_click(&self, slot: impl Into<usize>) {
         self.click(ClickOperation::right_click(slot));
     }
-    /// A shortcut for [`Self::click`] with `QuickMoveClick::Left`.
+    /// A shortcut for [`Self::click`] with [`ClickOperation::shift_click`].
     pub fn shift_click(&self, slot: impl Into<usize>) {
         self.click(ClickOperation::shift_click(slot));
+    }
+    /// A shortcut for [`Self::click`] with [`ClickOperation::hotbar_swap`].
+    pub fn hotbar_swap(&self, slot: impl Into<usize>, hotbar_idx: u8) {
+        self.click(ClickOperation::hotbar_swap(slot, hotbar_idx));
     }
 
     /// Simulate a click in the container and send the packet to perform the
     /// action.
     pub fn click(&self, operation: impl Into<ClickOperation>) {
         // this event does all that
-        self.client.ecs.write().trigger(ContainerClickEvent {
+        let mut ecs = self.client.ecs.write();
+        ecs.trigger(ContainerClickEvent {
             entity: self.client.entity,
             window_id: self.id,
             operation: operation.into(),
         });
+        ecs.flush();
     }
 
     /// Wait the given number of ticks until the container's [`Menu`] changes.
@@ -184,7 +209,7 @@ impl ContainerHandleRef {
     pub async fn wait_for_change_with_timeout_ticks(
         &self,
         timeout_ticks: Option<usize>,
-    ) -> Result<Option<()>, ContainerError> {
+    ) -> ContainerResult<Option<()>> {
         let menu = self.menu()?;
         let mut ticks_waited = 0;
         let mut wait = self.client.get_tick_broadcaster();
@@ -196,7 +221,8 @@ impl ContainerHandleRef {
 
             let _ = wait.recv().await;
 
-            if self.client.menu()? != menu {
+            let new_menu = self.client.menu()?;
+            if new_menu != menu {
                 return Ok(Some(()));
             }
 
@@ -204,12 +230,133 @@ impl ContainerHandleRef {
         }
     }
 
-    /// Wait until the container's [`Menu`] changes, up to 200 ticks (10
-    /// seconds).
+    /// Wait until the container's [`Menu`] changes, with a timeout of 200 ticks
+    /// (10 seconds).
     ///
     /// See [`Self::wait_for_change_with_timeout_ticks`] for details.
-    pub async fn wait_for_change(&self) -> Result<Option<()>, ContainerError> {
+    pub async fn wait_for_change(&self) -> ContainerResult<Option<()>> {
         self.wait_for_change_with_timeout_ticks(Some(20 * 10)).await
+    }
+
+    /// Try to take up to the given number of items out of the container.
+    ///
+    /// This is meant to be used on containers such as chests.
+    ///
+    /// If we're unable to take `limit` number of items,
+    /// `Err(TransferItemsError::MissingItems)` is returned. We will transfer
+    /// items up until this error happens, so if it does, we know that the
+    /// container no longer has any of the item left.
+    ///
+    /// See [`TransferItemsError`] for the various types of errors.
+    pub async fn take(
+        &self,
+        allowed: impl Into<HolderSet<ItemKind>>,
+        limit: usize,
+    ) -> Result<(), TransferItemsError> {
+        let allowed = allowed.into();
+        let tags = self.client.tags()?;
+
+        let mut remaining = limit.min(i32::MAX as usize) as i32;
+
+        for src_slot in self.contents()? {
+            let src_item = src_slot.item()?;
+
+            if !allowed.contains(src_item.kind(), &tags) {
+                // don't care about this item
+                continue;
+            }
+
+            if remaining >= src_item.count() {
+                // this stack has less than or equal to our remaining count, so
+                // we can just shift+click it into our inventory
+
+                src_slot.shift_click();
+                if !src_item.is_empty() {
+                    self.client.wait_ticks(2).await;
+                    return Err(TransferItemsError::InventoryFull);
+                }
+
+                remaining -= src_item.count();
+            } else {
+                // if this stack has more than our remaining required count,
+                // place them individually into our remaining inventory slots
+
+                src_slot.left_click();
+
+                while remaining > 0 {
+                    let Some(dst_slot) = find_compatible_slot(&self.player_slots()?, &src_item)?
+                    else {
+                        self.client.wait_ticks(2).await;
+                        return Err(TransferItemsError::InventoryFull);
+                    };
+                    dst_slot.right_click();
+
+                    remaining -= 1;
+                }
+
+                src_slot.left_click();
+            }
+        }
+
+        // just in case :>
+        self.client.wait_ticks(2).await;
+
+        if remaining > 0 {
+            return Err(TransferItemsError::MissingItems);
+        }
+
+        Ok(())
+    }
+
+    /// Scan this container for the given item, and swap it into the given
+    /// hotbar index.
+    pub fn put_item_in_hotbar_slot(
+        &self,
+        allowed: impl Into<HolderSet<ItemKind>>,
+        hotbar_idx: u8,
+    ) -> Result<ItemStack, TransferItemsError> {
+        let allowed = allowed.into();
+        let tags = self.client.tags()?;
+
+        for slot in self.slots()? {
+            let item = slot.item()?;
+            if allowed.contains(item.kind(), &tags) {
+                slot.hotbar_swap(hotbar_idx);
+                return Ok(item);
+            }
+        }
+
+        Err(TransferItemsError::MissingItems)
+    }
+}
+
+fn find_compatible_slot(slots: &[SlotRef], other: &ItemStack) -> ContainerResult<Option<SlotRef>> {
+    for slot in slots {
+        let item = slot.item()?;
+        if item.stack_limit_reached() {
+            continue;
+        }
+        if item.is_compatible(other) {
+            return Ok(Some(slot.clone()));
+        }
+    }
+    Ok(None)
+}
+
+#[derive(Error, Debug)]
+pub enum TransferItemsError {
+    /// The player's inventory was full.
+    #[error("The player's inventory is full")]
+    InventoryFull,
+    /// We were unable to transfer the required number of items.
+    #[error("Unable to transfer the required number of items")]
+    MissingItems,
+    #[error(transparent)]
+    Container(#[from] ContainerError),
+}
+impl From<MissingComponentError> for TransferItemsError {
+    fn from(e: MissingComponentError) -> Self {
+        Self::Container(e.into())
     }
 }
 
@@ -254,6 +401,10 @@ pub enum ContainerError {
     ContainerClosed,
     #[error("This slot is out-of-bounds")]
     InvalidSlot,
+
+    #[error("Failed to open container: {0}")]
+    Open(#[from] OpenContainerError),
+
     #[error(transparent)]
     MissingComponent(#[from] MissingComponentError),
 }

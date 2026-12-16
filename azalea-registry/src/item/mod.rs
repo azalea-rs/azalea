@@ -28,14 +28,22 @@ use crate::{
     },
 };
 
-pub trait MaxStackSizeExt {
+/// A trait for item-related types with data components.
+pub trait ItemComponentsExt {
+    /// Get the value of a data component for this item.
+    ///
+    /// This is used for things like getting the damage of an item, or seeing
+    /// how much food it replenishes.
+    fn get_component<T: DataComponentTrait>(&self) -> Option<&T>;
     /// Get the maximum stack size for this item.
     ///
     /// This is a signed integer to be consistent with the `count` field of
     /// [`ItemStackData`].
     ///
     /// [`ItemStackData`]: crate::item::ItemStackData
-    fn max_stack_size(&self) -> i32;
+    fn max_stack_size(&self) -> i32 {
+        self.get_component::<MaxStackSize>().map_or(64, |s| s.count)
+    }
 
     /// Whether this item can be stacked with other items.
     ///
@@ -45,9 +53,24 @@ pub trait MaxStackSizeExt {
     }
 }
 
-impl MaxStackSizeExt for ItemKind {
-    fn max_stack_size(&self) -> i32 {
-        get_default_component::<MaxStackSize>(*self).map_or(64, |s| s.count)
+impl ItemComponentsExt for ItemKind {
+    /// Get the default component value for this item kind.
+    fn get_component<T: DataComponentTrait>(&self) -> Option<&T> {
+        get_default_component::<T>(*self)
+    }
+}
+impl ItemComponentsExt for ItemStack {
+    fn get_component<T: DataComponentTrait>(&self) -> Option<&T> {
+        self.as_present().and_then(|i| i.get_component::<T>())
+    }
+}
+impl ItemComponentsExt for ItemStackData {
+    fn get_component<T: DataComponentTrait>(&self) -> Option<&T> {
+        if let Some(c) = self.component_patch.get::<T>() {
+            Some(c)
+        } else {
+            get_default_component::<T>(self.kind)
+        }
     }
 }
 
@@ -73,7 +96,7 @@ pub enum ItemStack {
 /// An item in an inventory, with a count and a set of data components.
 ///
 /// Usually you want [`ItemStack`] or [`ItemKind`] instead.
-#[derive(Clone, Debug, PartialEq, Codec)]
+#[derive(Clone, PartialEq, Codec)]
 pub struct ItemStackData {
     #[codec(rename = "id")]
     pub kind: ItemKind,
@@ -179,14 +202,6 @@ impl ItemStack {
             .map_or_else(|| &*EMPTY_DATA_COMPONENT_PATCH, |i| &i.component_patch)
     }
 
-    /// Get the value of a data component for this item.
-    ///
-    /// This is used for things like getting the damage of an item, or seeing
-    /// how much food it replenishes.
-    pub fn get_component<T: DataComponentTrait>(&self) -> Option<&T> {
-        self.as_present().and_then(|i| i.get_component::<T>())
-    }
-
     pub fn with_component<T: DataComponentTrait>(
         mut self,
         component: impl Into<Option<T>>,
@@ -197,6 +212,28 @@ impl ItemStack {
             i.component_patch.insert_component(T::KIND, component);
         }
         self
+    }
+
+    /// Returns whether this item could be merged into another item, ignoring
+    /// counts.
+    ///
+    /// If either stacks are [`ItemStack::Empty`], this will also return true.
+    ///
+    /// Also see [`ItemStackData::same_item_and_components`].
+    pub fn is_compatible(&self, other: &ItemStack) -> bool {
+        let Some(this) = self.as_present() else {
+            return true;
+        };
+        let Some(other) = other.as_present() else {
+            return true;
+        };
+        this.is_same_item_and_components(other)
+    }
+
+    /// Returns whether this stack's count is greater than or equal to its stack
+    /// size.
+    pub fn stack_limit_reached(&self) -> bool {
+        self.count() >= self.max_stack_size()
     }
 }
 
@@ -239,16 +276,10 @@ impl ItemStackData {
         self.kind == other.kind && self.component_patch == other.component_patch
     }
 
-    /// Get the value of a data component for this item.
-    ///
-    /// This is used for things like getting the damage of an item, or seeing
-    /// how much food it replenishes.
-    pub fn get_component<T: DataComponentTrait>(&self) -> Option<&T> {
-        if let Some(c) = self.component_patch.get::<T>() {
-            Some(c)
-        } else {
-            get_default_component::<T>(self.kind)
-        }
+    /// Returns whether this stack's count is greater than or equal to its stack
+    /// size.
+    pub fn stack_limit_reached(&self) -> bool {
+        self.count >= self.max_stack_size()
     }
 }
 
@@ -277,6 +308,18 @@ impl AzBuf for ItemStack {
             }
         };
         Ok(())
+    }
+}
+
+impl Debug for ItemStackData {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        let mut s = f.debug_struct("ItemStackData");
+        s.field("kind", &self.kind);
+        s.field("count", &self.count);
+        if !self.component_patch.is_empty() {
+            s.field("component_patch", &self.component_patch);
+        }
+        s.finish()
     }
 }
 

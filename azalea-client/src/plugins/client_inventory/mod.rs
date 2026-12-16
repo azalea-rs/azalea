@@ -86,6 +86,7 @@ fn handle_container_close_event(
     query: Query<(Entity, &Inventory)>,
 ) {
     let (entity, inventory) = query.get(close_container.entity).unwrap();
+
     if close_container.id != inventory.id {
         warn!(
             "Tried to close container with ID {}, but the current container ID is {}",
@@ -124,7 +125,7 @@ pub fn handle_client_side_close_container_trigger(
     let mut inventory = query.get_mut(event.entity).unwrap();
 
     // copy the Player part of the container_menu to the inventory_menu
-    if let Some(inventory_menu) = inventory.container_menu.take() {
+    if let Some(container_menu) = inventory.container_menu.take() {
         // this isn't the same as what vanilla does. i believe vanilla
         // synchronizes the slots between inventoryMenu and containerMenu by
         // just having the player slots point to the same ItemStack in memory,
@@ -143,7 +144,7 @@ pub fn handle_client_side_close_container_trigger(
         // not implemented for now because i'm not sure if that's worth worrying
         // about.
 
-        let new_inventory = inventory_menu.slots()[inventory_menu.player_slots_range()].to_vec();
+        let new_inventory = container_menu.slots()[container_menu.player_slots_range()].to_vec();
         let new_inventory = <[ItemStack; 36]>::try_from(new_inventory).unwrap();
         *inventory.inventory_menu.as_player_mut().inventory = new_inventory;
     }
