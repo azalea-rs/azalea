@@ -50,12 +50,12 @@ impl Client {
     /// [`Self::open_crafting_table_at`] instead.
     ///
     /// ```
-    /// # use azalea::{prelude::*, registry::builtin::BlockKind};
-    /// # async fn example(mut bot: azalea::Client) -> azalea::error::AzaleaResult<()> {
+    /// # use azalea::prelude::*;
+    /// # async fn example(mut bot: azalea::Client) -> Result<(), azalea::container::OpenContainerError> {
     /// let target_pos = bot
     ///     .world()?
     ///     .read()
-    ///     .find_block(bot.position()?, &BlockKind::Chest.into());
+    ///     .find_block(bot.position()?, BlockKind::Chest);
     /// let Some(target_pos) = target_pos else {
     ///     bot.chat("no chest found");
     ///     return Ok(());

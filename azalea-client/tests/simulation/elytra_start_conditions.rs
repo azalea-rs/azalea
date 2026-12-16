@@ -17,7 +17,7 @@ use azalea_protocol::{
 use azalea_registry::{
     builtin::{ItemKind, MobEffect},
     item::{
-        ItemStack,
+        ItemComponentsExt, ItemStack,
         components::{Damage, MaxDamage},
     },
 };

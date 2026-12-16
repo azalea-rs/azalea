@@ -11,6 +11,7 @@ use thiserror::Error;
 
 use crate::{
     container::{
+        OpenContainerError,
         handle::{ContainerError, ContainerHandle, ContainerHandleRef},
         slot_ref::SlotRef,
     },
@@ -128,8 +129,8 @@ impl CraftingHandleRef {
     /// ```
     /// # use azalea::{container::crafting::CraftingError, prelude::*};
     /// # async fn example(bot: &Client) -> Result<(), CraftingError> {
-    /// if let Some(crafting_table_pos) = bot.find_block(BlockKind::Chest) {
-    ///     if let Some(crafting_table) = bot.open_crafting_table_at(crafting_table_pos) {
+    /// if let Some(crafting_table_pos) = bot.find_block(BlockKind::Chest)? {
+    ///     if let Ok(crafting_table) = bot.open_crafting_table_at(crafting_table_pos).await {
     ///         crafting_table.craft(items::PLANKS).await?;
     ///         crafting_table.craft(ItemKind::CraftingTable).await?;
     ///     }
@@ -382,6 +383,11 @@ pub enum CraftingError {
 }
 impl From<MissingComponentError> for CraftingError {
     fn from(e: MissingComponentError) -> Self {
+        Self::Container(e.into())
+    }
+}
+impl From<OpenContainerError> for CraftingError {
+    fn from(e: OpenContainerError) -> Self {
         Self::Container(e.into())
     }
 }

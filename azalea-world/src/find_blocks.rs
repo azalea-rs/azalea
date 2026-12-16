@@ -19,7 +19,7 @@ impl World {
     /// ```
     /// # use azalea_registry::builtin::BlockKind;
     /// # fn example(position: azalea_core::position::Vec3, world: &azalea_world::World) {
-    /// let pos = world.find_block(position, &BlockKind::Chest.into());
+    /// let pos = world.find_block(position, BlockKind::Chest);
     /// # }
     /// ```
     pub fn find_block(
