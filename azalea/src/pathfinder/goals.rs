@@ -173,10 +173,27 @@ pub struct RadiusGoal {
 }
 azalea_codec::impl_serde!(RadiusGoal);
 impl RadiusGoal {
-    pub fn new(pos: Vec3, radius: f32) -> Self {
-        Self { pos, radius }
+    pub fn new(pos: impl RadiusGoalPos, radius: f32) -> Self {
+        Self {
+            pos: pos.to_radius_goal_pos(),
+            radius,
+        }
     }
 }
+pub trait RadiusGoalPos {
+    fn to_radius_goal_pos(self) -> Vec3;
+}
+impl RadiusGoalPos for Vec3 {
+    fn to_radius_goal_pos(self) -> Vec3 {
+        self
+    }
+}
+impl RadiusGoalPos for BlockPos {
+    fn to_radius_goal_pos(self) -> Vec3 {
+        self.center()
+    }
+}
+
 impl Goal for RadiusGoal {
     fn heuristic(&self, n: BlockPos) -> f32 {
         let n = n.center();

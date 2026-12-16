@@ -67,12 +67,12 @@ async fn run(bot: Client) -> eyre::Result<()> {
         return Ok(());
     };
 
-    bot.goto(RadiusGoal::new(chest_pos.to_vec3_floored(), 2.))
-        .await;
+    bot.goto(RadiusGoal::new(chest_pos, 4.)).await;
     let chest = bot.open_container_at(chest_pos).await?;
     chest.take(items::PLANKS, 5).await?;
     chest.close();
 
+    bot.goto(RadiusGoal::new(crafting_table_pos, 4.)).await;
     let crafting_table = bot.open_crafting_table_at(crafting_table_pos).await?;
     crafting_table.craft(ItemKind::Stick).await?;
     let pickaxe = crafting_table.craft(ItemKind::WoodenPickaxe).await?;
