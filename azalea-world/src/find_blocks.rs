@@ -1,4 +1,4 @@
-use azalea_block::{BlockState, BlockStates};
+use azalea_block::BlockStates;
 use azalea_core::position::{BlockPos, ChunkPos};
 
 use crate::{
@@ -159,35 +159,45 @@ pub fn find_blocks_in_chunk(
     mut cb: impl FnMut(BlockPos),
 ) {
     for (section_index, section) in chunk.sections.iter().enumerate() {
-        let maybe_has_block = palette_maybe_has_block(&section.states.palette, block_states);
-        if !maybe_has_block {
-            continue;
-        }
+        let states = &section.states;
+        let mut emit = |i: usize| {
+            let section_pos = states.pos_from_index(i);
+            cb(BlockPos {
+                x: chunk_pos.x * 16 + section_pos.x as i32,
+                y: min_y + (section_index * 16) as i32 + section_pos.y as i32,
+                z: chunk_pos.z * 16 + section_pos.z as i32,
+            });
+        };
 
-        for i in 0..4096 {
-            let block_state = section.states.get_at_index(i);
-
-            if block_states.contains(&block_state) {
-                let section_pos = section.states.pos_from_index(i);
-                let (x, y, z) = (
-                    chunk_pos.x * 16 + (section_pos.x as i32),
-                    min_y + (section_index * 16) as i32 + section_pos.y as i32,
-                    chunk_pos.z * 16 + (section_pos.z as i32),
-                );
-                let this_block_pos = BlockPos { x, y, z };
-
-                cb(this_block_pos);
+        match &states.palette {
+            Palette::SingleValue(id) => {
+                if block_states.contains(id) {
+                    (0..4096).for_each(&mut emit);
+                }
+            }
+            Palette::Global => {
+                for i in 0..4096 {
+                    if block_states.contains(&states.get_at_index(i)) {
+                        emit(i);
+                    }
+                }
+            }
+            palette => {
+                // resolve each palette id once so the scan below doesn't hash
+                // every block
+                let matches = (0..1usize << states.bits_per_entry)
+                    .map(|id| block_states.contains(&palette.value_for(id)))
+                    .collect::<Vec<_>>();
+                if !matches.contains(&true) {
+                    continue;
+                }
+                for i in 0..4096 {
+                    if matches[states.storage.get(i) as usize] {
+                        emit(i);
+                    }
+                }
             }
         }
-    }
-}
-
-fn palette_maybe_has_block(palette: &Palette<BlockState>, block_states: &BlockStates) -> bool {
-    match &palette {
-        Palette::SingleValue(id) => block_states.contains(id),
-        Palette::Linear(ids) => ids.iter().any(|id| block_states.contains(id)),
-        Palette::Hashmap(ids) => ids.iter().any(|id| block_states.contains(id)),
-        Palette::Global => true,
     }
 }
 
@@ -278,5 +288,57 @@ mod tests {
 
         let pos = world.find_block(BlockPos { x: 0, y: 0, z: 0 }, BlockKind::Stone);
         assert_eq!(pos, Some(BlockPos { x: -1, y: 0, z: 0 }));
+    }
+
+    #[test]
+    fn find_blocks_in_chunk_matches_every_palette() {
+        use azalea_block::BlockState;
+        use azalea_core::position::ChunkBlockPos;
+
+        // section 0 is all one state, and sections 1, 2 and 3 get 3, 20 and 300
+        // distinct states, which makes them linear, hashmap and global
+        let mut chunk = Chunk::default();
+        chunk.sections[0].states.palette = Palette::SingleValue(BlockState::try_from(1).unwrap());
+        for (section, kinds) in [(1, 3), (2, 20), (3, 300)] {
+            for i in 0..4096 {
+                let pos = ChunkBlockPos::new(
+                    (i % 16) as u8,
+                    section * 16 + i / 256,
+                    ((i / 16) % 16) as u8,
+                );
+                let state = BlockState::try_from(1 + (i as u32 * 7) % kinds).unwrap();
+                chunk.set_block_state(&pos, state, 0);
+            }
+        }
+        let palettes = chunk.sections[..4].iter().map(|s| &s.states.palette);
+        assert!(matches!(
+            palettes.collect::<Vec<_>>()[..],
+            [
+                Palette::SingleValue(_),
+                Palette::Linear(_),
+                Palette::Hashmap(_),
+                Palette::Global
+            ]
+        ));
+        let target = BlockStates::from(1..=2);
+
+        let mut found = Vec::new();
+        find_blocks_in_chunk(&target, ChunkPos::new(0, 0), &chunk, 0, |p| found.push(p));
+
+        let mut expected = Vec::new();
+        for (section_index, section) in chunk.sections.iter().enumerate() {
+            for i in 0..4096 {
+                if target.contains(&section.states.get_at_index(i)) {
+                    let p = section.states.pos_from_index(i);
+                    expected.push(BlockPos::new(
+                        p.x as i32,
+                        (section_index * 16) as i32 + p.y as i32,
+                        p.z as i32,
+                    ));
+                }
+            }
+        }
+        assert!(!expected.is_empty());
+        assert_eq!(found, expected);
     }
 }
