@@ -11,8 +11,8 @@ use azalea_buf::{AzBuf, AzBufVar, BufReadError, BufReadErrorRepr};
 
 use crate::read::ReadPacketError;
 
-pub const PROTOCOL_VERSION: i32 = 1073742180;
-pub const VERSION_NAME: &str = "26.4.1-rc-3";
+pub const PROTOCOL_VERSION: i32 = 779;
+pub const VERSION_NAME: &str = "26.4.1";
 
 #[derive(Clone, Copy, Debug, Eq, Hash, PartialEq)]
 pub enum ConnectionProtocol {
