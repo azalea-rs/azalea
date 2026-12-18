@@ -1,23 +1,28 @@
 pub mod elements;
+pub mod key;
+pub mod untyped;
 
 use std::{
-    fmt::{self, Debug},
+    fmt::Debug,
     io::{self, Cursor, Write},
-    marker::PhantomData,
     mem,
     ops::Index,
     sync::Arc,
 };
 
 use azalea_buf::{AzBuf, BufReadError};
-use azalea_codec::Codec;
+use azalea_codec::{Codec, impl_codec_from};
 use azalea_core::identifier::Identifier;
-use indexmap::{IndexMap, IndexSet};
+use indexmap::IndexMap;
+use rustc_hash::FxBuildHasher;
 use tracing::warn;
 
 use crate::{
     Registry,
-    holder::{Registries, tags::elements::TagElements},
+    holder::{
+        Registries,
+        tags::{elements::TagElements, key::TagKey, untyped::elements::UntypedTagElements},
+    },
 };
 
 /// The registry tags that a server is using.
@@ -30,52 +35,85 @@ use crate::{
 /// assert!(VANILLA_TAGS[tags::items::LOGS].contains(&ItemKind::OakLog))
 /// ```
 
-#[derive(Clone, Debug, Default, PartialEq, Codec)]
-#[codec(transparent)]
+#[derive(Clone, Debug, Default, PartialEq)]
 pub struct TagContents {
-    pub registry_map: Arc<IndexMap<Identifier, Tags>>,
+    // this one is faster as a linear search, while Tags is faster as a hashmap
+    registry_map_sorted: Arc<Vec<(Identifier, Tags)>>,
 }
-#[derive(Clone, Debug, Default, PartialEq, Codec)]
-#[codec(transparent)]
+#[derive(Clone, Default, PartialEq, Debug)]
 pub struct Tags {
-    pub tag_map: IndexMap<TagKey, TagElements<UnknownRegistry>>,
+    tag_map: IndexMap<TagKey, UntypedTagElements, FxBuildHasher>,
 }
 
 impl TagContents {
-    pub fn new(map: IndexMap<Identifier, Tags>) -> Self {
+    pub fn new(mut map: Vec<(Identifier, Tags)>) -> Self {
+        map.sort_by(|(a, _), (b, _)| a.cmp(b));
         Self {
-            registry_map: Arc::new(map),
+            registry_map_sorted: Arc::new(map),
         }
     }
 
     pub fn extend(&mut self, other: &TagContents) {
-        let mut new_map = (*self.registry_map).clone();
+        let mut concatenated = Vec::new();
+        concatenated.extend((*self.registry_map_sorted).clone());
+        concatenated.extend((*other.registry_map_sorted).clone());
+        concatenated.sort_by(|(a, _), (b, _)| a.cmp(b));
 
-        for (k, v) in other.registry_map.iter() {
-            new_map
-                .entry(k.clone())
-                .and_modify(|t| t.extend(v))
-                .or_insert_with(|| v.clone());
+        let mut new = Vec::<(Identifier, Tags)>::new();
+        for (k, v) in concatenated {
+            if let Some((last_k, last_v)) = new.last_mut()
+                && &k == last_k
+            {
+                last_v.extend(v);
+                continue;
+            }
+            new.push((k, v))
         }
 
-        *self = Self::new(new_map);
+        *self = Self::new(new);
     }
-    pub fn get_untyped(
-        &self,
-        registry: &Identifier,
-        tag: &TagKey,
-    ) -> Option<&TagElements<UnknownRegistry>> {
-        self.registry_map.get(registry)?.tag_map.get(tag)
+
+    pub fn get_untyped(&self, registry: &Identifier, tag: &TagKey) -> Option<&UntypedTagElements> {
+        self.registry_map_sorted
+            .iter()
+            .find(|(k, _)| k == registry)?
+            .1
+            .get(tag)
+    }
+    pub fn get<R: Registry>(&self, tag: &TagKey<R>) -> Option<&TagElements<R>> {
+        self.get_untyped(&R::NAME, tag.erase_type())
+            // SAFETY: we ensure that invalid typed `TagKey`s are impossible to construct, so the
+            // Registry can safely be assumed to be correct here
+            .map(|r| unsafe { r.to_typed_unchecked::<R>() })
     }
 }
 impl Tags {
-    pub fn extend(&mut self, other: &Tags) {
-        for (k, v) in &other.tag_map {
-            self.tag_map
-                .entry(k.clone())
-                .and_modify(|t| t.extend(v.clone()))
-                .or_insert_with(|| v.clone());
+    pub fn new(map: Vec<(TagKey, UntypedTagElements)>) -> Self {
+        Self {
+            tag_map: map.into_iter().collect(),
         }
+    }
+    pub fn extend(&mut self, other: Tags) {
+        let mut concatenated = Vec::new();
+        concatenated.extend(mem::take(&mut self.tag_map));
+        concatenated.extend(other.tag_map);
+        concatenated.sort_by(|(a, _), (b, _)| a.cmp(b));
+
+        let mut new = Vec::<(TagKey, UntypedTagElements)>::new();
+        for (k, v) in concatenated {
+            if let Some((last_k, last_v)) = new.last_mut()
+                && &k == last_k
+            {
+                last_v.extend(v);
+                continue;
+            }
+            new.push((k, v))
+        }
+
+        *self = Self::new(new);
+    }
+    pub fn get(&self, key: &TagKey) -> Option<&UntypedTagElements> {
+        self.tag_map.get(key)
     }
 }
 
@@ -87,8 +125,8 @@ impl<R: Registry> Index<&TagKey<R>> for TagContents {
     /// If the tag does not exist, an empty [`TypedTagElements`] will be
     /// returned.
     fn index(&self, idx: &TagKey<R>) -> &Self::Output {
-        self.get_untyped(&R::NAME, idx.erase_type())
-            .and_then(|e| e.resolve())
+        self.get(idx)
+            // this will happen if we just weren't sent the tag
             .unwrap_or_default()
     }
 }
@@ -96,34 +134,40 @@ impl<R: Registry> Index<&TagKey<R>> for TagContents {
 impl AzBuf for TagContents {
     fn azalea_read(ctx: azalea_buf::Ctx, buf: &mut Cursor<&[u8]>) -> Result<Self, BufReadError> {
         let unresolved = TagContentsUnresolved::azalea_read(ctx, buf)?;
-        let mut resolved = IndexMap::new();
+        let mut resolved = Vec::new();
 
         let registries = <&Registries>::from(ctx);
 
         for (registry, registry_tags_unres) in unresolved.registry_map {
-            let mut registry_tags = Tags::default();
+            let mut registry_tags = Vec::new();
 
             for (tag_key, element_ids) in registry_tags_unres.tag_map {
-                let mut elements = Vec::new();
+                let mut idents = Vec::new();
+
                 let mut invalid_ids = Vec::new();
                 for id in element_ids.ids {
-                    let element = registries.contents.protocol_id_to_identifier(&registry, id);
-                    let Some(element) = element else {
+                    let ident = registries.contents.protocol_id_to_identifier(&registry, id);
+                    let Some(element) = ident else {
                         invalid_ids.push(id);
                         continue;
                     };
-                    elements.push(element);
+                    idents.push(element);
                 }
+
                 if !invalid_ids.is_empty() {
                     warn!("got TagElements with invalid element ids {invalid_ids:?}");
                 }
+                let Some(elements) =
+                    UntypedTagElements::new_from_tag_key(&registry, &tag_key, idents)
+                else {
+                    warn!("got TagElements with invalid TagKey: {tag_key:?}");
+                    continue;
+                };
 
-                registry_tags
-                    .tag_map
-                    .insert(tag_key, TagElements::try_from(elements)?);
+                registry_tags.push((tag_key, elements));
             }
 
-            resolved.insert(registry, registry_tags);
+            resolved.push((registry, Tags::new(registry_tags)));
         }
 
         Ok(TagContents::new(resolved))
@@ -134,28 +178,36 @@ impl AzBuf for TagContents {
 
         let registries = <&Registries>::from(ctx);
 
-        for (registry, registry_tags) in self.registry_map.iter() {
-            let mut registry_tags_unres = TagsUnresolved::default();
+        for (registry, registry_tags) in self.registry_map_sorted.iter() {
+            let mut registry_tags_unres = AzBufTags::default();
 
             for (tag_key, elements) in &registry_tags.tag_map {
-                let mut ids = IndexSet::new();
-                let mut invalid_els = Vec::new();
-                for element in elements.iter() {
+                let mut ids = Vec::new();
+                // this could probably be optimized to make it not have to be
+                // converted for Identifiers most of the time but like it's
+                // probably fine and this makes the code simpler anyways
+                let Some(idents) = elements
+                    .clone()
+                    .into_identifiers_with_tag_key(registry, tag_key)
+                else {
+                    warn!("writing TagElements with invalid elements for tag key {tag_key:?}");
+                    continue;
+                };
+                for ident in idents {
                     let id = registries
                         .contents
-                        .identifier_to_protocol_id(registry, element);
+                        .identifier_to_protocol_id(registry, &ident);
                     let Some(id) = id else {
-                        invalid_els.push(element);
+                        // this is probably actually just unreachable because
+                        // the check above should catch these
+                        warn!("writing TagElements with invalid element {ident}");
                         continue;
                     };
-                    ids.insert(id);
-                }
-                if !invalid_els.is_empty() {
-                    warn!("writing TagElements with invalid elements {invalid_els:?}");
+                    ids.push(id);
                 }
                 registry_tags_unres
                     .tag_map
-                    .insert(tag_key.clone(), TagElementsUnresolved { ids });
+                    .insert(tag_key.clone(), AzBufTagElements { ids });
             }
 
             unresolved
@@ -169,84 +221,60 @@ impl AzBuf for TagContents {
 
 #[derive(Clone, Debug, Default, PartialEq, AzBuf)]
 struct TagContentsUnresolved {
-    registry_map: IndexMap<Identifier, TagsUnresolved>,
+    registry_map: IndexMap<Identifier, AzBufTags>,
 }
 #[derive(Clone, Debug, Default, PartialEq, AzBuf)]
-struct TagsUnresolved {
-    tag_map: IndexMap<TagKey, TagElementsUnresolved>,
+struct AzBufTags {
+    tag_map: IndexMap<TagKey, AzBufTagElements>,
 }
 #[derive(Clone, Debug, PartialEq, AzBuf)]
-struct TagElementsUnresolved {
+struct AzBufTagElements {
     #[var]
-    ids: IndexSet<u32>,
+    ids: Vec<u32>,
 }
 
-/// A reference to a tag, like `minecraft:planks`.
-///
-/// The inner identifier does not have a leading `#`, although the [`Codec`]
-/// string representation does prefixed it with a leading `#`.
-#[derive(Clone, PartialEq, AzBuf, Eq, Hash)]
-#[repr(C)]
-pub struct TagKey<R = UnknownRegistry>(pub Identifier, PhantomData<R>);
-
-impl<R: Registry> TagKey<R> {
-    pub fn new(s: impl Into<String>) -> Self {
-        Self(Identifier::new(s), PhantomData)
-    }
-    pub const fn const_new(s: &'static str) -> Self {
-        Self(Identifier::const_new(s), PhantomData)
-    }
-    pub fn erase_type(&self) -> &TagKey {
-        // SAFETY: we're transmuting to another TagKey with (maybe) different
-        // generics. it's marked with #[repr(C)] to ensure the layouts are
-        // well-defined, just in case.
-        unsafe { mem::transmute::<&TagKey<R>, &TagKey<UnknownRegistry>>(self) }
-    }
-
-    #[deprecated = "replaced with `VANILLA_TAGS[key].contains(...)`."]
-    pub fn contains(&self, _: !) -> ! {
-        unimplemented!()
+#[derive(Clone, Debug, Default, PartialEq, Codec)]
+#[codec(transparent)]
+struct TagContentsCodec {
+    registry_map: IndexMap<Identifier, TagsCodec>,
+}
+#[derive(Clone, Debug, Default, PartialEq, Codec)]
+#[codec(transparent)]
+struct TagsCodec {
+    tag_map: IndexMap<TagKey, Vec<Identifier>>,
+}
+impl_codec_from!(TagContents, TagContentsCodec, struct IncompleteTags);
+impl TryFrom<TagContentsCodec> for TagContents {
+    type Error = String;
+    fn try_from(t: TagContentsCodec) -> Result<Self, Self::Error> {
+        let mut registry_map = Vec::new();
+        for (registry, tags) in t.registry_map {
+            let mut tag_map = Vec::new();
+            for (key, idents) in tags.tag_map {
+                let value = UntypedTagElements::new_from_tag_key(&registry, &key, idents)
+                    .ok_or("encountered invalid TagKey while decoding Tags")?;
+                tag_map.push((key, value));
+            }
+            registry_map.push((registry, Tags::new(tag_map)));
+        }
+        Ok(TagContents::new(registry_map))
     }
 }
-
-impl<R: Registry> Codec for TagKey<R> {
-    fn codec_read<O: azalea_codec::Ops>(ops: &O) -> azalea_codec::error::ReadResult<Self> {
-        let s = String::codec_read(ops)?;
-        let Some(s) = s.strip_prefix('#') else {
-            return Err(azalea_codec::error::ReadError::custom(
-                "tag ke does not start with #",
-            ));
-        };
-        Ok(Self::new(s))
-    }
-    fn codec_write<O: azalea_codec::Ops>(&self) -> azalea_codec::error::WriteResult<O> {
-        format!("#{}", self.0).codec_write()
-    }
-}
-impl<R> Debug for TagKey<R> {
-    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
-        f.debug_tuple("TagKey").field(&self.0).finish()
-    }
-}
-
-#[derive(AzBuf, PartialEq, Eq, PartialOrd, Ord, Clone, Hash, Debug)]
-pub struct UnknownRegistry(Identifier);
-impl Registry for UnknownRegistry {
-    const NAME: Identifier = Identifier::const_new("azalea:unknown");
-    fn from_id(_ctx: azalea_buf::Ctx, _id: u32) -> Result<Self, BufReadError> {
-        unimplemented!()
-    }
-    fn to_id(&self, _ctx: azalea_buf::Ctx) -> io::Result<u32> {
-        unimplemented!()
-    }
-}
-impl From<Identifier> for UnknownRegistry {
-    fn from(ident: Identifier) -> Self {
-        Self(ident)
-    }
-}
-impl From<UnknownRegistry> for Identifier {
-    fn from(r: UnknownRegistry) -> Self {
-        r.0
+impl From<TagContents> for TagContentsCodec {
+    fn from(t: TagContents) -> Self {
+        let mut registry_map = IndexMap::new();
+        for (registry, tags) in t.registry_map_sorted.iter() {
+            let mut tag_map = IndexMap::new();
+            for (key, elements) in &tags.tag_map {
+                let (key, elements) = (key.clone(), elements.clone());
+                if let Some(idents) = elements.into_identifiers_with_tag_key(registry, &key) {
+                    tag_map.insert(key, idents);
+                } else {
+                    warn!("encountered invalid TagKey while encoding Tags")
+                }
+            }
+            registry_map.insert(registry.clone(), TagsCodec { tag_map });
+        }
+        TagContentsCodec { registry_map }
     }
 }

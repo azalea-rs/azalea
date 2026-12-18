@@ -5,8 +5,7 @@ use azalea_core::{
     position::GlobalPos,
 };
 use azalea_registry::{
-    data::DimensionKind,
-    data_registry::DeserializableDataRegistry,
+    data::{DimensionKind, resolving::DeserializableDataRegistry},
     holder::{Registries, dimension_type::DimensionKindElement},
 };
 use tracing::error;

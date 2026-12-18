@@ -29,12 +29,12 @@ use azalea_protocol::{
     },
 };
 use azalea_registry::{
-    builtin::SoundEventKind,
+    builtin::{BlockKind, SoundEventKind},
     holder::{
         default::{VANILLA_REGISTRIES, VANILLA_REGISTRY_CONTENTS},
         sound::SoundEvent,
-        tags::TagKey,
     },
+    tags::blocks,
 };
 use simd_json::{owned::Value, prelude::*};
 use simdnbt::owned::{NbtCompound, NbtTag};
@@ -392,12 +392,12 @@ fn generate_test_cases_for_stream_codec(
         }
         "holderSet" => {
             // let registry_key = data["registryKey"].as_str().unwrap();
-            type SpecificHolderSet = azalea_registry::HolderSet<SoundEventKind>;
+            type SpecificHolderSet = azalea_registry::HolderSet<BlockKind>;
             serial.push(Section::from_azalea_values([
                 SpecificHolderSet::Direct {
-                    contents: vec![SoundEventKind::try_from(1).unwrap()],
+                    contents: vec![BlockKind::try_from(1).unwrap()],
                 },
-                SpecificHolderSet::Named(TagKey::const_new("holderset_key")),
+                SpecificHolderSet::Named(blocks::AIR.clone()),
             ]))
         }
         "collection" => {

@@ -29,6 +29,14 @@ crc32c.workspace = true
 simd-json.workspace = true
 serde_json.workspace = true
 parking_lot.workspace = true
+rustc-hash.workspace = true
 
 [lints]
 workspace = true
+
+[dev-dependencies]
+criterion.workspace = true
+
+[[bench]]
+name = "lookup"
+harness = false

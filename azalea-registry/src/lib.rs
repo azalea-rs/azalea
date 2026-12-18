@@ -8,7 +8,6 @@
 
 pub use azalea_registry_builtin::*;
 pub mod data;
-pub mod data_registry;
 pub mod holder;
 pub mod item;
 pub mod tags;
@@ -17,6 +16,14 @@ pub mod tags;
 #[deprecated = "renamed to `holder`."]
 pub mod registry_holder {
     pub use crate::holder::*;
+}
+#[doc(hidden)]
+pub mod data_registry {
+    #[deprecated = "moved to `data::resolving`."]
+    pub trait DeserializableDataRegistry:
+        crate::data::resolving::DeserializableDataRegistry
+    {
+    }
 }
 
 use std::{
@@ -30,27 +37,58 @@ use azalea_codec::{Codec, types::CompactListCodec};
 use azalea_core::identifier::Identifier;
 pub use azalea_registry_macros as macros;
 
-use crate::holder::tags::{TagContents, TagKey};
+use crate::holder::tags::{
+    TagContents,
+    key::TagKey,
+    untyped::registry::{UntypedRegistry, UntypedRegistryEnum, UntypedRegistryEnumRef},
+};
 
 pub trait Registry:
     AzBuf + Ord + Clone + Hash + Debug + Into<Identifier> + TryFrom<Identifier, Error: Debug> + 'static
 where
     Self: Sized,
 {
+    /// The name of this registry, mostly used as a key in various places.
     const NAME: Identifier;
 
     fn from_id(ctx: azalea_buf::Ctx, id: u32) -> Result<Self, BufReadError>;
     fn to_id(&self, ctx: azalea_buf::Ctx) -> io::Result<u32>;
+
+    fn into_untyped_registry(self) -> UntypedRegistry {
+        self.into_untyped_registry_enum().into()
+    }
+    fn into_untyped_registry_enum(self) -> UntypedRegistryEnum;
+    fn to_untyped_registry_ref<'a>(&'a self) -> UntypedRegistryEnumRef<'a>;
+
+    /// Create this registry from untyped registry data.
+    ///
+    /// If the untyped registry corresponds to the wrong registry, then this
+    /// function will return incorrect data (or just `None` if the ID is out of
+    /// bounds).
+    fn try_from_untyped_registry_enum(r: UntypedRegistryEnum) -> Option<Self>;
 }
 
-impl<T: BuiltinRegistry> Registry for T {
-    const NAME: Identifier = T::NAME;
+impl<R: BuiltinRegistry> Registry for R {
+    const NAME: Identifier = R::NAME;
     fn from_id(_ctx: azalea_buf::Ctx, id: u32) -> Result<Self, BufReadError> {
-        T::builtin_from_id(id)
+        R::builtin_from_id(id)
             .ok_or_else(|| BufReadErrorRepr::UnexpectedEnumVariant { id: id as i32 }.into())
     }
     fn to_id(&self, _ctx: azalea_buf::Ctx) -> io::Result<u32> {
         Ok(self.builtin_into_id())
+    }
+
+    fn into_untyped_registry_enum(self) -> UntypedRegistryEnum {
+        UntypedRegistryEnum::Id(self.builtin_into_id())
+    }
+    fn to_untyped_registry_ref(&self) -> UntypedRegistryEnumRef<'_> {
+        UntypedRegistryEnumRef::Id(self.builtin_into_id())
+    }
+    fn try_from_untyped_registry_enum(r: UntypedRegistryEnum) -> Option<Self> {
+        match r {
+            UntypedRegistryEnum::Id(id) => R::builtin_from_id(id),
+            _ => None,
+        }
     }
 }
 
@@ -213,7 +251,7 @@ impl<R: Registry> HolderSet<R> {
     /// Iterate over the contents of this set, given the tags in our registry.
     pub fn into_iter(self, tags: &TagContents) -> impl Iterator<Item = R> {
         match self {
-            Self::Named(key) => tags[&key].into_iter(),
+            Self::Named(key) => (&tags[&key]).into_iter(),
             Self::Direct { contents } => contents.into_iter(),
         }
     }

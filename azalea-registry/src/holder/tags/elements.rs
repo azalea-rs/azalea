@@ -1,157 +1,98 @@
-use std::{marker::PhantomData, mem, ops::Deref};
+use std::marker::PhantomData;
 
 use azalea_block::BlockStates;
-use azalea_codec::impl_codec_from;
 use azalea_core::identifier::Identifier;
 use azalea_registry_builtin::builtin::BlockKind;
 
-use crate::{Registry, holder::tags::UnknownRegistry};
+use crate::{Registry, holder::tags::untyped::elements::UntypedTagElements};
 
 /// A set of registry items.
-#[derive(Clone, Debug, PartialEq)]
+#[derive(Clone, Debug, Default, PartialEq)]
 #[repr(C)]
-pub struct TagElements<R = UnknownRegistry> {
-    entries: Vec<Identifier>,
+pub struct TagElements<R: Registry> {
+    /// The internal representation of tag elements. We store it like this so
+    /// converting between [`TagElements`] and [`UntypedTagElements`] is free.
+    inner: UntypedTagElements,
     _phantom: PhantomData<R>,
 }
 impl<R: Registry> TagElements<R> {
-    /// The `Identifier`s must be valid for this registry, and the vec must be
-    /// sorted.
-    fn new_unchecked(entries: Vec<Identifier>) -> Self {
-        // must be sorted for binary search
-        debug_assert!(entries.is_sorted());
+    fn new(entries: Vec<R>) -> Self {
         Self {
-            entries,
+            inner: UntypedTagElements::new_from_typed::<R>(entries),
             _phantom: PhantomData,
         }
     }
-}
-impl<R: Registry> TagElements<R> {
+
     /// Returns whether the given item is contained in this registry.
     pub fn contains(&self, value: &R) -> bool {
-        self.find(value).is_some()
+        self.inner.find(value.to_untyped_registry_ref()).is_some()
     }
 
-    pub fn remove(&mut self, value: &R) -> Option<R> {
-        self.find(value)
-            .map(|index| self.entries.remove(index))
-            // this unwrap is fine because we just got this value from a resolved reference to it
-            .map(|i| R::try_from(i).unwrap())
+    pub fn remove(&mut self, value: &R) {
+        self.inner.remove(value.to_untyped_registry_ref());
     }
+
+    pub fn into_identifiers(self) -> impl Iterator<Item = Identifier> {
+        self.into_iter().map(|r| r.into())
+    }
+    pub fn from_identifiers(idents: Vec<Identifier>) -> Option<TagElements<R>> {
+        Some(TagElements {
+            inner: UntypedTagElements::new::<R>(idents)?,
+            _phantom: PhantomData,
+        })
+    }
+
     pub fn extend(&mut self, other: TagElements<R>) {
-        self.entries.extend(other.entries);
-        self.entries.dedup();
+        self.inner.extend(other.inner);
     }
-    fn find(&self, value: &R) -> Option<usize> {
-        // TODO: tune this number; when does binary search actually start making
-        // a difference?
-        if self.entries.len() > 64 {
-            self.binary_search_find(value)
-        } else {
-            self.linear_search_find(value)
-        }
-    }
-    fn linear_search_find(&self, value: &R) -> Option<usize> {
-        let value = &value.clone().into();
-        self.entries.iter().position(|e| e == value)
-    }
-    fn binary_search_find(&self, value: &R) -> Option<usize> {
-        let value = &value.clone().into();
-        self.entries.binary_search(value).ok()
-    }
+}
 
-    pub fn into_identifiers(self) -> impl IntoIterator<Item = Identifier> {
-        self.entries.into_iter()
+impl<R: Registry> IntoIterator for TagElements<R> {
+    type Item = R;
+    type IntoIter = std::vec::IntoIter<R>;
+
+    fn into_iter(self) -> Self::IntoIter {
+        self.inner.resolve().into_iter()
     }
 }
 impl<R: Registry> IntoIterator for &TagElements<R> {
     type Item = R;
-    type IntoIter = std::vec::IntoIter<Self::Item>;
-
+    type IntoIter = std::vec::IntoIter<R>;
     fn into_iter(self) -> Self::IntoIter {
-        self.entries
-            .iter()
-            // this unwrap is fine because it should be impossible to construct a
-            // TagElements with invalid items
-            .map(|i| R::try_from(i.clone()).unwrap())
-            .collect::<Vec<R>>()
-            .into_iter()
-    }
-}
-
-impl<R: Registry> Deref for TagElements<R> {
-    type Target = [Identifier];
-
-    fn deref(&self) -> &Self::Target {
-        &self.entries
+        self.inner.resolve_cloned().into_iter()
     }
 }
 
 impl<R: Registry> FromIterator<R> for TagElements<R> {
     fn from_iter<T: IntoIterator<Item = R>>(iter: T) -> Self {
-        let mut entries = iter.into_iter().map(|i| i.into()).collect::<Vec<_>>();
-        entries.sort();
-        entries.dedup();
-        Self::new_unchecked(entries)
+        Self::new(iter.into_iter().collect())
     }
 }
 impl<R: Registry> TryFrom<Vec<Identifier>> for TagElements<R> {
     type Error = &'static str;
 
-    fn try_from(entries: Vec<Identifier>) -> Result<Self, Self::Error> {
-        for i in &entries {
-            if R::try_from(i.clone()).is_err() {
-                return Err("at least one entry is invalid for this registry");
-            }
-        }
+    fn try_from(idents: Vec<Identifier>) -> Result<Self, Self::Error> {
         Ok(Self {
-            entries,
+            inner: UntypedTagElements::new::<R>(idents)
+                .ok_or("at least one entry is invalid for this registry")?,
             _phantom: PhantomData,
         })
     }
 }
 impl<R: Registry> From<TagElements<R>> for Vec<Identifier> {
     fn from(i: TagElements<R>) -> Self {
-        i.entries
-    }
-}
-
-impl_codec_from!(TagElements<UnknownRegistry>, Vec<Identifier>, struct IncompleteTagElements);
-
-impl TagElements<UnknownRegistry> {
-    pub fn resolve<R: Registry>(&self) -> Option<&TagElements<R>> {
-        for element in self.iter() {
-            if R::try_from(element.clone()).is_err() {
-                return None;
-            }
-        }
-        // SAFETY: we're transmuting to another TagElements with (maybe)
-        // different generics. it's marked with #[repr(C)] to ensure the
-        // layouts are well-defined, just in case.
-        Some(unsafe { mem::transmute::<&TagElements<UnknownRegistry>, &TagElements<R>>(self) })
-    }
-}
-
-impl<R: Registry> Default for TagElements<R> {
-    fn default() -> Self {
-        Self {
-            entries: Vec::new(),
-            _phantom: PhantomData,
-        }
-    }
-}
-impl<R: Registry> Default for &TagElements<R> {
-    fn default() -> Self {
-        static REF: &TagElements<UnknownRegistry> = &TagElements {
-            entries: Vec::new(),
-            _phantom: PhantomData,
-        };
-        REF.resolve().unwrap()
+        i.into_identifiers().collect()
     }
 }
 
 impl From<TagElements<BlockKind>> for BlockStates {
     fn from(value: TagElements<BlockKind>) -> Self {
-        BlockStates::from_iter(&value)
+        BlockStates::from_iter(value)
+    }
+}
+
+impl<R: Registry> Default for &TagElements<R> {
+    fn default() -> Self {
+        <&UntypedTagElements>::default().to_typed()
     }
 }

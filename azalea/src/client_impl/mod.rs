@@ -23,8 +23,7 @@ use azalea_protocol::{
     resolve::ResolveError,
 };
 use azalea_registry::{
-    data::Biome,
-    data_registry::DeserializableDataRegistry,
+    data::{Biome, resolving::DeserializableDataRegistry},
     holder::{Registries, tags::TagContents},
 };
 use azalea_world::{PartialWorld, World, WorldName, biome_id::BiomeId};

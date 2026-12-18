@@ -6,7 +6,7 @@ use indexmap::IndexMap;
 
 use crate::holder::{
     Registries, RegistryContents,
-    tags::{TagContents, TagKey, Tags, UnknownRegistry, elements::TagElements},
+    tags::{TagContents, Tags, key::TagKey, untyped::elements::UntypedTagElements},
 };
 
 /// The default registries and tags on an unmodded Minecraft server without
@@ -43,19 +43,29 @@ fn uncached_read_default_tags() -> TagContents {
     let json = serde_json::from_str::<serde_json::Value>(data).unwrap();
     let builder = TagBuilders::codec_read(&json).unwrap();
 
-    let mut registry_map = IndexMap::default();
+    let mut registry_map = Vec::default();
 
     for (registry, builder_tags) in builder.0 {
-        let mut tag_map = IndexMap::new();
+        let mut tag_map = Vec::new();
 
-        for builder_tag in builder_tags.0.keys().cloned() {
-            // do this to make sure that tags that reference other tags work
-            // correctly
-            let elements = builder_tags.resolve(&builder_tag);
-            tag_map.insert(builder_tag, elements);
+        for key in builder_tags.0.keys() {
+            // we have to have this separate struct that we call resolve on to
+            // make sure that tags that reference other tags work correctly
+            let elements = builder_tags.resolve(key);
+
+            tag_map.push((
+                key.clone(),
+                UntypedTagElements::new_from_tag_key(&registry, key, elements).unwrap_or_else(
+                    || {
+                        panic!(
+                            "tags for {registry} -> {key} could not be resolved from identifiers"
+                        )
+                    },
+                ),
+            ));
         }
 
-        registry_map.insert(registry, Tags { tag_map });
+        registry_map.push((registry, Tags::new(tag_map)));
     }
 
     TagContents::new(registry_map)
@@ -73,8 +83,8 @@ enum TagBuilderEntry {
 
 // this exists because tags are allowed to reference each other
 impl TagBuilder {
-    fn resolve(&self, key: &TagKey) -> TagElements {
-        let mut elements = Vec::<UnknownRegistry>::new();
+    fn resolve(&self, key: &TagKey) -> Vec<Identifier> {
+        let mut elements = Vec::<Identifier>::default();
 
         for entry in self
             .0
@@ -86,15 +96,15 @@ impl TagBuilder {
                     // if we have two tags referencing each other than yeah,
                     // this will stack overflow. we only use this for trusted
                     // data tho, so it's fine!
-                    elements.extend(&self.resolve(inner_key));
+                    elements.extend(self.resolve(inner_key));
                 }
                 TagBuilderEntry::Element(element) => {
-                    elements.push(element.clone().into());
+                    elements.push(element.clone());
                 }
             }
         }
 
-        TagElements::from_iter(elements)
+        elements
     }
 }
 

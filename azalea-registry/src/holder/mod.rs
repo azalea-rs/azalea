@@ -177,9 +177,9 @@ mod registry_contents_macro {
                 pub fn identifier_to_protocol_id(
                     &self,
                     registry: &Identifier,
-                    variant: &Identifier,
+                    ident: &Identifier,
                 ) -> Option<u32> {
-                    if let Some(id) = $crate::builtin::identifier_to_protocol_id(registry, variant) {
+                    if let Some(id) = $crate::builtin::identifier_to_protocol_id(registry, ident) {
                         return Some(id);
                     }
 
@@ -190,7 +190,7 @@ mod registry_contents_macro {
                                     return self
                                         .$registry
                                         .map
-                                        .get_index_of(variant)
+                                        .get_index_of(ident)
                                         .map(|i| i as u32);
                                 }
                             )*
@@ -200,7 +200,7 @@ mod registry_contents_macro {
 
                     self.extra
                         .get(registry)
-                        .and_then(|r| r.map.get_index_of(variant))
+                        .and_then(|r| r.map.get_index_of(ident))
                         .map(|i| i as u32)
                 }
             }

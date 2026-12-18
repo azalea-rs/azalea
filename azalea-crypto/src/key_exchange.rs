@@ -10,6 +10,9 @@ use x25519_dalek::EphemeralSecret;
 
 use crate::java::{JavaRandom, java_hash_array};
 
+// this module is basically a straightforward port of the related code in
+// vanilla. we rename a/b to server/client for readability, though.
+
 #[derive(Clone, Debug, PartialEq)]
 pub struct X509XdhPublicKey(pub x25519_dalek::PublicKey);
 static X25519_OID: ObjectIdentifier = ObjectIdentifier::new_unwrap("1.3.101.110");

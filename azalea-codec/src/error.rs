@@ -103,6 +103,11 @@ impl From<&'static str> for ReadError {
         Self::custom(message)
     }
 }
+impl From<String> for ReadError {
+    fn from(message: String) -> Self {
+        Self::custom(message)
+    }
+}
 
 impl Debug for ReadError {
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
@@ -197,6 +202,11 @@ impl From<WriteError> for io::Error {
 }
 impl From<&'static str> for WriteError {
     fn from(message: &'static str) -> Self {
+        Self::custom(message)
+    }
+}
+impl From<String> for WriteError {
+    fn from(message: String) -> Self {
         Self::custom(message)
     }
 }

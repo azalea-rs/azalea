@@ -67,25 +67,6 @@ def get_report(version_id: str, name: str):
         return json.load(f)
 
 
-def get_registry_tags(version_id: str, name: str):
-    generate_data_from_server_jar(version_id)
-    tags_directory = get_dir_location(
-        f"__cache__/generated-{version_id}/data/minecraft/tags/{name}"
-    )
-    if not os.path.exists(tags_directory):
-        return {}
-    tags = {}
-    for root, dirs, files in os.walk(tags_directory, topdown=False):
-        for name in files:
-            file = os.path.join(root, name)
-            relative_path = file.replace(tags_directory, "")[1:]
-            if not file.endswith(".json"):
-                continue
-            with open(file, "r") as f:
-                tags[relative_path[:-5]] = json.load(f)
-    return tags
-
-
 def get_tags(version_id: str):
     generate_data_from_server_jar(version_id)
     tags_directory = get_dir_location(
@@ -95,28 +76,16 @@ def get_tags(version_id: str):
         return {}
 
     tags = {}
-    for registry in sorted(os.listdir(tags_directory)):
-        tags[registry] = {}
-        registry_tags_dir = os.path.join(tags_directory, registry)
-        for root, dirs, files in os.walk(registry_tags_dir, topdown=False):
-            for name in sorted(files):
-                file = os.path.join(root, name)
-                relative_path = file.replace(registry_tags_dir, "")[1:]
-                if not file.endswith(".json"):
-                    continue
-                tag_name = relative_path.removesuffix(".json")
 
-                # these are not actually part of the tag name
-                not_prefixes = {"biome", "structure", "world_preset"}
-                for p in not_prefixes:
-                    if tag_name.startswith(f"{p}/"):
-                        tag_name = tag_name[len(p) + 1 :]
-                        break
+    for registry_name, tag_name, file in iter_registries(tags_directory):
+        with open(file, "r") as f:
+            if registry_name not in tags:
+                tags[registry_name] = {}
 
-                with open(file, "r") as f:
-                    # prefix it with a # so we can use azalea's TagKey Codec to
-                    # read it later
-                    tags[registry]["#" + tag_name] = json.load(f)["values"]
+            # prefix it with a # so we can use azalea's TagKey Codec to
+            # read it later
+            tags[registry_name][f"#{tag_name}"] = json.load(f)["values"]
+
     return tags
 
 
@@ -136,31 +105,35 @@ def get_data_registry_vanilla_defaults(version_id: str):
     registries = {}
     registry_defaults = {}
 
-    def add_entries_in_dir(parent_dir: str, registry_name: str):
-        entries = []
-        for variant_dir in sorted(os.listdir(os.path.join(parent_dir, registry_name))):
-            if variant_dir.endswith(".json"):
-                entries.append(variant_dir[:-5])
-        if len(entries) > 0:
-            registries[registry_name] = entries
+    for registry_name, entry, file in iter_registries(data_registries_dir):
+        if registry_name not in registries:
+            registries[registry_name] = []
             registry_defaults[registry_name] = {}
-            for entry in entries:
-                entry_dir = os.path.join(parent_dir, registry_name, entry + ".json")
-                with open(entry_dir, "r") as f:
-                    registry_defaults[registry_name][entry] = json.load(f)
-
-    for registry_name in sorted(os.listdir(data_registries_dir)):
-        add_entries_in_dir(data_registries_dir, registry_name)
-
-    for registry_name in sorted(
-        os.listdir(os.path.join(data_registries_dir, "worldgen"))
-    ):
-        if registry_name == "biome":
-            add_entries_in_dir(
-                data_registries_dir, os.path.join("worldgen", registry_name)
-            )
+        registries[registry_name].append(entry)
+        with open(file, "r") as f:
+            registry_defaults[registry_name][entry] = json.load(f)
 
     return registry_defaults
+
+
+def iter_registries(root_path: str):
+    path_prefix = os.path.abspath(root_path) + "/"
+    for root, dirs, files in os.walk(root_path, topdown=False):
+        for variant_dir in sorted(files):
+            file = os.path.join(root, variant_dir)
+            if not file.endswith(".json"):
+                continue
+
+            variant_dir_suffix = file.removeprefix(path_prefix)
+
+            registry_name, entry = variant_dir_suffix.split("/", 1)
+            if registry_name == "worldgen":
+                registry_name_second_half, entry = entry.split("/", 1)
+                registry_name += f"/{registry_name_second_half}"
+
+            entry = entry.removesuffix(".json")
+
+            yield registry_name, entry, file
 
 
 python_command = None

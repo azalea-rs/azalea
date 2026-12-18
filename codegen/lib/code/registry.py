@@ -5,7 +5,7 @@ from lib.utils import get_dir_location, identifier_to_path, to_camel_case
 BUILTIN_REGISTRIES_DIR = get_dir_location(
     "../azalea-registry/azalea-registry-builtin/src/builtin.rs"
 )
-DATA_REGISTRIES_DIR = get_dir_location("../azalea-registry/src/data.rs")
+DATA_REGISTRIES_DIR = get_dir_location("../azalea-registry/src/data/mod.rs")
 
 DEFAULT_REGISTRIES_DIR = get_dir_location(
     "../azalea-registry/src/holder/default/registries.json"

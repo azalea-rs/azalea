@@ -6,7 +6,7 @@ use azalea_core::identifier::Identifier;
 use azalea_entity::{Attributes, inventory::Inventory};
 use azalea_registry::{
     builtin::Attribute,
-    data_registry::DeserializableDataRegistry,
+    data::resolving::DeserializableDataRegistry,
     holder::value::AttributeEffect,
     item::{
         ItemComponentsExt, ItemStack,

@@ -1,5 +1,6 @@
 //! An arbitrary identifier or resource location.
 
+use core::str;
 use std::{
     borrow::Cow,
     cmp,
@@ -24,7 +25,7 @@ use azalea_codec::{Codec, error::ReadError};
 ///
 /// This was formerly called a `ResourceLocation`.
 #[doc(alias = "ResourceLocation")]
-#[derive(Clone, Eq)]
+#[derive(Clone)]
 pub enum Identifier {
     Owned {
         // empty namespaces aren't allowed, so NonZero is fine
@@ -33,7 +34,7 @@ pub enum Identifier {
     },
     Static(StaticIdentifier),
 }
-#[derive(Clone, Copy, Eq, PartialEq, Debug)]
+#[derive(Clone, Copy)]
 pub struct StaticIdentifier(&'static str);
 
 const _: () = assert!(size_of::<Identifier>() == 24);
@@ -52,6 +53,19 @@ impl Default for StaticIdentifier {
 static DEFAULT_NAMESPACE: &str = "minecraft";
 
 impl Identifier {
+    /// Create a new identifier from the given string.
+    ///
+    /// ```
+    /// # use azalea_core::identifier::Identifier;
+    /// assert_eq!(
+    ///     Identifier::new("example"),
+    ///     Identifier::new("minecraft:example")
+    /// );
+    /// assert_ne!(
+    ///     Identifier::new("azalea:example"),
+    ///     Identifier::new("minecraft:example")
+    /// );
+    /// ```
     pub fn new(s: impl Into<String>) -> Self {
         let mut s = s.into();
 
@@ -123,7 +137,7 @@ impl Identifier {
     pub fn as_ref(&self) -> (bool, &str) {
         match self {
             Identifier::Owned { colon_index, inner } => (colon_index.is_some(), inner),
-            Identifier::Static(s) => (true, s.0),
+            Identifier::Static(s) => (s.colon_index().is_some(), s.0),
         }
     }
     /// Returns a fully-qualified identifier string with both namespace and
@@ -137,42 +151,66 @@ impl Identifier {
                     Cow::Owned(self.to_string())
                 }
             }
-            Identifier::Static(s) => Cow::Borrowed(s.0),
+            Identifier::Static(s) => {
+                if s.colon_index().is_some() {
+                    Cow::Borrowed(s.0)
+                } else {
+                    Cow::Owned(self.to_string())
+                }
+            }
         }
     }
 }
 impl StaticIdentifier {
     pub const fn new(s: &'static str) -> Self {
-        let s = Self(s);
+        let s = Self::new_unchecked(s);
         assert!(
             s.is_valid(),
             "static identifier contains invalid characters"
         );
         s
     }
+    pub const fn new_unchecked(s: &'static str) -> Self {
+        assert!(s.is_ascii());
+
+        let mut idx = 0;
+        let bytes = s.as_bytes();
+        // if it starts with `minecraft:`, don't bother storing that part, which
+        // allows us to do more optimizations later.
+        let check_prefix = b"minecraft:";
+        if bytes.len() < check_prefix.len() {
+            return Self(s);
+        }
+        while idx < check_prefix.len() {
+            if bytes[idx] != check_prefix[idx] {
+                return Self(s);
+            }
+            idx += 1;
+        }
+        if let Ok(s) = str::from_utf8(bytes.split_at(check_prefix.len()).1) {
+            Self(s)
+        } else {
+            unreachable!()
+        }
+    }
+
     pub const fn namespace(self) -> &'static str {
         let Some(colon_idx) = self.colon_index() else {
             return DEFAULT_NAMESPACE;
         };
-        if let Ok(r) = str::from_utf8(self.0.as_bytes().split_at(colon_idx).0) {
-            r
-        } else {
-            panic!("invalid namespace utf8")
-        }
+        // SAFETY: StaticIdentifier is required to be valid ascii
+        unsafe { str::from_utf8_unchecked(self.0.as_bytes().split_at(colon_idx).0) }
     }
     pub const fn path(self) -> &'static str {
         let Some(colon_idx) = self.colon_index() else {
             return self.0;
         };
-        if let Ok(r) = str::from_utf8(self.0.as_bytes().split_at(colon_idx + 1).1) {
-            r
-        } else {
-            panic!("invalid path utf8")
-        }
+        // SAFETY: StaticIdentifier is required to be valid ascii
+        unsafe { str::from_utf8_unchecked(self.0.as_bytes().split_at(colon_idx + 1).1) }
     }
     pub const fn colon_index(self) -> Option<usize> {
         let bytes = self.0.as_bytes();
-        assert!(bytes.is_ascii(), "static identifiers must be valid ascii");
+        debug_assert!(bytes.is_ascii(), "static identifiers must be valid ascii");
 
         // namespace isn't allowed to be the first character
         let mut idx = 1;
@@ -184,6 +222,7 @@ impl StaticIdentifier {
         }
         None
     }
+
     pub const fn is_valid(&self) -> bool {
         self.0.is_ascii() && is_valid_namespace(self.namespace()) && is_valid_path(self.path())
     }
@@ -231,9 +270,22 @@ const fn is_valid_path(s: &str) -> bool {
 
 impl PartialEq for Identifier {
     fn eq(&self, other: &Self) -> bool {
-        self.namespace() == other.namespace() && self.path() == other.path()
+        // check path first so if the compiler cares about ordering (which may
+        // or may not be the case) then it'll exit earlier on the part that's
+        // more likely to mismatch
+        self.path() == other.path() && self.namespace() == other.namespace()
     }
 }
+impl PartialEq for StaticIdentifier {
+    fn eq(&self, other: &Self) -> bool {
+        // check path first so if the compiler cares about ordering (which may
+        // or may not be the case) then it'll exit earlier on the part that's
+        // more likely to mismatch
+        self.path() == other.path() && self.namespace() == other.namespace()
+    }
+}
+impl Eq for Identifier {}
+
 impl Hash for Identifier {
     fn hash<H: Hasher>(&self, state: &mut H) {
         let namespace = self.namespace();
@@ -246,27 +298,21 @@ impl Hash for Identifier {
 
 impl Display for Identifier {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
-        match self {
-            Self::Owned {
-                colon_index: None,
-                inner,
-            } => {
-                write!(f, "{DEFAULT_NAMESPACE}:{inner}")
-            }
-            Self::Owned { inner, .. } => {
-                write!(f, "{inner}")
-            }
-            Self::Static(s) => Display::fmt(s, f),
-        }
+        write!(f, "{}:{}", self.namespace(), self.path())
     }
 }
 impl Display for StaticIdentifier {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
-        Display::fmt(self.0, f)
+        write!(f, "{}:{}", self.namespace(), self.path())
     }
 }
 
 impl Debug for Identifier {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        write!(f, "{self}")
+    }
+}
+impl Debug for StaticIdentifier {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
         write!(f, "{self}")
     }
@@ -362,6 +408,18 @@ mod tests {
         assert_eq!(
             Identifier::azalea_read(Default::default(), &mut buf).unwrap(),
             Identifier::new("minecraft:dirt")
+        );
+    }
+    #[test]
+    fn new_static_identifier() {
+        assert_eq!(
+            StaticIdentifier::new("minecraft:test"),
+            StaticIdentifier::new("test")
+        );
+        assert_eq!(StaticIdentifier::new("minecraft:test").0, "test");
+        assert_ne!(
+            StaticIdentifier::new("azalea:test"),
+            StaticIdentifier::new("test")
         );
     }
 }

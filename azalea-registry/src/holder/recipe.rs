@@ -263,7 +263,8 @@ impl<N: Clone> From<N> for MinMaxBounds<N> {
 #[derive(Codec, Clone, Debug)]
 pub struct PotionIngredient {
     pub item: Ingredient,
-    pub potion_contents: PotionsPredicate,
+    #[codec(optional)]
+    pub potion_contents: Option<PotionsPredicate>,
 }
 #[derive(Codec, Clone, Debug)]
 pub struct PotionsPredicate {
