@@ -37,7 +37,7 @@ impl From<BrandPayload> for ServerboundCustomPayload {
 
 #[derive(AzBuf, Default)]
 pub struct ModListPayload {
-    pub value: IndexMap<Identifier, IndexMap<Identifier, String>>,
+    pub value: IndexMap<String, IndexMap<String, String>>,
 }
 impl From<ModListPayload> for ServerboundCustomPayload {
     fn from(value: ModListPayload) -> Self {

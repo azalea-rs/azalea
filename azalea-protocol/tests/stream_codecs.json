@@ -3287,7 +3287,13 @@
         "type": {
           "method": "map",
           "maxSize": 8192,
-          "keyCodec": "net.minecraft.resources.Identifier::STREAM_CODEC",
+          "keyCodec": {
+            "method": "map",
+            "inner": {
+              "method": "stringUtf8",
+              "maxStringLength": 256
+            }
+          },
           "valueCodec": "net.minecraft.network.protocol.common.custom.PropertyMap::STREAM_CODEC",
           "constructor": "java.util.HashMap"
         }
@@ -3302,7 +3308,13 @@
         "type": {
           "method": "map",
           "maxSize": 32,
-          "keyCodec": "net.minecraft.resources.Identifier::STREAM_CODEC",
+          "keyCodec": {
+            "method": "map",
+            "inner": {
+              "method": "stringUtf8",
+              "maxStringLength": 64
+            }
+          },
           "valueCodec": {
             "method": "stringUtf8",
             "maxStringLength": 128
@@ -5633,15 +5645,18 @@
     "method": "composite",
     "fields": [
       {
-        "name": "gameRuleKey",
+        "name": "gameRule",
         "type": {
-          "method": "map",
-          "inner": "net.minecraft.resources.Identifier::STREAM_CODEC"
+          "method": "holderRegistry",
+          "registryKey": "minecraft:game_rule"
         }
       },
       {
         "name": "value",
-        "type": "net.minecraft.network.codec.ByteBufCodecs::STRING_UTF8"
+        "type": {
+          "method": "stringUtf8",
+          "maxStringLength": 64
+        }
       }
     ]
   },
@@ -5652,7 +5667,7 @@
         "name": "entries",
         "type": {
           "method": "collection",
-          "maxSize": 2147483647,
+          "maxSize": 256,
           "constructor": "java.util.ArrayList",
           "elementCodec": "net.minecraft.network.protocol.game.ServerboundSetGameRulePacket$Entry::STREAM_CODEC"
         }
