@@ -11,6 +11,7 @@ use azalea_buf::AzBuf;
 #[cfg(all(feature = "azalea-buf", feature = "simdnbt"))]
 use azalea_buf::BufReadError;
 use azalea_codec::Codec;
+use azalea_core::color::ArgbColor;
 #[cfg(all(feature = "azalea-buf", feature = "simdnbt"))]
 use simdnbt::owned::NbtTag;
 
@@ -18,6 +19,7 @@ use crate::{click_event::ClickEvent, hover_event::HoverEvent};
 
 #[derive(Clone, Debug, Eq, Hash, PartialEq)]
 pub struct TextColor {
+    /// The RGB representation for the color as an unsigned integer.
     pub value: u32,
     pub name: Option<String>,
 }
@@ -55,6 +57,9 @@ impl TextColor {
         if value.starts_with('#') {
             let n = value.chars().skip(1).collect::<String>();
             let n = u32::from_str_radix(&n, 16).ok()?;
+            if n > 0xFFFFFF {
+                return None;
+            }
             return Some(TextColor::from_rgb(n));
         }
         let color_option = NAMED_COLORS.get(&value.to_ascii_lowercase());
@@ -361,7 +366,7 @@ macro_rules! define_style_struct {
 
 define_style_struct! {
     color: TextColor,
-    shadow_color: u32,
+    shadow_color: ArgbColor,
     bold: bool,
     italic: bool,
     underlined: bool,
