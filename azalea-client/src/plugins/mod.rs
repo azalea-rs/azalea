@@ -15,6 +15,7 @@ pub mod disconnect;
 pub mod interact;
 pub mod join;
 pub mod loading;
+pub mod logging;
 pub mod login;
 pub mod mining;
 pub mod mod_list;
@@ -33,7 +34,15 @@ pub struct DefaultPlugins;
 impl PluginGroup for DefaultPlugins {
     fn build(self) -> PluginGroupBuilder {
         #[allow(unused_mut)]
-        let mut group = PluginGroupBuilder::start::<Self>()
+        let mut group = PluginGroupBuilder::start::<Self>();
+
+        // add this one first to ensure that logging during plugin builds works
+        #[cfg(feature = "log")]
+        {
+            group = group.add(crate::logging::LogPlugin::default());
+        }
+
+        group = group
             .add(crate::client::AmbiguityLoggerPlugin)
             .add(bevy_time::TimePlugin)
             .add(packet::PacketPlugin)
@@ -65,10 +74,6 @@ impl PluginGroup for DefaultPlugins {
         #[cfg(feature = "online-mode")]
         {
             group = group.add(chat_signing::ChatSigningPlugin);
-        }
-        #[cfg(feature = "log")]
-        {
-            group = group.add(bevy_log::LogPlugin::default());
         }
         group
     }

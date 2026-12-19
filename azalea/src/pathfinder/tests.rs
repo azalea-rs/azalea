@@ -28,10 +28,9 @@ fn setup_blockposgoal_simulation(
     let mut simulation = setup_simulation_world(partial_chunks, start_pos, solid_blocks, &[]);
 
     // you can uncomment this while debugging tests to get trace logs
-    // simulation.app.add_plugins(bevy_log::LogPlugin {
-    //     level: bevy_log::Level::TRACE,
+    // simulation.app.add_plugins(LogPlugin {
+    //     level: azalea::tracing::Level::TRACE,
     //     filter: "".to_owned(),
-    //     ..Default::default()
     // });
 
     simulation.app.world_mut().write_message(GotoEvent {

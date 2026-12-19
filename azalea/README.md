@@ -106,8 +106,6 @@ One of the most useful tools for debugging issues is logging. The default log le
 
 If it's a crash/panic and you believe it has to do with parsing a packet, you might want to set the level to `trace` since that'll make it show the first few hundred bytes of every packet received. This may produce a lot of logs, so use a command like `RUST_LOG=trace NO_COLOR=1 cargo run &> azalea.log` to nicely pipe it into a file (on Linux).
 
-Note: If you get a `SetLoggerError`, it's because you have multiple loggers. Azalea comes with a logger by default, see [`bevy_log`] for more information. You can disable the default logging plugin by disabling the `log` feature.
-
 Some environment variables that you can set to possibly ease debugging are:
 
 - `AZALEA_DO_NOT_CUT_OFF_PACKET_LOGS=1` - Removes the 500 byte limit when logging raw packets.
@@ -140,5 +138,3 @@ This won't work if you want to spawn tasks inside of ECS systems. For that, see 
 You can disable all console messages by setting the `RUST_LOG` environment variable to `off`, or you can filter log messages by setting specific log levels. For example, to disable only pathfinding logs, you can set `RUST_LOG=azalea::pathfinder=off`.
 
 See the [`env_logger`](https://docs.rs/env_logger/latest/env_logger/) crate documentation for more information.
-
-[`bevy_log`]: https://docs.rs/bevy_log

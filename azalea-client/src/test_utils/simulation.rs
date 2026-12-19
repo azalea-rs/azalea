@@ -315,7 +315,9 @@ fn create_simulation_app() -> App {
     let mut plugins = bevy_app::PluginGroup::build(crate::DefaultPlugins);
     #[cfg(feature = "log")]
     {
-        plugins = plugins.disable::<bevy_log::LogPlugin>();
+        use crate::logging::LogPlugin;
+
+        plugins = plugins.disable::<LogPlugin>();
     }
 
     app.add_plugins(plugins);

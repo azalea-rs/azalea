@@ -1,6 +1,8 @@
 use std::sync::LazyLock;
 
-use bevy_log::tracing_subscriber::{
+use parking_lot::{Mutex, MutexGuard};
+use tracing::{Event, Level, Subscriber};
+use tracing_subscriber::{
     self, EnvFilter, Layer, Registry,
     filter::Filtered,
     fmt,
@@ -8,8 +10,6 @@ use bevy_log::tracing_subscriber::{
     reload::{self, Handle},
     util::SubscriberInitExt,
 };
-use parking_lot::{Mutex, MutexGuard};
-use tracing::{Event, Level, Subscriber};
 
 static LOCK: LazyLock<Mutex<()>> = LazyLock::new(|| Mutex::new(()));
 

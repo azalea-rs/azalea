@@ -43,7 +43,6 @@ thiserror.workspace = true
 tokio.workspace = true
 tracing.workspace = true
 uuid.workspace = true
-bevy_log.workspace = true
 
 [dev-dependencies]
 criterion.workspace = true
@@ -53,7 +52,7 @@ rand.workspace = true
 
 [features]
 default = ["log", "packet-event", "online-mode"]
-# enables bevy_log::LogPlugin by default
+# enables azalea_client::logging::LogPlugin by default
 log = ["azalea-client/log"]
 packet-event = ["azalea-client/packet-event"]
 online-mode = ["azalea-client/online-mode"]

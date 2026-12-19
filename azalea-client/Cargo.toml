@@ -22,7 +22,6 @@ azalea-registry.workspace = true
 azalea-world.workspace = true
 bevy_app.workspace = true
 bevy_ecs.workspace = true
-bevy_log = { workspace = true, optional = true }
 bevy_tasks.workspace = true
 bevy_time.workspace = true
 chrono = { workspace = true, features = ["now"] }
@@ -41,14 +40,15 @@ uuid.workspace = true
 # in bevy 0.18, we should be able to just enable the debug feature on bevy_ecs instead.
 bevy_utils = { workspace = true, features = ["debug"] }
 azalea-codec.workspace = true
+tracing-subscriber.workspace = true
 
 [dev-dependencies]
 eyre.workspace = true
 
 [features]
 default = ["log", "packet-event", "online-mode"]
-# enables bevy_log::LogPlugin by default
-log = ["bevy_log"]
+# enables azalea_client::logging::LogPlugin by default
+log = []
 packet-event = []
 online-mode = [
     "azalea-auth/online-mode",
