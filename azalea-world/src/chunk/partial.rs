@@ -205,6 +205,20 @@ impl PartialChunkStorage {
         }
     }
 
+    /// The server forgot the chunk at `pos` (`ForgetLevelChunk`).
+    ///
+    /// This doesn't check the view range: on a far move, vanilla sends the
+    /// new view center before it forgets the old chunks. The slot is only
+    /// emptied if it still holds the chunk at `pos`.
+    pub fn forget(&mut self, pos: &ChunkPos, chunk_storage: &ChunkStorage) {
+        let slot = &mut self.chunks[self.index_from_chunk_pos(pos)];
+        if let (Some(ours), Some(stored)) = (slot.as_ref(), chunk_storage.get(pos))
+            && Arc::ptr_eq(ours, &stored)
+        {
+            *slot = None;
+        }
+    }
+
     /// Get an iterator over all the chunks in the storage.
     pub fn chunks(&self) -> impl Iterator<Item = &Option<Arc<RwLock<Chunk>>>> {
         self.chunks.iter()
@@ -254,5 +268,35 @@ mod tests {
             ),
             ChunkPos::new(2, -1),
         );
+    }
+
+    #[test]
+    fn forget_after_a_far_move() {
+        use crate::{Chunk, chunk::storage::ChunkStorage};
+
+        let mut chunk_storage = ChunkStorage::default();
+        let mut partial = PartialChunkStorage::new(2);
+        let old = ChunkPos::new(0, 0);
+        partial.set(&old, Some(Chunk::default()), &mut chunk_storage);
+
+        // vanilla moves the view centre before it forgets the old chunks
+        partial.update_view_center(ChunkPos::new(100, 0));
+        partial.forget(&old, &chunk_storage);
+        assert!(chunk_storage.get(&old).is_none());
+    }
+
+    #[test]
+    fn forget_leaves_a_slot_holding_another_chunk() {
+        use crate::{Chunk, chunk::storage::ChunkStorage};
+
+        let mut chunk_storage = ChunkStorage::default();
+        let mut partial = PartialChunkStorage::new(2);
+        // 5 apart, so both use the same slot
+        let (old, new) = (ChunkPos::new(0, 0), ChunkPos::new(5, 0));
+        partial.update_view_center(new);
+        partial.set(&new, Some(Chunk::default()), &mut chunk_storage);
+
+        partial.forget(&old, &chunk_storage);
+        assert!(partial.limited_get(&new).is_some());
     }
 }
