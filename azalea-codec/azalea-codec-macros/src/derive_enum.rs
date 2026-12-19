@@ -460,25 +460,13 @@ You must do one of the following:
         )
     };
 
-    let mut impl_generics_inner = quote! {};
-    for param in &generics.params {
-        if !impl_generics_inner.is_empty() {
-            impl_generics_inner.extend(quote! {,});
-        }
-        let mut param = param.clone();
-        if let GenericParam::Type(ty) = &mut param {
-            ty.default = None;
-        }
-        impl_generics_inner.extend(quote! { #param });
-    }
-
     let try_from_impl = make_try_from_impl(&enum_attrs.try_from);
 
     let mut out = quote! {
     #separate_variant_struct_decls
 
     #[automatically_derived]
-    impl <#impl_generics_inner> ::azalea_codec::Codec for #ident #ty_generics {
+    impl #impl_generics ::azalea_codec::Codec for #ident #ty_generics {
         type Incomplete = #incomplete_ty;
         fn codec_read<O: ::azalea_codec::Ops>(__codec_ops: &O) -> ::azalea_codec::error::ReadResult<Self> {
             #try_from_impl

@@ -15,8 +15,7 @@ impl AzBuf for ClientboundLoginDisconnect {
     fn azalea_read(ctx: azalea_buf::Ctx, buf: &mut Cursor<&[u8]>) -> Result<Self, BufReadError> {
         let string = String::azalea_read(ctx, buf)?;
         trace!("Got disconnect packet with string: {string:?}");
-        let mut string = string.into_bytes();
-        let json = match simd_json::from_slice::<simd_json::OwnedValue>(&mut string) {
+        let json = match serde_json::from_str::<serde_json::Value>(&string) {
             Ok(json) => json,
             Err(err) => {
                 return Err(BufReadError::custom(format!(
@@ -29,7 +28,7 @@ impl AzBuf for ClientboundLoginDisconnect {
         Ok(ClientboundLoginDisconnect { reason })
     }
     fn azalea_write(&self, ctx: azalea_buf::Ctx, buf: &mut impl Write) -> io::Result<()> {
-        let json: simd_json::OwnedValue = self.reason.codec_write()?;
+        let json: serde_json::Value = self.reason.codec_write()?;
         let string = serde_json::to_string(&json)?;
         string.azalea_write(ctx, buf)
     }

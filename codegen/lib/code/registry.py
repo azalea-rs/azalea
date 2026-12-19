@@ -111,7 +111,6 @@ def generate_data_registries(data_registries: dict):
         del filtered_data_registries["predicate"]
         del filtered_data_registries["advancement"]
         del filtered_data_registries["datapacks"]
-        del filtered_data_registries["block_transformer"]
 
         f.write(json.dumps(filtered_data_registries, indent=2))
 

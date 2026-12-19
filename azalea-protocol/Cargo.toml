@@ -19,7 +19,7 @@ parking_lot.workspace = true
 azalea-auth.workspace = true
 azalea-block.workspace = true
 azalea-brigadier = { workspace = true, features = ["azalea-buf"] }
-azalea-buf = { workspace = true, features = ["simd-json"] }
+azalea-buf = { workspace = true, features = ["serde_json"] }
 azalea-chat = { workspace = true, features = ["azalea-buf"] }
 azalea-core = { workspace = true }
 azalea-crypto = { workspace = true, features = ["signing"] }
@@ -45,7 +45,6 @@ uuid.workspace = true
 indexmap.workspace = true
 reqwest = { workspace = true, optional = true, features = ["socks"] }
 azalea-codec.workspace = true
-simd-json.workspace = true
 spki.workspace = true
 minecraft_folder_path = { workspace = true, optional = true }
 parking_lot.workspace = true

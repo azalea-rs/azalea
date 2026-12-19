@@ -36,7 +36,7 @@ use azalea_registry::{
     },
     tags::blocks,
 };
-use simd_json::{owned::Value, prelude::*};
+use serde_json::Value;
 use simdnbt::owned::{NbtCompound, NbtTag};
 use uuid::Uuid;
 
@@ -179,8 +179,7 @@ fn recursive_test(section: Section, cb: &mut dyn FnMut(&[u8])) {
 fn get_stream_codecs_map() -> &'static Value {
     static STREAM_CODECS_MAP: LazyLock<Value> = LazyLock::new(|| {
         let data = include_str!("stream_codecs.json");
-        let mut data = data.to_owned().into_bytes();
-        simd_json::from_slice::<Value>(&mut data).unwrap()
+        serde_json::from_str::<Value>(data).unwrap()
     });
     &*STREAM_CODECS_MAP
 }
@@ -241,9 +240,10 @@ fn generate_test_cases_for_stream_codec(
         }
     }
 
-    let Some(method) = data.get_str("method") else {
+    let Some(method) = data.get("method") else {
         panic!("missing method on {data:?}")
     };
+    let method = method.as_str().unwrap();
     match method {
         "unit" => {}
         "composite" => {
@@ -304,7 +304,8 @@ fn generate_test_cases_for_stream_codec(
             serial.push(Section::from_azalea_var_values(0..num_variants as u32))
         }
         "dispatch" => {
-            if let Some(variants) = data.get_array("variants") {
+            if let Some(variants) = data.get("variants") {
+                let variants = variants.as_array().unwrap();
                 // if we've already done this Value before, don't waste our time
                 // on every branch
                 let limited = ctx.check_seen(data);
@@ -428,7 +429,7 @@ fn generate_test_cases_for_stream_codec(
             serial.push(Section::Branching(branches));
         }
         "fixedSizeCollection" => {
-            let size = data["size"].as_usize().unwrap();
+            let size = data["size"].as_u64().unwrap() as usize;
             let mut element_serial = Vec::new();
             generate_test_cases_for_stream_codec(
                 &data["elementCodec"],
@@ -440,7 +441,7 @@ fn generate_test_cases_for_stream_codec(
             }
         }
         "fixedSizeByteArray" => {
-            let size = data["size"].as_usize().unwrap();
+            let size = data["size"].as_u64().unwrap() as usize;
             serial.push(Section::Branching(vec![
                 Section::Bytes(vec![0; size]),
                 Section::Bytes(vec![123; size]),
@@ -555,7 +556,7 @@ fn generate_test_cases_for_stream_codec(
             serial.push(Section::Branching(branching));
         }
         "fixedBitSet" => {
-            let num_bits = data["size"].as_usize().unwrap();
+            let num_bits = data["size"].as_u64().unwrap() as usize;
             let num_bytes = num_bits.div_ceil(8);
             serial.push(Section::from_azalea_value(UnsizedByteArray(vec![
                 0u8;
@@ -578,7 +579,7 @@ fn generate_test_cases_for_stream_codec(
         ])),
         _ => panic!(
             "unknown method {method}: {}",
-            simd_json::to_string(original_data).unwrap()
+            serde_json::to_string(original_data).unwrap()
         ),
     }
 }

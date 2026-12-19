@@ -37,9 +37,6 @@ pub use serde;
 #[cfg(feature = "serde_json")]
 #[doc(hidden)]
 pub use serde_json;
-#[cfg(feature = "simd-json")]
-#[doc(hidden)]
-pub use simd_json;
 
 /// A data structure that can be written and read.
 ///
@@ -262,18 +259,11 @@ macro_rules! internal_impl_serde_with {
     };
 }
 
-#[cfg(all(feature = "serde_json", not(feature = "simd-json")))]
+#[cfg(feature = "serde_json")]
 #[macro_export]
 macro_rules! impl_serde {
     ($t:ident) => {
         azalea_codec::internal_impl_serde_with!($t, $crate::serde_json::Value);
-    };
-}
-#[cfg(feature = "simd-json")]
-#[macro_export]
-macro_rules! impl_serde {
-    ($t:ident) => {
-        azalea_codec::internal_impl_serde_with!($t, $crate::simd_json::owned::Value);
     };
 }
 

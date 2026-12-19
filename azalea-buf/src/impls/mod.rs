@@ -95,12 +95,6 @@ pub enum BufReadErrorRepr {
         #[from]
         source: serde_json::Error,
     },
-    #[cfg(feature = "simd-json")]
-    #[error("{source}")]
-    SimdJson {
-        #[from]
-        source: Box<simd_json::Error>,
-    },
     #[error("{source}")]
     Nbt {
         #[from]
@@ -161,8 +155,6 @@ buf_read_error_from_impl!(simdnbt::Error);
 buf_read_error_from_impl!(azalea_codec::error::ReadError, Box::new);
 #[cfg(feature = "serde_json")]
 buf_read_error_from_impl!(serde_json::Error);
-#[cfg(feature = "simd-json")]
-buf_read_error_from_impl!(simd_json::Error, Box::new);
 
 pub(crate) fn read_bytes<'a>(
     buf: &'a mut Cursor<&[u8]>,

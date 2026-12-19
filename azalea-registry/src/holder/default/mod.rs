@@ -32,7 +32,6 @@ pub static VANILLA_TAGS: LazyLock<TagContents> = LazyLock::new(uncached_read_def
 fn uncached_read_default_registries() -> RegistryContents {
     let data = include_str!("registries.json");
 
-    // serde_json instead of simd_json because of https://github.com/simd-lite/simd-json/issues/378
     let json = serde_json::from_str::<serde_json::Value>(data).unwrap();
 
     RegistryContents::codec_read(&json).unwrap()

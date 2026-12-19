@@ -19,7 +19,7 @@ fn uncached_read_default_components() -> AllDefaultComponents {
 
     let data = include_str!("item.json");
     let mut data = data.to_owned().into_bytes();
-    let json = simd_json::from_slice::<simd_json::OwnedValue>(&mut data).unwrap();
+    let json = serde_json::from_slice::<serde_json::Value>(&mut data).unwrap();
     //
     AllDefaultComponents::codec_read(&json).unwrap()
 }
