@@ -122,6 +122,8 @@ pub struct WeakChunkStorage {
     /// below y=0.
     pub min_y: i32,
     pub map: IntMap<ChunkPos, Weak<RwLock<Chunk>>>,
+    /// The map length at which dead entries are next swept out.
+    sweep_at: usize,
 }
 
 impl WeakChunkStorage {
@@ -130,7 +132,19 @@ impl WeakChunkStorage {
             height,
             min_y,
             map: IntMap::default(),
+            sweep_at: 0,
         }
+    }
+
+    /// Remove entries whose chunk was dropped, once the map has doubled since
+    /// the last sweep. Without this, every chunk ever loaded keeps an entry
+    /// and its `Arc` allocation.
+    fn sweep_dead_entries(&mut self) {
+        if self.map.len() < self.sweep_at {
+            return;
+        }
+        self.map.retain(|_, chunk| chunk.strong_count() > 0);
+        self.sweep_at = (self.map.len() * 2).max(64);
     }
 }
 impl ChunkStorageTrait for WeakChunkStorage {
@@ -159,6 +173,7 @@ impl ChunkStorageTrait for WeakChunkStorage {
             Entry::Vacant(e) => {
                 let arc = Arc::new(RwLock::new(chunk));
                 e.insert(Arc::downgrade(&arc));
+                self.sweep_dead_entries();
                 arc
             }
         }
@@ -237,5 +252,18 @@ mod tests {
                 .get_block_state(BlockPos { x: 0, y: -65, z: 0 })
                 .is_none()
         );
+    }
+
+    #[test]
+    fn dropped_chunks_leave_the_map() {
+        let mut chunk_storage = ChunkStorage::default();
+        let mut partial_chunk_storage = PartialChunkStorage::new(2);
+        for x in 0..10_000 {
+            let pos = ChunkPos { x, z: 0 };
+            partial_chunk_storage.update_view_center(pos);
+            partial_chunk_storage.set(&pos, Some(Chunk::default()), &mut chunk_storage);
+        }
+        // only the 5 chunks in the ring's row are alive
+        assert!(chunk_storage.chunks().len() < 100);
     }
 }
