@@ -7,13 +7,16 @@ use std::{
     fmt::{self, Debug, Display},
     hash::{Hash, Hasher},
     io::{self, Cursor, Write},
+    mem::ManuallyDrop,
     num::NonZeroUsize,
+    ptr,
     str::FromStr,
     sync::Arc,
 };
 
 use azalea_buf::{AzBuf, BufReadError};
 use azalea_codec::{Codec, error::ReadError};
+use tracing::warn;
 
 /// An identifier, like `minecraft:stone` or `brigadier:number`.
 ///
@@ -25,28 +28,48 @@ use azalea_codec::{Codec, error::ReadError};
 ///
 /// This was formerly called a `ResourceLocation`.
 #[doc(alias = "ResourceLocation")]
+pub struct Identifier {
+    /// Identifiers are represented as a tagged fat pointer. It's either a
+    /// `&'static str`, or an `Arc<str>`.
+    ///
+    /// Metadata layout:
+    ///
+    /// - *bit 63*: variant. 0 = static, 1 = owned
+    /// - *bits 16..=31*: colon index (15 bits total). 0 = not present
+    /// - *bits 0..=14*: length (15 bits total)
+    metadata: u64,
+    /// Either a pointer to a static string, or the pointer from
+    /// `Arc::into_inner`.
+    ptr: *const u8,
+}
+const _: () = assert!(size_of::<Identifier>() == 16);
+
+const MAX_LEN: usize = 32767;
+
 #[derive(Clone)]
-pub enum Identifier {
+enum IdentifierEnum {
+    Static {
+        colon_idx: Option<NonZeroUsize>,
+        inner: &'static str,
+    },
     Owned {
         // empty namespaces aren't allowed, so NonZero is fine
-        colon_index: Option<NonZeroUsize>,
+        colon_idx: Option<NonZeroUsize>,
         inner: Arc<str>,
     },
-    Static(StaticIdentifier),
 }
-#[derive(Clone, Copy)]
-pub struct StaticIdentifier(&'static str);
 
-const _: () = assert!(size_of::<Identifier>() == 24);
-
-impl Default for Identifier {
+impl Default for IdentifierEnum {
     fn default() -> Self {
-        Self::Static(Default::default())
+        Self::Static {
+            colon_idx: None,
+            inner: "",
+        }
     }
 }
-impl Default for StaticIdentifier {
+impl Default for Identifier {
     fn default() -> Self {
-        Self("minecraft:")
+        Self::from_enum(IdentifierEnum::default()).unwrap()
     }
 }
 
@@ -67,23 +90,163 @@ impl Identifier {
     /// );
     /// ```
     pub fn new(s: impl Into<String>) -> Self {
-        let mut s = s.into();
-
-        let colon_index = s.find(':');
-        let colon_index = if let Some(colon_index) = colon_index {
-            if colon_index == 0 {
-                s = s.split_off(1);
-            }
-            NonZeroUsize::new(colon_index)
+        let s = s.into();
+        let (colon_idx, s) = find_colon_index(&s);
+        let inner = Arc::<str>::from(s);
+        let i = Self::from_enum(IdentifierEnum::Owned {
+            colon_idx,
+            inner: inner.clone(),
+        });
+        if let Some(i) = i {
+            i
         } else {
-            None
-        };
-
-        Self::Owned {
-            colon_index,
-            inner: s.into(),
+            warn!("got invalid identifier {inner:?}");
+            Identifier::default()
         }
     }
+    pub const fn const_new(s: &'static str) -> Self {
+        assert!(s.is_ascii());
+        Self::const_new_unchecked(maybe_strip_default_namespace(s))
+    }
+    pub const fn const_new_unchecked(inner: &'static str) -> Self {
+        let (colon_idx, inner) = find_colon_index(inner);
+        if !Self::validate(inner.len(), colon_idx) {
+            panic!("invalid identifier");
+        }
+        unsafe { Self::from_raw_parts(false, colon_idx, inner.len(), inner.as_ptr()) }
+    }
+
+    #[inline]
+    const fn colon_index(&self) -> Option<NonZeroUsize> {
+        let colon_index = ((self.metadata >> 16) & 0xffff) as usize;
+        NonZeroUsize::new(colon_index)
+    }
+    #[inline]
+    const fn inner_len(&self) -> usize {
+        (self.metadata & 0xffff) as usize
+    }
+    #[inline]
+    const fn inner_as_slice(&self) -> &str {
+        // SAFETY: the pointer was originally created in `Self::from_raw_parts`,
+        // where we store the length alongside the pointer.
+        unsafe { self.inner_as_ptr().as_ref_unchecked() }
+    }
+    #[inline]
+    const fn inner_as_ptr(&self) -> *const str {
+        // this pointer was created in `Self::from_raw_parts`.
+        let len = self.inner_len();
+        ptr::slice_from_raw_parts(self.ptr, len) as *const str
+    }
+
+    /// If this returns true then we're using the owned (`Arc<str>`)
+    /// representation, otherwise it's the `&'static str` one.
+    fn is_owned(&self) -> bool {
+        (self.metadata >> 63) & 1 != 0
+    }
+
+    /// Like [`Self::clone_to_enum`], but without the cloning part.
+    ///
+    /// # Safety
+    ///
+    /// This function will not increment the reference count on the `Arc`, which
+    /// could lead to a double free if we drop `self`.
+    unsafe fn ref_into_enum(&self) -> IdentifierEnum {
+        let colon_idx = self.colon_index();
+        let ptr = self.inner_as_ptr();
+
+        // surely this is safe :clueless:
+        if !self.is_owned() {
+            let inner = unsafe { ptr.as_ref_unchecked() };
+            IdentifierEnum::Static { colon_idx, inner }
+        } else {
+            // SAFETY: So, the way Arc::from_raw works, is that the Arc metadata
+            // is stored right before the pointer in memory. When we call
+            // from_raw, it just moves the pointer back to get the Arc metadata.
+            // We must've created this pointer originally in `Self::from_enum`
+            // or `Self::clone_to_enum` through `Arc::into_raw`. Using
+            // `Arc::into_raw` ensures that the pointer is pointing to the data,
+            // and that behind it is the metadata.
+            let inner = unsafe { Arc::from_raw(ptr) };
+            IdentifierEnum::Owned { colon_idx, inner }
+        }
+    }
+
+    fn clone_to_enum(&self) -> IdentifierEnum {
+        // Since we're cloning *and* keeping a reference to the original `Arc`
+        // around, we want to make sure that we increment the reference
+        // count by 1. If we didn't use a ManuallyDrop, then we wouldn't
+        // really be able to increment the reference count and the clone
+        // call wouldn't accomplish anything.
+        ManuallyDrop::into_inner(ManuallyDrop::new(unsafe { self.ref_into_enum() }).clone())
+    }
+
+    fn from_enum(e: IdentifierEnum) -> Option<Self> {
+        Some(match e {
+            IdentifierEnum::Static { colon_idx, inner } => {
+                let len = inner.len();
+                if !Self::validate(inner.len(), colon_idx) {
+                    return None;
+                }
+
+                let ptr = inner.as_ptr();
+                unsafe { Self::from_raw_parts(false, colon_idx, len, ptr) }
+            }
+            IdentifierEnum::Owned { colon_idx, inner } => {
+                let len = inner.len();
+                if !Self::validate(inner.len(), colon_idx) {
+                    return None;
+                }
+
+                let str_ptr = Arc::into_raw(inner);
+                // don't store it as a fat pointer since we already store the
+                // length in the metadata
+                let ptr = str_ptr as *const u8;
+                unsafe { Self::from_raw_parts(true, colon_idx, len, ptr) }
+            }
+        })
+    }
+
+    const fn validate(len: usize, colon_idx: Option<NonZeroUsize>) -> bool {
+        if len > MAX_LEN {
+            return false;
+        }
+        let colon_idx = if let Some(idx) = colon_idx {
+            NonZeroUsize::get(idx)
+        } else {
+            0
+        };
+        if colon_idx > len {
+            return false;
+        }
+
+        true
+    }
+
+    /// Create a new `Identifier` from the given raw parts.
+    ///
+    /// # Safety
+    ///
+    /// The pointer and length must correspond to a valid UTF-8 string.
+    #[inline]
+    const unsafe fn from_raw_parts(
+        is_owned: bool,
+        colon_idx: Option<NonZeroUsize>,
+        len: usize,
+        ptr: *const u8,
+    ) -> Self {
+        let colon_idx = if let Some(idx) = colon_idx {
+            NonZeroUsize::get(idx)
+        } else {
+            0
+        };
+
+        let mut metadata = 0;
+        metadata |= (is_owned as u64) << 63;
+        metadata |= (colon_idx as u64) << 16;
+        metadata |= len as u64;
+        Self { metadata, ptr }
+    }
+
     /// Returns whether the `Identifier` contains only allowed characters.
     ///
     /// Note that since this is typically not checked on creation of an
@@ -92,10 +255,16 @@ impl Identifier {
     ///
     /// Also see [`Self::checked_new`].
     pub fn is_valid(&self) -> bool {
-        is_valid_namespace(self.namespace()) && is_valid_path(self.path())
+        self.inner_as_slice().is_ascii()
+            && is_valid_namespace(self.namespace())
+            && is_valid_path(self.path())
     }
     /// Create a new identifier, or `None` if it's invalid.
     pub fn checked_new(i: impl Into<String>) -> Option<Self> {
+        let i = i.into();
+        if i.len() > MAX_LEN {
+            return None;
+        }
         let i = Self::new(i);
         if i.is_valid() { Some(i) } else { None }
     }
@@ -103,128 +272,80 @@ impl Identifier {
     pub fn new_from_parts(namespace: &str, path: &str) -> Self {
         Self::new(format!("{namespace}:{path}"))
     }
-    pub const fn const_new(s: &'static str) -> Self {
-        Self::Static(StaticIdentifier::new(s))
+
+    pub const fn namespace(&self) -> &str {
+        let (colon_idx, inner) = self.as_ref();
+        if let Some(colon_idx) = colon_idx {
+            inner.split_at(colon_idx.get()).0
+        } else {
+            DEFAULT_NAMESPACE
+        }
+    }
+    pub const fn path(&self) -> &str {
+        let (colon_idx, inner) = self.as_ref();
+        if let Some(colon_idx) = colon_idx {
+            inner.split_at(colon_idx.get() + 1).1
+        } else {
+            inner
+        }
+    }
+    /// Returns the location of the colon if present, and the identifier as its
+    /// internal string representation.
+    pub const fn as_ref(&self) -> (Option<NonZeroUsize>, &str) {
+        let colon_idx = self.colon_index();
+        let inner = self.inner_as_slice();
+        (colon_idx, inner)
     }
 
-    pub fn namespace(&self) -> &str {
-        match self {
-            Self::Owned { colon_index, inner } => {
-                if let Some(colon_index) = colon_index {
-                    &inner[..colon_index.get()]
-                } else {
-                    DEFAULT_NAMESPACE
-                }
-            }
-            Self::Static(s) => s.namespace(),
-        }
-    }
-    pub fn path(&self) -> &str {
-        match self {
-            Self::Owned { colon_index, inner } => {
-                if let Some(colon_index) = colon_index {
-                    &inner[(colon_index.get() + 1)..]
-                } else {
-                    inner
-                }
-            }
-            Self::Static(s) => s.path(),
-        }
-    }
-
-    /// Returns the identifier as it is stored, with a boolean indicating
-    /// whether or not there's a namespace present.
-    pub fn as_ref(&self) -> (bool, &str) {
-        match self {
-            Identifier::Owned { colon_index, inner } => (colon_index.is_some(), inner),
-            Identifier::Static(s) => (s.colon_index().is_some(), s.0),
-        }
-    }
     /// Returns a fully-qualified identifier string with both namespace and
     /// path.
     pub fn to_cow<'a>(&'a self) -> Cow<'a, str> {
-        match self {
-            Identifier::Owned { colon_index, inner } => {
-                if colon_index.is_some() {
-                    Cow::Borrowed(inner)
-                } else {
-                    Cow::Owned(self.to_string())
-                }
-            }
-            Identifier::Static(s) => {
-                if s.colon_index().is_some() {
-                    Cow::Borrowed(s.0)
-                } else {
-                    Cow::Owned(self.to_string())
-                }
-            }
+        let (colon_idx, inner) = self.as_ref();
+        if colon_idx.is_some() {
+            Cow::Borrowed(inner)
+        } else {
+            Cow::Owned(format!("{DEFAULT_NAMESPACE}:{inner}"))
         }
     }
 }
-impl StaticIdentifier {
-    pub const fn new(s: &'static str) -> Self {
-        let s = Self::new_unchecked(s);
-        assert!(
-            s.is_valid(),
-            "static identifier contains invalid characters"
-        );
+
+const fn find_colon_index(s: &str) -> (Option<NonZeroUsize>, &str) {
+    let bytes = s.as_bytes();
+    let mut idx = 0;
+    while idx < bytes.len() {
+        if bytes[idx] == b':' {
+            if idx == 0 {
+                return (None, s.split_at(1).1);
+            }
+            return (NonZeroUsize::new(idx), s);
+        }
+        idx += 1;
+    }
+    (None, s)
+}
+
+/// Remove the `minecraft:` prefix if present, which allows us for slightly more
+/// efficient operations with our [`Identifier`]s.
+const fn maybe_strip_default_namespace(s: &str) -> &str {
+    let bytes = s.as_bytes();
+    let default_prefix = b"minecraft:";
+    if bytes.len() < default_prefix.len() {
+        return s;
+    }
+
+    let mut idx = 0;
+    let mut is_default_namespace = true;
+    while idx < default_prefix.len() {
+        if bytes[idx] != default_prefix[idx] {
+            is_default_namespace = false;
+        }
+        idx += 1;
+    }
+
+    if is_default_namespace {
+        s.split_at(default_prefix.len()).1
+    } else {
         s
-    }
-    pub const fn new_unchecked(s: &'static str) -> Self {
-        assert!(s.is_ascii());
-
-        let mut idx = 0;
-        let bytes = s.as_bytes();
-        // if it starts with `minecraft:`, don't bother storing that part, which
-        // allows us to do more optimizations later.
-        let check_prefix = b"minecraft:";
-        if bytes.len() < check_prefix.len() {
-            return Self(s);
-        }
-        while idx < check_prefix.len() {
-            if bytes[idx] != check_prefix[idx] {
-                return Self(s);
-            }
-            idx += 1;
-        }
-        if let Ok(s) = str::from_utf8(bytes.split_at(check_prefix.len()).1) {
-            Self(s)
-        } else {
-            unreachable!()
-        }
-    }
-
-    pub const fn namespace(self) -> &'static str {
-        let Some(colon_idx) = self.colon_index() else {
-            return DEFAULT_NAMESPACE;
-        };
-        // SAFETY: StaticIdentifier is required to be valid ascii
-        unsafe { str::from_utf8_unchecked(self.0.as_bytes().split_at(colon_idx).0) }
-    }
-    pub const fn path(self) -> &'static str {
-        let Some(colon_idx) = self.colon_index() else {
-            return self.0;
-        };
-        // SAFETY: StaticIdentifier is required to be valid ascii
-        unsafe { str::from_utf8_unchecked(self.0.as_bytes().split_at(colon_idx + 1).1) }
-    }
-    pub const fn colon_index(self) -> Option<usize> {
-        let bytes = self.0.as_bytes();
-        debug_assert!(bytes.is_ascii(), "static identifiers must be valid ascii");
-
-        // namespace isn't allowed to be the first character
-        let mut idx = 1;
-        while idx < bytes.len() {
-            if bytes[idx] == b':' {
-                return Some(idx);
-            }
-            idx += 1;
-        }
-        None
-    }
-
-    pub const fn is_valid(&self) -> bool {
-        self.0.is_ascii() && is_valid_namespace(self.namespace()) && is_valid_path(self.path())
     }
 }
 
@@ -276,14 +397,6 @@ impl PartialEq for Identifier {
         self.path() == other.path() && self.namespace() == other.namespace()
     }
 }
-impl PartialEq for StaticIdentifier {
-    fn eq(&self, other: &Self) -> bool {
-        // check path first so if the compiler cares about ordering (which may
-        // or may not be the case) then it'll exit earlier on the part that's
-        // more likely to mismatch
-        self.path() == other.path() && self.namespace() == other.namespace()
-    }
-}
 impl Eq for Identifier {}
 
 impl Hash for Identifier {
@@ -301,18 +414,8 @@ impl Display for Identifier {
         write!(f, "{}:{}", self.namespace(), self.path())
     }
 }
-impl Display for StaticIdentifier {
-    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
-        write!(f, "{}:{}", self.namespace(), self.path())
-    }
-}
 
 impl Debug for Identifier {
-    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
-        write!(f, "{self}")
-    }
-}
-impl Debug for StaticIdentifier {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
         write!(f, "{self}")
     }
@@ -364,34 +467,90 @@ impl Ord for Identifier {
         self.to_cow().cmp(&other.to_cow())
     }
 }
+impl Clone for Identifier {
+    fn clone(&self) -> Self {
+        Self::from_enum(self.clone_to_enum().clone()).unwrap()
+    }
+}
+impl Drop for Identifier {
+    fn drop(&mut self) {
+        // SAFETY: we're not going to keep using self so this is fine
+        let as_enum = unsafe { self.ref_into_enum() };
+        drop(as_enum);
+    }
+}
+
+// SAFETY: it contains either an Arc<str> or &'static str, which are both
+// Send+Sync
+unsafe impl Send for Identifier {}
+unsafe impl Sync for Identifier {}
 
 #[cfg(test)]
 mod tests {
     use super::*;
 
+    macro_rules! test_ident {
+        ($inner:expr, $namespace:expr, $path:expr) => {
+            let a = Identifier::new($inner);
+            assert_eq!(a.namespace(), $namespace);
+            assert_eq!(a.path(), $path);
+            // make sure new and const_new are identical
+            let b = Identifier::const_new($inner);
+            assert_eq!(b.namespace(), $namespace);
+            assert_eq!(b.path(), $path);
+            assert_eq!(a, b);
+        };
+    }
+
     #[test]
-    fn basic_identifier() {
-        let r = Identifier::new("abcdef:ghijkl");
-        assert_eq!(r.namespace(), "abcdef");
-        assert_eq!(r.path(), "ghijkl");
+    fn basic_ident() {
+        test_ident!("abcdef:ghijkl", "abcdef", "ghijkl");
     }
     #[test]
     fn no_namespace() {
-        let r = Identifier::new("azalea");
-        assert_eq!(r.namespace(), "minecraft");
-        assert_eq!(r.path(), "azalea");
+        test_ident!("azalea", "minecraft", "azalea");
     }
     #[test]
     fn colon_start() {
-        let r = Identifier::new(":azalea");
-        assert_eq!(r.namespace(), "minecraft");
-        assert_eq!(r.path(), "azalea");
+        test_ident!(":azalea", "minecraft", "azalea");
     }
     #[test]
     fn colon_end() {
-        let r = Identifier::new("azalea:");
-        assert_eq!(r.namespace(), "azalea");
-        assert_eq!(r.path(), "");
+        test_ident!("azalea:", "azalea", "");
+    }
+    #[test]
+    fn empty() {
+        test_ident!("", "minecraft", "");
+    }
+    #[test]
+    fn max_len() {
+        let inner = "a".repeat(MAX_LEN);
+        let string = inner.clone();
+        let inner = String::leak(inner);
+
+        {
+            let a = Identifier::new(string);
+            assert_eq!(a.namespace(), "minecraft");
+            assert_eq!(a.path(), inner);
+            // this is largely to keep miri happy
+            let static_ref = ptr::slice_from_raw_parts(inner.as_ptr(), inner.len());
+            let static_ref = unsafe { (static_ref as *const str).as_ref_unchecked() };
+            let b = Identifier::const_new(static_ref);
+            assert_eq!(b.namespace(), "minecraft");
+            assert_eq!(b.path(), inner);
+            assert_eq!(a, b);
+        }
+
+        // deallocate it now :>
+        let _ = unsafe { String::from_raw_parts(inner.as_mut_ptr(), inner.len(), inner.len()) };
+    }
+    #[test]
+    fn more_than_max_len() {
+        let inner = "a".repeat(MAX_LEN + 1);
+        // our implementation is unspecified past this, just make sure it
+        // doesn't panic
+        let a = Identifier::new(inner);
+        let _ = (a.path(), a.namespace());
     }
 
     #[test]
@@ -413,13 +572,16 @@ mod tests {
     #[test]
     fn new_static_identifier() {
         assert_eq!(
-            StaticIdentifier::new("minecraft:test"),
-            StaticIdentifier::new("test")
+            Identifier::const_new("minecraft:test"),
+            Identifier::const_new("test")
         );
-        assert_eq!(StaticIdentifier::new("minecraft:test").0, "test");
+        assert_eq!(
+            Identifier::const_new("minecraft:test").as_ref(),
+            (None, "test")
+        );
         assert_ne!(
-            StaticIdentifier::new("azalea:test"),
-            StaticIdentifier::new("test")
+            Identifier::const_new("azalea:test"),
+            Identifier::const_new("test")
         );
     }
 }
