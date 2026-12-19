@@ -1,8 +1,9 @@
 use std::hint::black_box;
 
+use azalea_block::BlockStates;
 use azalea_core::position::{BlockPos, ChunkBlockPos, ChunkPos};
 use azalea_registry::builtin::BlockKind;
-use azalea_world::{BitStorage, Chunk, ChunkStorage};
+use azalea_world::{BitStorage, Chunk, ChunkStorage, find_blocks::find_blocks_in_chunk};
 use criterion::{BatchSize, Bencher, Criterion, criterion_group, criterion_main};
 
 fn bench_chunks(c: &mut Criterion) {
@@ -76,5 +77,55 @@ fn bench_bitstorage(c: &mut Criterion) {
     });
 }
 
-criterion_group!(benches, bench_chunks, bench_bitstorage);
+fn chunk_with_kinds(kinds: &[BlockKind]) -> Chunk {
+    let mut chunk = Chunk::default();
+    let mut i = 0;
+    for y in 0..128 {
+        for z in 0..16 {
+            for x in 0..16 {
+                let kind = kinds[i % kinds.len()];
+                chunk.set_block_state(&ChunkBlockPos::new(x, y, z), kind.into(), 0);
+                i += 7;
+            }
+        }
+    }
+    chunk
+}
+
+fn bench_find_blocks(c: &mut Criterion) {
+    let few = [BlockKind::Stone, BlockKind::Dirt, BlockKind::DiamondOre];
+    let many = [
+        BlockKind::Stone,
+        BlockKind::Dirt,
+        BlockKind::Granite,
+        BlockKind::Diorite,
+        BlockKind::Andesite,
+        BlockKind::Gravel,
+        BlockKind::Sand,
+        BlockKind::Deepslate,
+        BlockKind::Tuff,
+        BlockKind::Cobblestone,
+        BlockKind::OakPlanks,
+        BlockKind::SprucePlanks,
+        BlockKind::BirchPlanks,
+        BlockKind::CoalOre,
+        BlockKind::IronOre,
+        BlockKind::GoldOre,
+        BlockKind::DiamondOre,
+    ];
+    let target = BlockStates::from(BlockKind::DiamondOre);
+
+    for (name, kinds) in [("linear palette", &few[..]), ("hashmap palette", &many[..])] {
+        let chunk = chunk_with_kinds(kinds);
+        c.bench_function(&format!("find_blocks_in_chunk ({name})"), |b| {
+            b.iter(|| {
+                let mut n = 0;
+                find_blocks_in_chunk(&target, ChunkPos::new(0, 0), &chunk, 0, |_| n += 1);
+                black_box(n)
+            })
+        });
+    }
+}
+
+criterion_group!(benches, bench_chunks, bench_bitstorage, bench_find_blocks);
 criterion_main!(benches);
