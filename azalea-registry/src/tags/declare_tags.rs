@@ -40,13 +40,13 @@ macro_rules! declare_tags {
         use crate::tags::declare_tags::RegistryToTagSet;
         use crate::registry_holder::tags::untyped::elements::UntypedTagElements;
 
-        pub(crate) fn uncached_tags_for_registries() -> Vec<(Identifier, Vec<&'static str>)> {
-            vec![
+        pub(crate) fn uncached_tags_for_registries() -> Box<[(Identifier, Box<[&'static str]>)]> {
+            Box::from([
                 $((
                     <$registry as crate::Registry>::NAME,
-                    vec![ $($tag_name),* ]
+                    (&[ $($tag_name),* ]).iter().copied().collect()
                 )),*
-            ]
+            ])
         }
 
         pub(crate) fn tag_exists(registry: &Identifier, key: &crate::TagKey) -> bool {

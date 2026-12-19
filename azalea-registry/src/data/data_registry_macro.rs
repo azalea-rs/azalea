@@ -9,7 +9,7 @@ macro_rules! data_registry {
         }
     ) => {
         $(#[$enum_attrs])*
-        #[derive(Clone, Debug, Eq, Ord, PartialOrd, Hash, PartialEq)]
+        #[derive(Debug, Eq, Ord, PartialOrd, Hash, PartialEq)]
         #[repr(u32)]
         pub enum $enum_name {
             $(
@@ -23,9 +23,10 @@ macro_rules! data_registry {
             /// A static slice containing all known variants of this registry
             /// key (except, of course, the `Other` variant).
             pub const ALL: &'static [Self] = &[
-                $(
-                    Self::$variant
-                ),*
+                $( Self::$variant ),*
+            ];
+            pub const ALL_IDENTS: &'static [Identifier] = &[
+                $( Identifier::const_new($variant_name) ),*
             ];
 
             /// Convert this registry into an identifier.
@@ -117,25 +118,33 @@ macro_rules! data_registry {
 
         impl From<Identifier> for $enum_name {
             fn from(ident: Identifier) -> Self {
-                if ident.namespace() != "minecraft" {
-                    return Self::Other(Box::new(ident));
-                }
-                match ident.path() {
-                    $(
-                        $variant_name => Self::$variant
-                    ),*,
-                    _ => Self::Other(Box::new(ident))
-                }
+                use std::sync::LazyLock;
+                use rustc_hash::FxHashMap;
+
+                static MAP: LazyLock<FxHashMap<Identifier, $enum_name>> = LazyLock::new(|| {
+                    let mut map = Vec::new();
+                    for variant in <$enum_name>::ALL {
+                        map.push((variant.into_ident(), variant.clone()));
+                    }
+                    map.into_iter().collect()
+                });
+                MAP.get(&ident).cloned().unwrap_or_else(|| Self::Other(Box::new(ident)))
             }
         }
         impl From<$enum_name> for Identifier {
             fn from(registry: $enum_name) -> Self {
                 match registry {
-                    $(
-                        // TODO: would be nicer to use Identifier::const_new for this
-                        $enum_name::$variant => Identifier::const_new($variant_name)
-                    ),*,
-                    $enum_name::Other(ident) => *ident
+                    $enum_name::Other(ident) => *ident,
+                    _ => $enum_name::ALL_IDENTS[registry.as_internal_variant_id() as usize].clone()
+                }
+            }
+        }
+        // deriving clone on these is very bad according to `cargo llvm-lines`, so...
+        impl Clone for $enum_name {
+            fn clone(&self) -> Self {
+                match self {
+                    Self::Other(ident) => Self::Other(ident.clone()),
+                    _ => Self::from_internal_variant_id(self.as_internal_variant_id()).unwrap(),
                 }
             }
         }

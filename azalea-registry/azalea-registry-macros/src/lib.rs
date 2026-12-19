@@ -74,6 +74,7 @@ pub fn registry(input: TokenStream) -> TokenStream {
     let mut generated = quote! {};
 
     let mut variant_names = quote! {};
+    let mut variant_debug_names = quote! {};
 
     // enum BlockKind {
     //     Air = 0,
@@ -82,16 +83,18 @@ pub fn registry(input: TokenStream) -> TokenStream {
     let mut enum_items = quote! {};
     for (i, item) in input.items.iter().enumerate() {
         let attrs = &item.attrs;
-        let name = &item.ident;
+        let rust_variant_name = &item.ident;
         let protocol_id = i as u32;
         enum_items.extend(quote! {
             #(#attrs)*
-            #name = #protocol_id,
+            #rust_variant_name = #protocol_id,
         });
         // we put the `minecraft:` prefix on these so we can have functions that
         // return &'static references to them
         let name_string = format!("minecraft:{}", item.name);
-        variant_names.extend(quote! { #name_string, })
+        variant_names.extend(quote! { #name_string, });
+        let rust_variant_name_string = rust_variant_name.to_string();
+        variant_debug_names.extend(quote! { #rust_variant_name_string, });
     }
 
     let doc = format!("`{}`", input.name);
@@ -100,7 +103,7 @@ pub fn registry(input: TokenStream) -> TokenStream {
     generated.extend(quote! {
         #(#attributes)*
         #[doc = #doc]
-        #[derive(azalea_buf::AzBuf, Clone, Copy, Debug, Eq, Hash, Ord, PartialEq, PartialOrd)]
+        #[derive(azalea_buf::AzBuf, Clone, Copy, Eq, Hash, Ord, PartialEq, PartialOrd)]
         #[repr(u32)]
         pub enum #name {
             #enum_items
@@ -118,6 +121,7 @@ pub fn registry(input: TokenStream) -> TokenStream {
         impl #name {
             pub const MAX_ID: u32 = #max_id;
             pub const VARIANT_IDENTS: &[&'static str] = &[#variant_names];
+            pub const VARIANT_DEBUG_NAMES: &[&'static str] = &[#variant_debug_names];
 
             #[doc = #doc_0]
             ///
@@ -248,6 +252,13 @@ pub fn registry(input: TokenStream) -> TokenStream {
 
             fn from_str(s: &str) -> Result<Self, Self::Err> {
                 Self::try_from(&::azalea_core::identifier::Identifier::new(s))
+            }
+        }
+
+        // deriving display can be wasteful, this is more efficient :>
+        impl std::fmt::Debug for #name {
+            fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+                write!(f, "{}", Self::VARIANT_DEBUG_NAMES[*self as usize])
             }
         }
 

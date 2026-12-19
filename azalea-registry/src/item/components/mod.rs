@@ -55,14 +55,16 @@ macro_rules! define_data_components {
                 kind: DataComponentKind,
                 ops: &O,
             ) -> azalea_codec::error::ReadResult<Self> {
-                Ok(match kind {
+                match kind {
                     $(
                         DataComponentKind::$x => {
-                            $x::codec_read(ops)
-                                .map(|i| Self::$x(Arc::new(i)))?
+                            fn read<O: azalea_codec::Ops>(ops: &O) -> azalea_codec::error::ReadResult<DataComponent> {
+                                $x::codec_read(ops).map(|i| DataComponent::$x(Arc::new(i)))
+                            }
+                            read(ops)
                         },
                     )*
-                })
+                }
             }
             pub fn codec_write_value<O: azalea_codec::Ops>(
                 &self,
@@ -71,13 +73,11 @@ macro_rules! define_data_components {
                 // implementation on this type wouldn't make much sense. maybe
                 // in the future we could implement MapCodec without Codec or
                 // something, so it only works when flattened? idk
-                Ok(match self {
+                match self {
                     $(
-                        Self::$x(v) => {
-                            v.codec_write()?
-                        },
+                        Self::$x(v) => v.codec_write(),
                     )*
-                })
+                }
             }
             pub fn kind(&self) -> DataComponentKind {
                 match self {
@@ -93,14 +93,13 @@ macro_rules! define_data_components {
             ) -> Result<Self, BufReadError> {
                 trace!("Reading data component {kind}");
 
-                Ok(match kind {
+                match kind {
                     $(
                         DataComponentKind::$x => {
-                            let v = $x::azalea_read(ctx, buf)?;
-                            Self::$x(Arc::new(v))
+                            $x::azalea_read(ctx, buf).map(|v| Self::$x(Arc::new(v)))
                         },
                     )*
-                })
+                }
             }
             pub fn azalea_write_value(
                 &self,

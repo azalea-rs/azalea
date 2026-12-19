@@ -599,7 +599,6 @@ dependencies = [
  "crc32c",
  "criterion",
  "indexmap",
- "parking_lot 0.13.0",
  "rustc-hash 2.1.4",
  "serde_json",
  "simd-json",
