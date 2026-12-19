@@ -15,9 +15,9 @@ chrono = { workspace = true, features = ["serde"] }
 indexmap.workspace = true
 reqwest = { workspace = true, optional = true, default-features = false, features = [
     "json",
-    "rustls",
     "form",
 ] }
+rustls.workspace = true
 rsa.workspace = true
 serde = { workspace = true, features = ["derive"] }
 serde_json.workspace = true
