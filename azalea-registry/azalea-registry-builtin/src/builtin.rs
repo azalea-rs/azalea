@@ -3715,13 +3715,13 @@ enum MenuKind => "minecraft:menu" {
 }
 
 registry! {
-/// An enum of every type of block in the game.
+/// This includes every type of block in the game.
 ///
 /// To represent a block *state*, use [`azalea_block::BlockState`] or
 /// [`azalea_block::BlockTrait`].
 ///
-/// [`azalea_block::BlockState`]: https://docs.rs/azalea-block/latest/azalea_block/struct.BlockState.html
-/// [`azalea_block::BlockTrait`]: https://docs.rs/azalea-block/latest/azalea_block/trait.BlockTrait.html
+/// [`azalea_block::BlockState`]: https://azalea.rs/azalea_block/block_state/struct.BlockState.html
+/// [`azalea_block::BlockTrait`]: https://azalea.rs/azalea_block/trait.BlockTrait.html
 enum BlockKind => "minecraft:block" {
     Air => "air",
     Stone => "stone",

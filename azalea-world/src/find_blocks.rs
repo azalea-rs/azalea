@@ -212,24 +212,16 @@ mod tests {
     fn find_block() {
         let mut world = World::default();
 
-        let chunk_storage = &mut world.chunks;
-        let mut partial_chunk_storage = PartialChunkStorage::default();
+        let chunks = &mut world.chunks;
+        let mut partial = PartialChunkStorage::default();
 
         // block at (17, 0, 0) and (0, 18, 0)
 
-        partial_chunk_storage.set(
-            &ChunkPos { x: 0, z: 0 },
-            Some(Chunk::default()),
-            chunk_storage,
-        );
-        partial_chunk_storage.set(
-            &ChunkPos { x: 1, z: 0 },
-            Some(Chunk::default()),
-            chunk_storage,
-        );
+        partial.set(&ChunkPos { x: 0, z: 0 }, Some(Chunk::default()), chunks);
+        partial.set(&ChunkPos { x: 1, z: 0 }, Some(Chunk::default()), chunks);
 
-        chunk_storage.set_block_state(BlockPos { x: 17, y: 0, z: 0 }, BlockKind::Stone.into());
-        chunk_storage.set_block_state(BlockPos { x: 0, y: 18, z: 0 }, BlockKind::Stone.into());
+        chunks.set_block_state(BlockPos { x: 17, y: 0, z: 0 }, BlockKind::Stone.into());
+        chunks.set_block_state(BlockPos { x: 0, y: 18, z: 0 }, BlockKind::Stone.into());
 
         let pos = world.find_block(BlockPos { x: 0, y: 0, z: 0 }, BlockKind::Stone);
         assert_eq!(pos, Some(BlockPos { x: 17, y: 0, z: 0 }));
@@ -239,8 +231,8 @@ mod tests {
     fn find_blocks() {
         let mut world = World::default();
 
-        let chunk_storage = &mut world.chunks;
-        let mut partial_chunk_storage = PartialChunkStorage::default();
+        let chunks = &mut world.chunks;
+        let mut partial = PartialChunkStorage::default();
 
         // must be ordered by distance already
         let mut positions = Vec::new();
@@ -250,10 +242,10 @@ mod tests {
 
         for &pos in &positions {
             let chunk_pos = ChunkPos::from(pos);
-            if !partial_chunk_storage.has(&chunk_pos) {
-                partial_chunk_storage.set(&chunk_pos, Some(Chunk::default()), chunk_storage);
+            if !partial.has(&chunk_pos) {
+                partial.set(&chunk_pos, Some(Chunk::default()), chunks);
             }
-            chunk_storage.set_block_state(pos, BlockKind::Stone.into());
+            chunks.set_block_state(pos, BlockKind::Stone.into());
         }
 
         let result = world
@@ -267,24 +259,16 @@ mod tests {
     fn find_block_next_to_chunk_border() {
         let mut world = World::default();
 
-        let chunk_storage = &mut world.chunks;
-        let mut partial_chunk_storage = PartialChunkStorage::default();
+        let chunks = &mut world.chunks;
+        let mut partial = PartialChunkStorage::default();
 
         // block at (-1, 0, 0) and (15, 0, 0)
 
-        partial_chunk_storage.set(
-            &ChunkPos { x: -1, z: 0 },
-            Some(Chunk::default()),
-            chunk_storage,
-        );
-        partial_chunk_storage.set(
-            &ChunkPos { x: 0, z: 0 },
-            Some(Chunk::default()),
-            chunk_storage,
-        );
+        partial.set(&ChunkPos { x: -1, z: 0 }, Some(Chunk::default()), chunks);
+        partial.set(&ChunkPos { x: 0, z: 0 }, Some(Chunk::default()), chunks);
 
-        chunk_storage.set_block_state(BlockPos { x: -1, y: 0, z: 0 }, BlockKind::Stone.into());
-        chunk_storage.set_block_state(BlockPos { x: 15, y: 0, z: 0 }, BlockKind::Stone.into());
+        chunks.set_block_state(BlockPos { x: -1, y: 0, z: 0 }, BlockKind::Stone.into());
+        chunks.set_block_state(BlockPos { x: 15, y: 0, z: 0 }, BlockKind::Stone.into());
 
         let pos = world.find_block(BlockPos { x: 0, y: 0, z: 0 }, BlockKind::Stone);
         assert_eq!(pos, Some(BlockPos { x: -1, y: 0, z: 0 }));

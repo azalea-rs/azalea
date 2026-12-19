@@ -97,12 +97,13 @@ pub fn registry(input: TokenStream) -> TokenStream {
         variant_debug_names.extend(quote! { #rust_variant_name_string, });
     }
 
-    let doc = format!("`{}`", input.name);
+    let doc = format!("A representation of the `{}` registry.", input.name);
 
     let attributes = input.attrs;
     generated.extend(quote! {
-        #(#attributes)*
         #[doc = #doc]
+        ///
+        #(#attributes)*
         #[derive(azalea_buf::AzBuf, Clone, Copy, Eq, Hash, Ord, PartialEq, PartialOrd)]
         #[repr(u32)]
         pub enum #name {

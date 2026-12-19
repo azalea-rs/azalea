@@ -185,6 +185,7 @@ impl PartialChunkStorage {
     /// Use [`Self::limited_set`] if you already have an `Arc<RwLock<Chunk>>`.
     ///
     /// # Panics
+    ///
     /// If the chunk is not in the render distance.
     pub fn set(&mut self, pos: &ChunkPos, chunk: Option<Chunk>, chunk_storage: &mut ChunkStorage) {
         let new_chunk = chunk.map(|c| chunk_storage.upsert(*pos, c));
@@ -198,6 +199,7 @@ impl PartialChunkStorage {
     /// Use [`Self::set`] if you don't already have an `Arc<RwLock<Chunk>>`.
     ///
     /// # Panics
+    ///
     /// If the chunk is not in the render distance.
     pub fn limited_set(&mut self, pos: &ChunkPos, chunk: Option<Arc<RwLock<Chunk>>>) {
         if let Some(chunk_mut) = self.limited_get_mut(pos) {
@@ -260,12 +262,10 @@ mod tests {
 
     #[test]
     fn test_chunk_pos_from_index() {
-        let mut partial_chunk_storage = PartialChunkStorage::new(5);
-        partial_chunk_storage.update_view_center(ChunkPos::new(0, -1));
+        let mut partial = PartialChunkStorage::new(5);
+        partial.update_view_center(ChunkPos::new(0, -1));
         assert_eq!(
-            partial_chunk_storage.chunk_pos_from_index(
-                partial_chunk_storage.index_from_chunk_pos(&ChunkPos::new(2, -1))
-            ),
+            partial.chunk_pos_from_index(partial.index_from_chunk_pos(&ChunkPos::new(2, -1))),
             ChunkPos::new(2, -1),
         );
     }

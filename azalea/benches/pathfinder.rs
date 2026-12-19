@@ -78,7 +78,7 @@ fn generate_bedrock_world(
 }
 
 fn generate_mining_world(
-    partial_chunks: &mut PartialChunkStorage,
+    partial: &mut PartialChunkStorage,
     size: u32,
 ) -> (ChunkStorage, BlockPos, BlockPos) {
     let size = size as i32;
@@ -87,11 +87,9 @@ fn generate_mining_world(
     for chunk_x in -size..size {
         for chunk_z in -size..size {
             let chunk_pos = ChunkPos::new(chunk_x, chunk_z);
-            partial_chunks.set(&chunk_pos, Some(Chunk::default()), &mut chunks);
+            partial.set(&chunk_pos, Some(Chunk::default()), &mut chunks);
         }
     }
-
-    // let mut rng = StdRng::seed_from_u64(0);
 
     for chunk_x in -size..size {
         for chunk_z in -size..size {

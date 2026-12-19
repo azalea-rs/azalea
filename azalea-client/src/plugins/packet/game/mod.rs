@@ -1236,8 +1236,7 @@ impl GamePacketHandler<'_> {
         debug!("Got explode packet {p:?}");
     }
     pub fn add_entity_motion(&mut self, p: &ClientboundAddEntityMotion) {
-        debug!("Got explode packet {p:?}");
-
+        debug!("Got add entity motion packet {p:?}");
         as_system::<Commands>(self.ecs, |mut knockback_events| {
             knockback_events.trigger(KnockbackEvent {
                 entity: self.player,

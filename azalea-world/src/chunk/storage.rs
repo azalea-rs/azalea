@@ -221,8 +221,8 @@ mod tests {
     #[test]
     fn test_out_of_bounds_y() {
         let mut chunk_storage = ChunkStorage::default();
-        let mut partial_chunk_storage = PartialChunkStorage::default();
-        partial_chunk_storage.set(
+        let mut partial = PartialChunkStorage::default();
+        partial.set(
             &ChunkPos { x: 0, z: 0 },
             Some(Chunk::default()),
             &mut chunk_storage,
