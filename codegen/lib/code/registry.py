@@ -103,7 +103,17 @@ def generate_builtin_registries(registries: dict):
 # data_registries looks like { "enchantment": [ "aqua_affinity", ... ] }
 def generate_data_registries(data_registries: dict):
     with open(DEFAULT_REGISTRIES_DIR, "w") as f:
-        f.write(json.dumps(data_registries, indent=2))
+        filtered_data_registries = dict(data_registries)
+        for k in list(filtered_data_registries):
+            if k.startswith("worldgen/") and k != "worldgen/biome":
+                del filtered_data_registries[k]
+        del filtered_data_registries["loot_table"]
+        del filtered_data_registries["predicate"]
+        del filtered_data_registries["advancement"]
+        del filtered_data_registries["datapacks"]
+        del filtered_data_registries["block_transformer"]
+
+        f.write(json.dumps(filtered_data_registries, indent=2))
 
     with open(DATA_REGISTRIES_DIR, "r") as f:
         code = f.read().split("\n")
