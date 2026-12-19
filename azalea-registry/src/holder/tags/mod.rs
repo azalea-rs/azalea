@@ -122,8 +122,7 @@ impl<R: Registry> Index<&TagKey<R>> for TagContents {
 
     /// Returns the contents of a tag.
     ///
-    /// If the tag does not exist, an empty [`TypedTagElements`] will be
-    /// returned.
+    /// If the tag does not exist, an empty [`TagElements`] will be returned.
     fn index(&self, idx: &TagKey<R>) -> &Self::Output {
         self.get(idx)
             // this will happen if we just weren't sent the tag

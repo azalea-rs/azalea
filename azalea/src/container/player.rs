@@ -11,6 +11,8 @@ use crate::container::{
 /// player's inventory.
 ///
 /// This is typically created from [`Client::open_inventory`].
+///
+/// [`Client::open_inventory`]: crate::Client::open_inventory
 pub struct PlayerInventoryHandle(pub PlayerInventoryHandleRef);
 pub struct PlayerInventoryHandleRef(pub ContainerHandleRef);
 impl PlayerInventoryHandleRef {

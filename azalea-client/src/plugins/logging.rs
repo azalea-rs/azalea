@@ -20,7 +20,7 @@ pub struct LogPlugin {
 impl Default for LogPlugin {
     fn default() -> Self {
         Self {
-            filter: "".to_string(),
+            filter: "".to_owned(),
             level: Level::INFO,
         }
     }

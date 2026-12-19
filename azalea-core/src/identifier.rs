@@ -215,11 +215,8 @@ impl Identifier {
         } else {
             0
         };
-        if colon_idx > len {
-            return false;
-        }
 
-        true
+        colon_idx <= len
     }
 
     /// Create a new `Identifier` from the given raw parts.

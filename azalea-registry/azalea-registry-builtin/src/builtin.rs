@@ -7,6 +7,9 @@ use azalea_registry_macros::registry;
 
 use crate::declare_registries;
 
+// we're allowed to add doc comments to the registries below, but note that the
+// macro prepends its own doc comment containing the registry name.
+
 declare_registries! {
     "activity" => Activity,
     "attribute" => Attribute,
@@ -108,7 +111,7 @@ declare_registries! {
 }
 
 registry! {
-/// The AI code that's currently being executed for the entity.
+/// This represents the AI code that's currently being executed for the entity.
 enum Activity => "minecraft:activity" {
     Core => "core",
     Idle => "idle",
@@ -185,10 +188,9 @@ enum Attribute => "minecraft:attribute" {
 }
 
 registry! {
-/// An enum that contains every type of block entity.
-///
-/// A block entity is a block that contains data that can't be represented as
-/// just a block state, like how chests store items.
+/// This has every type of block entity. A block entity is a block that contains
+/// data that can't be represented as just a block state, like how chests store
+/// items.
 enum BlockEntityKind => "minecraft:block_entity_type" {
     Furnace => "furnace",
     Chest => "chest",
@@ -432,7 +434,7 @@ enum CustomStat => "minecraft:custom_stat" {
 }
 
 registry! {
-/// An enum that contains every type of entity.
+/// This is the registry with every entity in the game.
 enum EntityKind => "minecraft:entity_type" {
     AcaciaBoat => "acacia_boat",
     AcaciaChestBoat => "acacia_chest_boat",
@@ -1270,10 +1272,8 @@ enum SensorKind => "minecraft:sensor_type" {
 }
 
 registry! {
-/// A known type of sound in Minecraft.
-///
-/// If you need to support custom sounds from resource packs, you should use
-/// `SoundEvent` instead.
+/// This has every built-in sound in Minecraft. If you need to support custom
+/// sounds from resource packs, you should use `SoundEvent` instead.
 enum SoundEventKind => "minecraft:sound_event" {
     EntityAllayAmbientWithItem => "entity.allay.ambient_with_item",
     EntityAllayAmbientWithoutItem => "entity.allay.ambient_without_item",
@@ -5875,16 +5875,7 @@ enum SlotSourceKind => "minecraft:slot_source_type" {
 }
 
 registry! {
-/// Every type of item in the game.
-///
-/// You might find it useful in some cases to check for categories of items with
-/// `azalea_registry::tags::items`, like this:
-///
-/// ```ignore
-/// let item = azalea_registry::builtin::Item::OakLog;
-/// let is_log = azalea_registry::tags::items::LOGS.contains(&item);
-/// assert!(is_log);
-/// ```
+/// This contains every type of item in the game.
 enum ItemKind => "minecraft:item" {
     Air => "air",
     Stone => "stone",

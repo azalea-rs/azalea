@@ -18,8 +18,7 @@ fn uncached_read_default_components() -> AllDefaultComponents {
     // reuse our Codec impls
 
     let data = include_str!("item.json");
-    let mut data = data.to_owned().into_bytes();
-    let json = serde_json::from_slice::<serde_json::Value>(&mut data).unwrap();
+    let json = serde_json::from_str::<serde_json::Value>(data).unwrap();
     //
     AllDefaultComponents::codec_read(&json).unwrap()
 }

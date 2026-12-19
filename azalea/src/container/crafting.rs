@@ -35,12 +35,13 @@ use crate::{
 ///
 /// This is typically created with [`Client::open_crafting_table_at`].
 ///
-/// Note that [`PlayerInventoryHandle`] also has a craft function similar to
-/// [`Self::craft`].
+/// Note that [`PlayerInventoryHandleRef`] also has a craft function similar to
+/// [`CraftingHandleRef::craft`].
 ///
 /// Also see [`ContainerHandle`] and [`CraftingHandleRef`].
 ///
 /// [`Client::open_crafting_table_at`]: crate::Client::open_crafting_table_at
+/// [`PlayerInventoryHandleRef`]: crate::container::player::PlayerInventoryHandleRef
 pub struct CraftingHandle(pub CraftingHandleRef);
 /// A reference to an open crafting table, or the player's inventory when being
 /// used for crafting.

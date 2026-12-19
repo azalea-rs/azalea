@@ -97,7 +97,7 @@ pub fn registry(input: TokenStream) -> TokenStream {
         variant_debug_names.extend(quote! { #rust_variant_name_string, });
     }
 
-    let doc = format!("A representation of the `{}` registry.", input.name);
+    let doc = format!("The `{}` registry.", input.name);
 
     let attributes = input.attrs;
     generated.extend(quote! {

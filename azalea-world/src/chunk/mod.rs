@@ -8,7 +8,7 @@ use std::{
     io::{Cursor, Write},
 };
 
-use azalea_block::block_state::{BlockState, BlockStateIntegerRepr};
+use azalea_block::{BlockState, BlockStateIntegerRepr};
 use azalea_buf::{AzBuf, BufReadError};
 use azalea_core::{
     heightmap_kind::HeightmapKind,

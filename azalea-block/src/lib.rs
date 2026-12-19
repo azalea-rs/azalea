@@ -1,7 +1,7 @@
 #![doc = include_str!("../README.md")]
 
 mod behavior;
-pub mod block_state;
+mod block_state;
 pub mod fluid_state;
 pub(crate) mod generated;
 mod range;
@@ -12,7 +12,7 @@ use std::{any::Any, collections::HashMap, str::FromStr};
 use azalea_registry_builtin::builtin::BlockKind;
 pub use behavior::BlockBehavior;
 // re-exported for convenience
-pub use block_state::BlockState;
+pub use block_state::{BlockState, BlockStateIntegerRepr};
 pub use generated::{blocks, properties};
 pub use range::BlockStates;
 

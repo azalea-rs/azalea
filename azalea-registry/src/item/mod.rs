@@ -219,7 +219,7 @@ impl ItemStack {
     ///
     /// If either stacks are [`ItemStack::Empty`], this will also return true.
     ///
-    /// Also see [`ItemStackData::same_item_and_components`].
+    /// Also see [`ItemStackData::is_same_item_and_components`].
     pub fn is_compatible(&self, other: &ItemStack) -> bool {
         let Some(this) = self.as_present() else {
             return true;

@@ -15,7 +15,7 @@ pub struct ServerboundIntention {
     /// should be formatted as `<redirected domain>?_o=<original
     /// domain>:<original port>`.
     ///
-    /// See https://www.minecraft.net/en-us/article/minecraft-26-4-snapshot-1
+    /// See <https://www.minecraft.net/en-us/article/minecraft-26-4-snapshot-1>.
     #[limit(1024)]
     pub hostname: String,
     pub port: u16,

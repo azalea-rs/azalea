@@ -1,8 +1,6 @@
 use std::{cell::UnsafeCell, ops::RangeInclusive};
 
-use azalea_block::{
-    BlockState, BlockStates, block_state::BlockStateIntegerRepr, properties::Waterlogged,
-};
+use azalea_block::{BlockState, BlockStateIntegerRepr, BlockStates, properties::Waterlogged};
 use azalea_inventory::Menu;
 use azalea_registry::builtin::BlockKind;
 use nohash_hasher::IntMap;

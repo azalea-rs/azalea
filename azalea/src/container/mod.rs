@@ -200,6 +200,9 @@ impl Client {
     /// If you just want to get the items in the player's inventory without
     /// sending any packets, use [`Client::menu`], [`Menu::player_slots_range`],
     /// and [`Menu::slots`].
+    ///
+    /// [`Menu::player_slots_range`]: azalea_inventory::Menu::player_slots_range
+    /// [`Menu::slots`]: azalea_inventory::Menu::slots
     pub fn open_inventory(&self) -> Result<PlayerInventoryHandle, OpenContainerError> {
         let inventory = self.component::<Inventory>()?;
         if inventory.id == 0 {
@@ -242,6 +245,8 @@ impl Client {
     ///
     /// Also see [`Self::open_inventory`] and
     /// [`PlayerInventoryHandleRef::craft`].
+    ///
+    /// [`PlayerInventoryHandleRef::craft`]: crate::container::player::PlayerInventoryHandleRef::craft
     pub async fn craft_2x2(
         &self,
         result: impl Into<HolderSet<ItemKind>>,

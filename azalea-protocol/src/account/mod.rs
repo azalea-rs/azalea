@@ -40,8 +40,8 @@ use crate::packets::login::{ClientboundKey, ServerboundHello, c_key::KeyExchange
 /// # }
 /// ```
 ///
-/// [`StartJoinServerEvent`]: crate::join::StartJoinServerEvent
-/// [`azalea::ClientBuilder`]: https://docs.rs/azalea/latest/azalea/struct.ClientBuilder.html
+/// [`StartJoinServerEvent`]: https://azalea.rs/azalea_client/join/struct.StartJoinServerEvent.html
+/// [`azalea::ClientBuilder`]: https://azalea.rs/azalea/struct.ClientBuilder.html
 #[derive(Clone, Debug)]
 #[cfg_attr(feature = "bevy_ecs", derive(bevy_ecs::component::Component))]
 pub struct Account(Arc<dyn AccountTrait>);

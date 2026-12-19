@@ -50,8 +50,7 @@ pub struct ClientboundStatusResponse {
 impl AzBuf for ClientboundStatusResponse {
     fn azalea_read(ctx: azalea_buf::Ctx, buf: &mut Cursor<&[u8]>) -> Result<Self, BufReadError> {
         let string = String::azalea_read(ctx, buf)?;
-        let mut string = string.into_bytes();
-        let json = serde_json::from_slice::<serde_json::Value>(&mut string)?;
+        let json = serde_json::from_str::<serde_json::Value>(&string)?;
 
         Ok(Self::codec_read(&json)?)
     }
