@@ -491,4 +491,16 @@ mod tests {
         let ansi = component.to_ansi();
         assert!(ansi.contains("\u{1b}[38;2;85;255;85m"));
     }
+
+    #[test]
+    fn test_object() {
+        let json = serde_json::json!({
+            "type": "object",
+            "object": "atlas",
+            // "atlas": "minecraft:blocks",
+            "sprite": "block/emerald_block",
+        });
+        // just make sure it doesn't panic
+        let _ = FormattedText::deserialize(&json).unwrap();
+    }
 }

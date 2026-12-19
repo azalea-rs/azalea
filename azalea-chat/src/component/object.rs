@@ -7,7 +7,9 @@ use crate::{
 };
 
 #[derive(Clone, Debug, PartialEq, Codec)]
+// #[codec(virt(#[codec(rename = "type", optional_always_present)] kind: StringLiteral<"object">))]
 pub struct ObjectComponent {
+    #[codec(flatten)]
     pub object: ObjectInfo,
     #[codec(optional)]
     pub fallback: Option<Box<FormattedText>>,
@@ -19,6 +21,7 @@ pub struct ObjectComponent {
 #[derive(Clone, Debug, PartialEq, Codec)]
 #[codec(tag = "object")]
 #[codec(default_snake_case_key)]
+#[codec(is_map)]
 pub enum ObjectInfo {
     Atlas {
         #[codec(optional)]

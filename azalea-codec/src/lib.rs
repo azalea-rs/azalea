@@ -267,7 +267,10 @@ macro_rules! impl_serde {
     };
 }
 
-#[diagnostic::on_unimplemented(message = "type `{Self}` is not a map that can be flattened.")]
+#[diagnostic::on_unimplemented(
+    message = "type `{Self}` is not a map that can be flattened.",
+    note = "if `{Self}` is an enum, consider marking it with `#[codec(is_map)]`."
+)]
 pub trait MapCodec: Sized + Codec {
     // this doesn't return a ReadResult because the errors are stored in the
     // Incomplete struct
