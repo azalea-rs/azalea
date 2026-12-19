@@ -1252,9 +1252,10 @@ impl GamePacketHandler<'_> {
         as_system::<Query<&WorldHolder>>(self.ecs, |mut query| {
             let local_player = query.get_mut(self.player).unwrap();
 
+            let world = local_player.shared.read();
             let mut partial_world = local_player.partial.write();
 
-            partial_world.chunks.limited_set(&p.pos, None);
+            partial_world.chunks.forget(&p.pos, &world.chunks);
         });
     }
 
