@@ -2,8 +2,11 @@
 
 use std::sync::Arc;
 
-use azalea::{BlockPos, pathfinder::goals::RadiusGoal, prelude::*};
+use azalea::{
+    BlockPos, container::handle::TransferItemsError, pathfinder::goals::RadiusGoal, prelude::*,
+};
 use azalea_registry::builtin::{BlockKind, ItemKind};
+use eyre::bail;
 use parking_lot::Mutex;
 
 #[tokio::main]
@@ -75,7 +78,11 @@ async fn steal(bot: Client, state: State) -> eyre::Result<()> {
         println!("Getting contents of chest at {chest_block:?}");
 
         // steal as many diamonds as possible >:3
-        let _ = chest.take(ItemKind::Diamond, usize::MAX).await;
+        if let Err(TransferItemsError::InventoryFull) =
+            chest.take(ItemKind::Diamond, usize::MAX).await
+        {
+            bail!("our inventory is full");
+        }
 
         // a manual implementation would look like this:
         // for slot in chest.contents()? {

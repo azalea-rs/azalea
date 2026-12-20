@@ -2,7 +2,6 @@
 //!
 //! ## Usage
 //!
-//! - Modify the consts below if necessary.
 //! - Run `cargo r --example testbot -- [arguments]`. (see below)
 //! - Commands are prefixed with `!` in chat. You can send them either in public
 //!   chat or as a /msg.

@@ -8,8 +8,12 @@ fn main() {
     // Tell Cargo that if the given file changes, to rerun this build script.
     println!("cargo::rerun-if-changed=tests/simulation");
 
-    let Ok(paths) = fs::read_dir("tests/simulation") else {
-        return;
+    write_mod_rs_for_dir_recusive(Path::new("tests/simulation"));
+}
+
+fn write_mod_rs_for_dir_recusive(path: &Path) -> bool {
+    let Ok(paths) = fs::read_dir(path) else {
+        return false;
     };
 
     let mut modules = Vec::new();
@@ -19,15 +23,28 @@ fn main() {
             continue;
         };
         let path = path.path();
-        if path.extension().is_none_or(|ext| ext != "rs") {
-            continue;
+
+        if path.is_dir() {
+            if !write_mod_rs_for_dir_recusive(&path) {
+                continue;
+            }
+        } else {
+            if path.extension().is_none_or(|ext| ext != "rs") {
+                continue;
+            }
         }
+
         let mod_name = path.with_extension("");
         let mod_name = mod_name.file_name().unwrap().to_string_lossy().to_string();
         if mod_name == "mod" {
             continue;
         }
+
         modules.push(mod_name);
+    }
+
+    if modules.is_empty() {
+        return false;
     }
 
     let mut mod_rs = String::new();
@@ -38,12 +55,14 @@ fn main() {
         let _ = writeln!(mod_rs, "mod {mod_name};");
     }
 
-    let mod_rs_path = Path::new("tests/simulation/mod.rs");
+    let mod_rs_path = path.join("mod.rs");
 
-    let existing_mod_rs = fs::read_to_string(mod_rs_path).unwrap_or_default();
-    if mod_rs.trim() == existing_mod_rs.trim() {
-        // this would cause the build script to run again
-        return;
+    let existing_mod_rs = fs::read_to_string(&mod_rs_path).unwrap_or_default();
+
+    // check before writing so we don't repeatedly run the build script forever
+    if mod_rs.trim() != existing_mod_rs.trim() {
+        let _ = fs::write(mod_rs_path, mod_rs);
     }
-    let _ = fs::write(mod_rs_path, mod_rs);
+
+    true
 }
