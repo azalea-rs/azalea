@@ -52,7 +52,7 @@ pub enum FormattedText {
 impl From<Vec<FormattedText>> for FormattedText {
     fn from(c: Vec<FormattedText>) -> Self {
         let num_components = c.len();
-        let mut iter = c.into_iter().map(|c| c.into());
+        let mut iter = c.into_iter();
         let Some(first) = iter.next() else {
             // an empty array is parsed as an empty string component
             return Self::default();

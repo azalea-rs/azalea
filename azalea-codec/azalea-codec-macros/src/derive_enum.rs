@@ -445,8 +445,8 @@ fn handle_named_enum_variant(
         // __codec_tag string literal virtual field
 
         let key_type = get_variant_key_type(
-            &enum_attrs,
-            &variant_attrs,
+            enum_attrs,
+            variant_attrs,
             variant_name,
             used_variant_key,
             used_default_snake_case_key,

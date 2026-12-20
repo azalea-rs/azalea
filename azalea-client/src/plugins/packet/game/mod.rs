@@ -565,6 +565,7 @@ impl GamePacketHandler<'_> {
         as_system::<(
             Commands,
             Query<(&mut EntityIdIndex, Option<&WorldName>, Option<&TabList>)>,
+            Query<(), With<LocalEntity>>,
             Query<&LoadedBy>,
             Query<Entity>,
             Res<Worlds>,
@@ -574,6 +575,7 @@ impl GamePacketHandler<'_> {
             |(
                 mut commands,
                 mut query,
+                local_entity_query,
                 mut loaded_by_query,
                 entity_query,
                 worlds,
@@ -593,25 +595,31 @@ impl GamePacketHandler<'_> {
                 // add to LoadedBy
                 let world = worlds.get(world_name).unwrap();
                 if let Some(&ecs_entity) = world.read().entity_by_id.get(&entity_id) {
+                    let mut loaded_by = loaded_by_query
+                        .get_mut(ecs_entity)
+                        .cloned()
+                        .unwrap_or_default();
+
                     // entity already exists
-                    let Ok(loaded_by) = loaded_by_query.get_mut(ecs_entity) else {
+                    if loaded_by.is_empty() {
                         // LoadedBy for this entity isn't in the ecs! figure out
-                        // what went wrong and print an error
-
-                        let entity_in_ecs = entity_query.get(ecs_entity).is_ok();
-
-                        if entity_in_ecs {
-                            error!(
-                                "LoadedBy for entity {entity_id:?} ({ecs_entity:?}) isn't in the ecs, but the entity is in entity_by_id"
-                            );
-                        } else {
-                            error!(
-                                "Entity {entity_id:?} ({ecs_entity:?}) isn't in the ecs, but the entity is in entity_by_id"
-                            );
+                        // what went wrong and maybe log an error
+                        let is_local_entity = local_entity_query.get(ecs_entity).is_ok();
+                        if !is_local_entity {
+                            let entity_in_ecs = entity_query.get(ecs_entity).is_ok();
+                            if entity_in_ecs {
+                                error!(
+                                    "LoadedBy for entity {entity_id:?} ({ecs_entity:?}) isn't in the ecs, but the entity is in entity_by_id"
+                                );
+                            } else {
+                                error!(
+                                    "Entity {entity_id:?} ({ecs_entity:?}) isn't in the ecs, but the entity is in entity_by_id"
+                                );
+                            }
+                            return;
                         }
-                        return;
-                    };
-                    let mut loaded_by = loaded_by.clone();
+                    }
+
                     loaded_by.insert(self.player);
                     commands.entity(ecs_entity).insert(loaded_by);
 
