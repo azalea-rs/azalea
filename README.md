@@ -71,7 +71,7 @@ Here are some plugins that you may find useful:
 - [azalea-rs/azalea-viaversion](https://github.com/azalea-rs/azalea-viaversion) - Multi-version compatibility for your Azalea bots using ViaProxy.
 - [azalea-rs/azalea-hax](https://github.com/azalea-rs/azalea-hax) - Anti-knockback.
 
-If you've created your own plugin for Azalea, please create a PR to add it to this list :).
+If you've created your own plugin for Azalea, please create a PR to add it to this list. :)
 
 ## Funding
 

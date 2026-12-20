@@ -13,6 +13,7 @@ pub use crate::{
     pathfinder::PathfinderClientExt,
     registry::{
         builtin::{BlockKind, ItemKind},
+        item::ItemComponentsExt,
         tags::{blocks, items},
     },
 };

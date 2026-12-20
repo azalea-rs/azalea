@@ -19,7 +19,7 @@ is breaking anyways, semantic versioning is not followed.
 
 - Update to Minecraft 26.4.1.
 - The old `RegistryTag` statics were replaced with simple `TagKey` references.
-- `Identifier`, `ItemStack`, `TagContents` are now cheaper to clone.
+- `Identifier`, `ItemStack`, and `TagContents` are now reference-counted and thus cheap to clone.
 - Merged implementations for identical packets in different states/modules.
 - Replace `bevy_log::LogPlugin` with `azalea::logging::LogPlugin`.
 
