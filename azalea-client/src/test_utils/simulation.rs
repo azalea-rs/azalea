@@ -12,7 +12,7 @@ use azalea_core::{
     position::{BlockPos, ChunkPos, Vec3},
     tick::GameTick,
 };
-use azalea_entity::metadata::PlayerMetadataBundle;
+use azalea_entity::{indexing::EntityIdIndex, metadata::PlayerMetadataBundle};
 use azalea_protocol::{
     common::{client_information::ClientInformation, player_spawn_info::CommonPlayerSpawnInfo},
     packets::{
@@ -130,10 +130,10 @@ impl Simulation {
     }
 
     pub fn component<T: Component + Clone>(&self) -> T {
-        self.app.world().get::<T>(self.entity).unwrap().clone()
+        self.get_component().unwrap()
     }
     pub fn get_component<T: Component + Clone>(&self) -> Option<T> {
-        self.app.world().get::<T>(self.entity).cloned()
+        self.get_entity_component(self.entity)
     }
     pub fn has_component<T: Component>(&self) -> bool {
         self.app.world().get::<T>(self.entity).is_some()
@@ -141,6 +141,17 @@ impl Simulation {
     pub fn with_component<T: Component>(&self, f: impl FnOnce(&T)) {
         f(self.app.world().entity(self.entity).get::<T>().unwrap());
     }
+
+    pub fn entity_component<T: Component + Clone>(&self, entity: Entity) -> T {
+        self.get_entity_component(entity).unwrap()
+    }
+    pub fn get_entity_component<T: Component + Clone>(&self, entity: Entity) -> Option<T> {
+        self.app.world().get::<T>(entity).cloned()
+    }
+    pub fn entity_has_component<T: Component + Clone>(&self, entity: Entity) -> bool {
+        self.app.world().get::<T>(entity).is_some()
+    }
+
     pub fn query_self<D: QueryData, R>(&mut self, f: impl FnOnce(QueryItem<D>) -> R) -> R {
         let ecs = self.app.world_mut();
         let mut qs = ecs.query::<D>();
@@ -151,6 +162,12 @@ impl Simulation {
             )
         });
         f(res)
+    }
+
+    pub fn entity_id_by_minecraft_id(&mut self, id: MinecraftEntityId) -> Option<Entity> {
+        self.query_self::<&EntityIdIndex, _>(|entity_id_index| {
+            entity_id_index.get_by_minecraft_entity(id)
+        })
     }
 
     pub fn with_component_mut<T: Component<Mutability = Mutable>>(

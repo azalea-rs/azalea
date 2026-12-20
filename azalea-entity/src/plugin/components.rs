@@ -74,7 +74,8 @@ impl EntityBundle {
 
 /// Marker component for entities that are dead.
 ///
-/// "Dead" means that the entity has 0 health.
+/// "Dead" means that the entity has 0 health, or that the entity is a client
+/// and received a `ClientboundPlayerCombatKill` packet.
 #[derive(Clone, Component, Copy, Default)]
 pub struct Dead;
 

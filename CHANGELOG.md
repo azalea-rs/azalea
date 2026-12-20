@@ -28,7 +28,7 @@ is breaking anyways, semantic versioning is not followed.
 - Incorrect protocol implementations for various types.
 - Memory leaks in `azalea-world`. (@CaptainParis)
 - Optimize `find_blocks`. (@CaptainParis)
-- Optimized compile times in various places.
+- Optimize compile times in various places.
 - Mining with an incorrect tool did not progress mining.
 - Fluids with the same kind of fluid above did not have their height extended. (@commandblock2)
 - The pathfinder could patch paths incorrectly. (@wcy)

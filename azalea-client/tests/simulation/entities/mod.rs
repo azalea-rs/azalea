@@ -5,3 +5,4 @@ mod move_and_despawn_entity;
 mod move_despawned_entity;
 mod receive_spawn_entity_and_start_config_packet;
 mod remove_and_add_entity;
+mod zero_health_and_back;

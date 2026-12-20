@@ -65,7 +65,7 @@ impl Plugin for EntityPlugin {
                         .in_set(EntityUpdateSystems::Index),
                     (
                         debug_new_entity,
-                        add_dead,
+                        update_dead,
                         clamp_look_direction,
                         update_on_climbable,
                         (update_dimensions, update_bounding_box).chain(),
@@ -105,10 +105,12 @@ fn debug_new_entity(query: Query<(Entity, Option<&LocalEntity>), Added<Minecraft
 /// This will be present if an entity is doing the death animation.
 ///
 /// Entities that are dead cannot be revived.
-pub fn add_dead(mut commands: Commands, query: Query<(Entity, &Health), Changed<Health>>) {
+pub fn update_dead(mut commands: Commands, query: Query<(Entity, &Health), Changed<Health>>) {
     for (entity, health) in query.iter() {
         if **health <= 0.0 {
             commands.entity(entity).insert(Dead);
+        } else {
+            commands.entity(entity).remove::<Dead>();
         }
     }
 }
