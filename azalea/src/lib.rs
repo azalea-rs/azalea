@@ -1,3 +1,9 @@
+#![doc(
+    // looks too small :(
+    // we should make an azalea svg or something maybe
+    // html_logo_url = "https://github.com/azalea-rs/azalea/assets/27899617/b98a42df-5cf0-4d1f-ae7c-ecca333e3cab",
+    html_favicon_url = "https://github.com/azalea-rs/azalea/assets/27899617/b98a42df-5cf0-4d1f-ae7c-ecca333e3cab"
+)]
 #![doc = include_str!("../README.md")]
 #![feature(type_changing_struct_update)]
 

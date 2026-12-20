@@ -6,15 +6,17 @@ There are three block types, used for different things. You can (mostly) convert
 
 ## `BlockState` struct
 
-[`BlockState`] is a struct containing the numerical protocol ID of a block state. This is how blocks are stored in the world.
+[`BlockState`] is a compact type that internally only stores the numerical ID of
+a block state. This is how blocks are generally represented in-memory, such as
+when storing chunks.
 
 ```
-# use azalea_block::BlockState;
+# use azalea_block::{BlockState, properties};
 let block_state: BlockState = azalea_block::blocks::CobblestoneWall {
-    east: azalea_block::properties::WallEast::Low,
-    north: azalea_block::properties::WallNorth::Low,
-    south: azalea_block::properties::WallSouth::Low,
-    west: azalea_block::properties::WallWest::Low,
+    east: properties::WallEast::Low,
+    north: properties::WallNorth::Low,
+    south: properties::WallSouth::Low,
+    west: properties::WallWest::Low,
     up: false,
     waterlogged: false,
 }
@@ -29,7 +31,7 @@ let block_state: BlockState = BlockKind::Jukebox.into();
 
 ## `BlockTrait`
 
-The [`BlockTrait`] trait represents a type of a block. With [`BlockTrait`], you can get some extra things like the string block ID and some information about the block's behavior. Also, the structs that implement the trait contain the block attributes as fields so it's more convenient to get them.
+The [`BlockTrait`] trait represents a type of a block. With [`BlockTrait`], you can get some extra things like the string block ID and some information about the block's behavior. Also, the structs that implement the trait contain the block attributes as fields, which may make them more convenient to access.
 If for some reason you don't want `BlockTrait`, set `default-features = false`.
 
 ```

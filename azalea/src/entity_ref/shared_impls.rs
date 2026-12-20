@@ -40,7 +40,9 @@ impl_entity_functions! {
     ///
     /// This is a shortcut for `**bot.component::<Position>()?`.
     ///
-    /// To get the client's eye position, use [`Self::eye_position`].
+    /// To get the client's eye position, use [`Self::eye_position`]. If you
+    /// only need per-block coordinate precision, [`Self::block_pos`] is also
+    /// available.
     ///
     /// Note that this value is given a default of [`Vec3::ZERO`] when it
     /// receives the login packet, its true position may be set ticks
@@ -49,7 +51,9 @@ impl_entity_functions! {
     /// Get the entity's position in the world, which is the same as its feet
     /// position.
     ///
-    /// To get the client's eye position, use [`Self::eye_position`].
+    /// To get the entity's eye position, use [`Self::eye_position`]. If you
+    /// only need per-block coordinate precision, [`Self::block_pos`] is also
+    /// available.
     ///
     /// Also see [`Client::position`].
     pub fn position(&self) -> AzaleaResult<Vec3> {

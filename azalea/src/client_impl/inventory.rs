@@ -30,6 +30,8 @@ impl Client {
     /// This will run next `Update`, so you might want to call
     /// `bot.wait_updates(1)` after calling this if you're using `azalea`.
     ///
+    /// Also see [`Self::hold`].
+    ///
     /// # Panics
     ///
     /// This will panic if `new_hotbar_slot_index` is not in the range 0..=8.

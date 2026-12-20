@@ -104,15 +104,21 @@ impl Identifier {
             Identifier::default()
         }
     }
+    /// Create a new identifier from the given static string.
+    ///
+    /// This should generally be preferred to [`Self::new`] if you're making an
+    /// [`Identifier`] statically.
+    ///
+    /// This will fail to compile if the identifier is invalid.
     pub const fn const_new(s: &'static str) -> Self {
         assert!(s.is_ascii());
-        Self::const_new_unchecked(maybe_strip_default_namespace(s))
-    }
-    pub const fn const_new_unchecked(inner: &'static str) -> Self {
+        let inner = maybe_strip_default_namespace(s);
+
         let (colon_idx, inner) = find_colon_index(inner);
         if !Self::validate(inner.len(), colon_idx) {
             panic!("invalid identifier");
         }
+
         unsafe { Self::from_raw_parts(false, colon_idx, inner.len(), inner.as_ptr()) }
     }
 

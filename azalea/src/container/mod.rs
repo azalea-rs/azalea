@@ -284,6 +284,7 @@ impl Client {
         Ok(self.component::<Inventory>()?.held_item().clone())
     }
 
+    /// Returns all 9 [`ItemStack`]s in the client's hotbar.
     pub fn hotbar(&self) -> AzaleaResult<[ItemStack; 9]> {
         let menu = self.menu()?;
         let r = menu.slots()[menu.hotbar_slots_range()].to_vec();

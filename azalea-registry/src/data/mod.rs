@@ -2,7 +2,7 @@
 //!
 //! These registries are sent to us by the server on join.
 
-pub mod data_registry_macro;
+mod data_registry_macro;
 pub mod resolving;
 
 use azalea_buf::{AzBuf, AzBufVar};
