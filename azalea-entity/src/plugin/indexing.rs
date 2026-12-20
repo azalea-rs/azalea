@@ -186,7 +186,8 @@ pub fn insert_entity_chunk_position(
 
 /// Despawn entities that aren't being loaded by anything.
 #[allow(clippy::type_complexity)]
-pub fn remove_despawned_entities_from_indexes(
+pub fn remove_despawned_entity_from_indexes(
+    event: On<Insert<LoadedBy>>,
     mut commands: Commands,
     mut entity_uuid_index: ResMut<EntityUuidIndex>,
     worlds: Res<Worlds>,
@@ -199,46 +200,54 @@ pub fn remove_despawned_entities_from_indexes(
             &WorldName,
             &LoadedBy,
         ),
-        (Changed<LoadedBy>, Without<LocalEntity>),
+        Without<LocalEntity>,
     >,
     mut entity_id_index_query: Query<&mut EntityIdIndex>,
 ) {
-    for (entity, uuid, minecraft_id, chunk_pos, world_name, loaded_by) in &query {
-        let Some(world_lock) = worlds.get(world_name) else {
-            // the world isn't even loaded by any of our clients, so we can
-            // safely delete the entity
-            debug!("Despawned entity {entity:?} because it's in a world that isn't loaded anymore");
+    let Ok((entity, uuid, minecraft_id, chunk_pos, world_name, loaded_by)) =
+        query.get(event.entity)
+    else {
+        debug!(
+            "LoadedBy was inserted for an invalid entity {}, that entity might just been another client though so it's probably fine",
+            event.entity
+        );
+        return;
+    };
 
-            despawn_entity(
-                entity,
-                **uuid,
-                *minecraft_id,
-                **chunk_pos,
-                None,
-                &mut commands,
-                &mut entity_uuid_index,
-                &mut entity_id_index_query,
-            );
-            continue;
-        };
+    let Some(world_lock) = worlds.get(world_name) else {
+        // the world isn't even loaded by any of our clients, so we can
+        // safely delete the entity
+        debug!("Despawned entity {entity:?} because it's in a world that isn't loaded anymore");
 
-        // if the entity is being loaded by any of our clients, don't despawn it
-        if !loaded_by.is_empty() {
-            continue;
-        }
-
-        let mut world = world_lock.write();
         despawn_entity(
             entity,
             **uuid,
             *minecraft_id,
             **chunk_pos,
-            Some(&mut world),
+            None,
             &mut commands,
             &mut entity_uuid_index,
             &mut entity_id_index_query,
         );
+        return;
+    };
+
+    // if the entity is being loaded by any of our clients, don't despawn it
+    if !loaded_by.is_empty() {
+        return;
     }
+
+    let mut world = world_lock.write();
+    despawn_entity(
+        entity,
+        **uuid,
+        *minecraft_id,
+        **chunk_pos,
+        Some(&mut world),
+        &mut commands,
+        &mut entity_uuid_index,
+        &mut entity_id_index_query,
+    );
 }
 
 #[allow(clippy::too_many_arguments)]
@@ -338,5 +347,21 @@ pub fn add_entity_to_indexes(
     if let Some(uuid) = entity_uuid {
         // per-world uuid index
         entity_uuid_index.insert(uuid, ecs_entity);
+    }
+}
+
+pub type LoadedByQuery<'world, 'state, 'a> =
+    Query<'world, 'state, (Entity, &'a LoadedBy), Without<LocalEntity>>;
+pub fn unload_all_entities_for_client(
+    commands: &mut Commands,
+    loaded_by_query: &LoadedByQuery,
+    player: Entity,
+) {
+    for (loaded_entity, loaded_by) in loaded_by_query.iter() {
+        // this is immutable because bevy only lets us have
+        // observers on insert rather than mutate
+        let mut loaded_by = loaded_by.clone();
+        loaded_by.remove(&player);
+        commands.entity(loaded_entity).insert(loaded_by);
     }
 }

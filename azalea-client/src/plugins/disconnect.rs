@@ -2,7 +2,8 @@
 
 use azalea_chat::FormattedText;
 use azalea_entity::{
-    EntityBundle, HasClientLoaded, InLoadedChunk, LocalEntity, metadata::PlayerMetadataBundle,
+    EntityBundle, HasClientLoaded, InLoadedChunk, LocalEntity, indexing::LoadedByQuery,
+    metadata::PlayerMetadataBundle,
 };
 use bevy_app::{App, Plugin, PostUpdate};
 use bevy_ecs::prelude::*;
@@ -88,11 +89,15 @@ pub struct RemoveOnDisconnectBundle {
 pub fn remove_components_from_disconnected_players(
     mut commands: Commands,
     mut events: MessageReader<DisconnectEvent>,
-    mut loaded_by_query: Query<&mut azalea_entity::LoadedBy>,
+    loaded_by_query: LoadedByQuery,
 ) {
-    for DisconnectEvent { entity, reason } in events.read() {
+    for DisconnectEvent {
+        entity: player_entity,
+        reason,
+    } in events.read()
+    {
         info!(
-            "A client {entity:?} was disconnected{}",
+            "A client {player_entity:?} was disconnected{}",
             if let Some(reason) = reason {
                 format!(": {reason}")
             } else {
@@ -100,7 +105,7 @@ pub fn remove_components_from_disconnected_players(
             }
         );
         commands
-            .entity(*entity)
+            .entity(*player_entity)
             .remove::<RemoveOnDisconnectBundle>();
         // note that we don't remove the client from the ECS, so if they decide
         // to reconnect they'll keep their state
@@ -108,9 +113,11 @@ pub fn remove_components_from_disconnected_players(
         // now we have to remove ourselves from the LoadedBy for every entity.
         // in theory this could be inefficient if we have massive swarms... but
         // in practice this is fine.
-        for mut loaded_by in &mut loaded_by_query.iter_mut() {
-            loaded_by.remove(entity);
-        }
+        azalea_entity::indexing::unload_all_entities_for_client(
+            &mut commands,
+            &loaded_by_query,
+            *player_entity,
+        );
     }
 }
 

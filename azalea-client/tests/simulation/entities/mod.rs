@@ -4,3 +4,4 @@ mod despawn_entities_when_changing_dimension;
 mod move_and_despawn_entity;
 mod move_despawned_entity;
 mod receive_spawn_entity_and_start_config_packet;
+mod remove_and_add_entity;

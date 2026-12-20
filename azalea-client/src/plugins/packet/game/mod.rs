@@ -11,7 +11,7 @@ use azalea_entity::{
     Dead, EntityBundle, EntityKindComponent, HasClientLoaded, LoadedBy, LocalEntity, LookDirection,
     Physics, PlayerAbilities, Position,
     effect_events::{AddEffectEvent, RemoveEffectsEvent},
-    indexing::{EntityIdIndex, EntityUuidIndex},
+    indexing::{EntityIdIndex, EntityUuidIndex, LoadedByQuery, unload_all_entities_for_client},
     inventory::Inventory,
     metadata::{Health, apply_metadata},
 };
@@ -222,7 +222,6 @@ impl GamePacketHandler<'_> {
                     &GameProfileComponent,
                     &ClientInformation,
                     Option<&mut WorldName>,
-                    Option<&mut LoadedBy>,
                     &mut EntityIdIndex,
                     &mut WorldHolder,
                 ),
@@ -231,7 +230,7 @@ impl GamePacketHandler<'_> {
             MessageWriter<WorldLoadedEvent>,
             ResMut<Worlds>,
             ResMut<EntityUuidIndex>,
-            Query<&mut LoadedBy, Without<LocalEntity>>,
+            LoadedByQuery,
         )>(
             self.ecs,
             |(
@@ -240,13 +239,12 @@ impl GamePacketHandler<'_> {
                 mut world_loaded_events,
                 mut worlds,
                 mut entity_uuid_index,
-                mut loaded_by_query,
+                loaded_by_query,
             )| {
                 let (
                     game_profile,
                     client_information,
                     world_name,
-                    loaded_by,
                     mut entity_id_index,
                     mut world_holder,
                 ) = query.get_mut(self.player).unwrap();
@@ -328,18 +326,7 @@ impl GamePacketHandler<'_> {
                 );
 
                 // every entity is now unloaded by this player
-                for mut loaded_by in &mut loaded_by_query.iter_mut() {
-                    loaded_by.remove(&self.player);
-                }
-
-                // update or insert loaded_by
-                if let Some(mut loaded_by) = loaded_by {
-                    loaded_by.insert(self.player);
-                } else {
-                    commands
-                        .entity(self.player)
-                        .insert(LoadedBy(HashSet::from_iter(vec![self.player])));
-                }
+                unload_all_entities_for_client(&mut commands, &loaded_by_query, self.player);
             },
         );
     }
@@ -578,7 +565,7 @@ impl GamePacketHandler<'_> {
         as_system::<(
             Commands,
             Query<(&mut EntityIdIndex, Option<&WorldName>, Option<&TabList>)>,
-            Query<&mut LoadedBy>,
+            Query<&LoadedBy>,
             Query<Entity>,
             Res<Worlds>,
             ResMut<EntityUuidIndex>,
@@ -607,7 +594,7 @@ impl GamePacketHandler<'_> {
                 let world = worlds.get(world_name).unwrap();
                 if let Some(&ecs_entity) = world.read().entity_by_id.get(&entity_id) {
                     // entity already exists
-                    let Ok(mut loaded_by) = loaded_by_query.get_mut(ecs_entity) else {
+                    let Ok(loaded_by) = loaded_by_query.get_mut(ecs_entity) else {
                         // LoadedBy for this entity isn't in the ecs! figure out
                         // what went wrong and print an error
 
@@ -624,7 +611,9 @@ impl GamePacketHandler<'_> {
                         }
                         return;
                     };
+                    let mut loaded_by = loaded_by.clone();
                     loaded_by.insert(self.player);
+                    commands.entity(ecs_entity).insert(loaded_by);
 
                     // per-client id index
                     entity_id_index.insert(entity_id, ecs_entity);
@@ -951,9 +940,9 @@ impl GamePacketHandler<'_> {
     pub fn remove_entities(&mut self, p: &ClientboundRemoveEntities) {
         debug!("Got remove entities packet {p:?}");
 
-        as_system::<(Query<&mut EntityIdIndex>, Query<&mut LoadedBy>)>(
+        as_system::<(Commands, Query<&mut EntityIdIndex>, Query<&LoadedBy>)>(
             self.ecs,
-            |(mut query, mut entity_query)| {
+            |(mut commands, mut query, entity_query)| {
                 let Ok(mut entity_id_index) = query.get_mut(self.player) else {
                     warn!("our local player doesn't have EntityIdIndex");
                     return;
@@ -966,21 +955,25 @@ impl GamePacketHandler<'_> {
                         );
                         continue;
                     };
-                    let Ok(mut loaded_by) = entity_query.get_mut(entity) else {
+                    let Ok(loaded_by) = entity_query.get(entity) else {
                         warn!(
                             "tried to despawn entity {id} but it doesn't have a LoadedBy component",
                         );
                         continue;
                     };
 
-                    // the `remove_despawned_entities_from_indexes` system will
+                    // the `remove_despawned_entity_from_indexes` event will
                     // despawn the entity if it's not loaded by anything anymore
 
                     // also we can't just ecs.despawn because if we're in a
                     // swarm then the entity might still be loaded by another
                     // client
 
+                    // this is immutable because bevy only lets us have
+                    // observers on insert rather than mutate
+                    let mut loaded_by = loaded_by.clone();
                     loaded_by.remove(&self.player);
+                    commands.entity(entity).insert(loaded_by);
                 }
             },
         );
@@ -1390,10 +1383,10 @@ impl GamePacketHandler<'_> {
             >,
             MessageWriter<_>,
             ResMut<Worlds>,
-            Query<&mut LoadedBy, Without<LocalEntity>>,
+            LoadedByQuery,
         )>(
             self.ecs,
-            |(mut commands, mut query, mut events, mut worlds, mut loaded_by_query)| {
+            |(mut commands, mut query, mut events, mut worlds, loaded_by_query)| {
                 let Ok((
                     mut world_holder,
                     minecraft_entity_id,
@@ -1448,9 +1441,7 @@ impl GamePacketHandler<'_> {
                 world_holder.shared = weak_world;
 
                 // every entity is now unloaded by this player
-                for mut loaded_by in &mut loaded_by_query.iter_mut() {
-                    loaded_by.remove(&self.player);
-                }
+                unload_all_entities_for_client(&mut commands, &loaded_by_query, self.player);
 
                 // this resets a bunch of our components like physics and stuff
                 let entity_bundle = EntityBundle::new(

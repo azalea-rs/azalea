@@ -17,7 +17,7 @@ use azalea_registry::{
     tags::blocks::{CLIMBABLE, TRAPDOORS},
 };
 use azalea_world::{ChunkStorage, WorldName, Worlds};
-use bevy_app::{App, Plugin, PostUpdate, Update};
+use bevy_app::{App, Plugin, Update};
 use bevy_ecs::prelude::*;
 pub use components::*;
 use derive_more::{Deref, DerefMut};
@@ -36,8 +36,6 @@ use crate::{
 pub enum EntityUpdateSystems {
     /// Create search indexes for entities.
     Index,
-    /// Remove despawned entities from search indexes.
-    Deindex,
 }
 
 /// A Bevy [`SystemSet`] for post travel update for dimension and boundingbox
@@ -48,46 +46,46 @@ pub struct EntityGeometryUpdateSystems;
 pub struct EntityPlugin;
 impl Plugin for EntityPlugin {
     fn build(&self, app: &mut App) {
+        // TODO: should we move the rest of our indexing stuff into
+        // observers?
+
         // entities get added pre-update
         // added to indexes during update (done by this plugin)
         // modified during update
-        // despawned post-update (done by this plugin)
-        app.add_systems(
-            PostUpdate,
-            indexing::remove_despawned_entities_from_indexes.in_set(EntityUpdateSystems::Deindex),
-        )
-        .add_systems(
-            Update,
-            (
+        // despawned in observers (done by this plugin)
+        app.add_observer(indexing::remove_despawned_entity_from_indexes)
+            .add_systems(
+                Update,
                 (
-                    indexing::update_entity_chunk_positions,
-                    indexing::insert_entity_chunk_position,
-                )
-                    .chain()
-                    .in_set(EntityUpdateSystems::Index),
-                (
-                    debug_new_entity,
-                    add_dead,
-                    clamp_look_direction,
-                    update_on_climbable,
-                    (update_dimensions, update_bounding_box).chain(),
-                    update_crouching,
+                    (
+                        indexing::update_entity_chunk_positions,
+                        indexing::insert_entity_chunk_position,
+                    )
+                        .chain()
+                        .in_set(EntityUpdateSystems::Index),
+                    (
+                        debug_new_entity,
+                        add_dead,
+                        clamp_look_direction,
+                        update_on_climbable,
+                        (update_dimensions, update_bounding_box).chain(),
+                        update_crouching,
+                    ),
                 ),
-            ),
-        )
-        .add_systems(
-            GameTick,
-            (
-                update_in_loaded_chunk,
-                update_fluid_on_eyes,
-                (update_dimensions, update_bounding_box)
-                    .chain()
-                    .in_set(EntityGeometryUpdateSystems),
-            ),
-        )
-        .add_observer(handle_add_effect)
-        .add_observer(handle_remove_effects)
-        .init_resource::<EntityUuidIndex>();
+            )
+            .add_systems(
+                GameTick,
+                (
+                    update_in_loaded_chunk,
+                    update_fluid_on_eyes,
+                    (update_dimensions, update_bounding_box)
+                        .chain()
+                        .in_set(EntityGeometryUpdateSystems),
+                ),
+            )
+            .add_observer(handle_add_effect)
+            .add_observer(handle_remove_effects)
+            .init_resource::<EntityUuidIndex>();
     }
 }
 
@@ -203,14 +201,18 @@ fn is_trapdoor_usable_as_ladder(
     true
 }
 
-/// The local clients that have this entity loaded.
+/// The set of clients that have this entity loaded.
 ///
 /// This is used for making sure entities aren't unloaded incorrectly when in
 /// shared worlds.
 ///
-/// If this is empty, the entity will be removed from the ECS. If it's not
-/// present on an entity, then that entity won't be unloaded.
+/// If this is empty (and the entity isn't one of our clients), then that entity
+/// will be removed from the ECS. If the component just isn't present on an
+/// entity, then that entity won't be unloaded.
 #[derive(Clone, Component, Deref, DerefMut, Default)]
+// this is immutable because bevy observers don't support triggering on mutation, but do support
+// triggering on insertion. we use this to have indices that update immediately on change
+#[component(immutable)]
 pub struct LoadedBy(pub HashSet<Entity>);
 
 pub fn clamp_look_direction(mut query: Query<&mut LookDirection>) {
