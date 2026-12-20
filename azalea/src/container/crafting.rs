@@ -1,3 +1,9 @@
+//! Things related to crafting while inside of a container.
+//!
+//! See [`Client::open_crafting_table_at`].
+//!
+//! [`Client::open_crafting_table_at`]: crate::Client::open_crafting_table_at
+
 use std::ops::{Deref, RangeInclusive};
 
 use azalea_registry::{

@@ -104,7 +104,7 @@ impl SwarmBuilder<NoState, NoSwarmState, (), ()> {
     ///         azalea::DefaultPlugins
     ///             .build()
     ///             .disable::<azalea::chat_signing::ChatSigningPlugin>(),
-    /// ));
+    ///     ));
     /// # swarm_builder.set_handler(handle).set_swarm_handler(swarm_handle);
     /// # #[derive(Clone, Component, Default)]
     /// # pub struct State;

@@ -26,7 +26,7 @@ pub type BlockStateIntegerRepr = u16;
 ///
 /// Note that this type is internally either a `u16` or `u32`, depending on
 /// [`BlockStateIntegerRepr`].
-#[derive(Clone, Copy, Default, Eq, Hash, PartialEq)]
+#[derive(Clone, Copy, Default, Eq, Hash, PartialEq, PartialOrd, Ord)]
 pub struct BlockState {
     id: BlockStateIntegerRepr,
 }

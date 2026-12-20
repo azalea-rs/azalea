@@ -183,11 +183,11 @@ pub fn find_blocks_in_chunk(
                 }
             }
             palette => {
-                // resolve each palette id once so the scan below doesn't hash
-                // every block
+                // resolve each palette id once so the scan below doesn't do a
+                // lookup for every block
                 let matches = (0..1usize << states.bits_per_entry)
                     .map(|id| block_states.contains(&palette.value_for(id)))
-                    .collect::<Vec<_>>();
+                    .collect::<Box<[bool]>>();
                 if !matches.contains(&true) {
                     continue;
                 }

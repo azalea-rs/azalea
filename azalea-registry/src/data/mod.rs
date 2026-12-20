@@ -2548,10 +2548,6 @@ enum Recipe => "recipe" {
 }
 
 data_registry! {
-/// An opaque biome identifier.
-///
-/// You'll probably want to resolve this into its name before using it, by
-/// using `Client::with_resolved_registry` or a similar function.
 enum Biome => "worldgen/biome" {
     Badlands => "badlands",
     BambooJungle => "bamboo_jungle",

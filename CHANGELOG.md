@@ -21,11 +21,13 @@ is breaking anyways, semantic versioning is not followed.
 - The old `RegistryTag` statics were replaced with simple `TagKey` references.
 - `Identifier`, `ItemStack`, `TagContents` are now cheaper to clone.
 - Merged implementations for identical packets in different states/modules.
+- Replace `bevy_log::LogPlugin` with `azalea::logging::LogPlugin`.
 
 ### Fixed
 
 - Incorrect protocol implementations for various types.
 - Memory leaks in `azalea-world`. (@CaptainParis)
+- Optimize `find_blocks`. (@CaptainParis)
 - Optimized compile times in various places.
 - Mining with an incorrect tool did not progress mining.
 - Fluids with the same kind of fluid above did not have their height extended. (@commandblock2)

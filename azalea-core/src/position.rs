@@ -540,7 +540,6 @@ impl ChunkPos {
 }
 impl Add<ChunkPos> for ChunkPos {
     type Output = Self;
-
     fn add(self, rhs: Self) -> Self::Output {
         Self {
             x: self.x + rhs.x,
@@ -550,7 +549,6 @@ impl Add<ChunkPos> for ChunkPos {
 }
 impl Add<ChunkBlockPos> for ChunkPos {
     type Output = BlockPos;
-
     fn add(self, rhs: ChunkBlockPos) -> Self::Output {
         BlockPos {
             x: self.x * 16 + rhs.x as i32,
