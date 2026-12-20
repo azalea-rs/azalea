@@ -37,7 +37,7 @@ async fn swarm_handle(swarm: Swarm, event: SwarmEvent, state: SwarmState) -> eyr
     match event {
         SwarmEvent::Tick => {
             if let Some(target_entity) =
-                swarm.entity_by::<With<Player>>(|profile: &&GameProfileComponent| {
+                swarm.entity_by::<With<Player>>(|profile: &GameProfileComponent| {
                     profile.name == "Herobrine"
                 })
             {

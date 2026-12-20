@@ -172,7 +172,7 @@ checksum = "107d767ae7f210ff0fc54d5c3a5b82d419af40bac5d038cc0a8a85c1c9720d0c"
 
 [[package]]
 name = "azalea"
-version = "0.17.0+mc26.4.1"
+version = "0.18.0+mc26.4.1"
 dependencies = [
  "azalea-auth",
  "azalea-block",
@@ -212,7 +212,7 @@ dependencies = [
 
 [[package]]
 name = "azalea-auth"
-version = "0.17.0+mc26.4.1"
+version = "0.18.0+mc26.4.1"
 dependencies = [
  "azalea-buf",
  "azalea-codec",
@@ -234,7 +234,7 @@ dependencies = [
 
 [[package]]
 name = "azalea-block"
-version = "0.17.0+mc26.4.1"
+version = "0.18.0+mc26.4.1"
 dependencies = [
  "azalea-block-macros",
  "azalea-buf",
@@ -246,7 +246,7 @@ dependencies = [
 
 [[package]]
 name = "azalea-block-macros"
-version = "0.17.0+mc26.4.1"
+version = "0.18.0+mc26.4.1"
 dependencies = [
  "proc-macro2",
  "quote",
@@ -255,7 +255,7 @@ dependencies = [
 
 [[package]]
 name = "azalea-brigadier"
-version = "0.17.0+mc26.4.1"
+version = "0.18.0+mc26.4.1"
 dependencies = [
  "azalea-buf",
  "azalea-chat",
@@ -266,7 +266,7 @@ dependencies = [
 
 [[package]]
 name = "azalea-buf"
-version = "0.17.0+mc26.4.1"
+version = "0.18.0+mc26.4.1"
 dependencies = [
  "azalea-buf-macros",
  "azalea-codec",
@@ -281,7 +281,7 @@ dependencies = [
 
 [[package]]
 name = "azalea-buf-macros"
-version = "0.17.0+mc26.4.1"
+version = "0.18.0+mc26.4.1"
 dependencies = [
  "proc-macro2",
  "quote",
@@ -290,7 +290,7 @@ dependencies = [
 
 [[package]]
 name = "azalea-chat"
-version = "0.17.0+mc26.4.1"
+version = "0.18.0+mc26.4.1"
 dependencies = [
  "azalea-buf",
  "azalea-codec",
@@ -303,7 +303,7 @@ dependencies = [
 
 [[package]]
 name = "azalea-client"
-version = "0.17.0+mc26.4.1"
+version = "0.18.0+mc26.4.1"
 dependencies = [
  "async-compat",
  "azalea-auth",
@@ -342,7 +342,7 @@ dependencies = [
 
 [[package]]
 name = "azalea-codec"
-version = "0.17.0+mc26.4.1"
+version = "0.18.0+mc26.4.1"
 dependencies = [
  "azalea-codec-macros",
  "indexmap",
@@ -356,7 +356,7 @@ dependencies = [
 
 [[package]]
 name = "azalea-codec-macros"
-version = "0.17.0+mc26.4.1"
+version = "0.18.0+mc26.4.1"
 dependencies = [
  "azalea-codec",
  "proc-macro2",
@@ -367,7 +367,7 @@ dependencies = [
 
 [[package]]
 name = "azalea-core"
-version = "0.17.0+mc26.4.1"
+version = "0.18.0+mc26.4.1"
 dependencies = [
  "azalea-buf",
  "azalea-chat",
@@ -385,7 +385,7 @@ dependencies = [
 
 [[package]]
 name = "azalea-crypto"
-version = "0.17.0+mc26.4.1"
+version = "0.18.0+mc26.4.1"
 dependencies = [
  "aes",
  "azalea-buf",
@@ -405,7 +405,7 @@ dependencies = [
 
 [[package]]
 name = "azalea-entity"
-version = "0.17.0+mc26.4.1"
+version = "0.18.0+mc26.4.1"
 dependencies = [
  "azalea-block",
  "azalea-buf",
@@ -436,7 +436,7 @@ dependencies = [
 
 [[package]]
 name = "azalea-inventory"
-version = "0.17.0+mc26.4.1"
+version = "0.18.0+mc26.4.1"
 dependencies = [
  "azalea-auth",
  "azalea-buf",
@@ -455,7 +455,7 @@ dependencies = [
 
 [[package]]
 name = "azalea-inventory-macros"
-version = "0.17.0+mc26.4.1"
+version = "0.18.0+mc26.4.1"
 dependencies = [
  "proc-macro2",
  "quote",
@@ -464,7 +464,7 @@ dependencies = [
 
 [[package]]
 name = "azalea-language"
-version = "0.17.0+mc26.4.1"
+version = "0.18.0+mc26.4.1"
 dependencies = [
  "compact_str",
  "serde_json",
@@ -472,7 +472,7 @@ dependencies = [
 
 [[package]]
 name = "azalea-physics"
-version = "0.17.0+mc26.4.1"
+version = "0.18.0+mc26.4.1"
 dependencies = [
  "azalea-block",
  "azalea-core",
@@ -490,7 +490,7 @@ dependencies = [
 
 [[package]]
 name = "azalea-physics-collision"
-version = "0.17.0+mc26.4.1"
+version = "0.18.0+mc26.4.1"
 dependencies = [
  "azalea-block",
  "azalea-core",
@@ -499,7 +499,7 @@ dependencies = [
 
 [[package]]
 name = "azalea-protocol"
-version = "0.17.0+mc26.4.1"
+version = "0.18.0+mc26.4.1"
 dependencies = [
  "azalea-auth",
  "azalea-block",
@@ -540,7 +540,7 @@ dependencies = [
 
 [[package]]
 name = "azalea-protocol-macros"
-version = "0.17.0+mc26.4.1"
+version = "0.18.0+mc26.4.1"
 dependencies = [
  "proc-macro2",
  "quote",
@@ -549,7 +549,7 @@ dependencies = [
 
 [[package]]
 name = "azalea-registry"
-version = "0.17.0+mc26.4.1"
+version = "0.18.0+mc26.4.1"
 dependencies = [
  "azalea-auth",
  "azalea-block",
@@ -572,7 +572,7 @@ dependencies = [
 
 [[package]]
 name = "azalea-registry-builtin"
-version = "0.17.0+mc26.4.1"
+version = "0.18.0+mc26.4.1"
 dependencies = [
  "azalea-buf",
  "azalea-codec",
@@ -583,7 +583,7 @@ dependencies = [
 
 [[package]]
 name = "azalea-registry-macros"
-version = "0.17.0+mc26.4.1"
+version = "0.18.0+mc26.4.1"
 dependencies = [
  "quote",
  "syn 3.0.10",
@@ -591,7 +591,7 @@ dependencies = [
 
 [[package]]
 name = "azalea-world"
-version = "0.17.0+mc26.4.1"
+version = "0.18.0+mc26.4.1"
 dependencies = [
  "azalea-block",
  "azalea-buf",
