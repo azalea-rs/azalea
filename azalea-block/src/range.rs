@@ -6,7 +6,7 @@ use std::{
 
 use azalea_registry_builtin::builtin::BlockKind;
 
-use crate::{BlockState, block_state::BlockStateIntegerRepr};
+use crate::{BlockState, BlockStateIntegerRepr};
 
 /// A set of [`BlockState`]s.
 ///

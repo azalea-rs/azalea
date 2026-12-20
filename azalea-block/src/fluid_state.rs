@@ -1,6 +1,6 @@
 use azalea_registry_builtin::builtin::BlockKind;
 
-use crate::block_state::{BlockState, BlockStateIntegerRepr};
+use crate::{BlockState, BlockStateIntegerRepr};
 
 #[derive(Clone, Debug)]
 pub struct FluidState {

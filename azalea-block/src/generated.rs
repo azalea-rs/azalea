@@ -6,8 +6,8 @@ use azalea_block_macros::make_block_states;
 use azalea_registry_builtin::builtin::BlockKind;
 
 use crate::{
-    BlockBehavior, BlockState, BlockStates, BlockTrait, InvalidPropertyError, Property,
-    block_state::BlockStateIntegerRepr,
+    BlockBehavior, BlockState, BlockStateIntegerRepr, BlockStates, BlockTrait,
+    InvalidPropertyError, Property,
 };
 
 make_block_states! {

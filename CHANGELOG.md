@@ -10,16 +10,26 @@ is breaking anyways, semantic versioning is not followed.
 
 ### Added
 
-- The default vanilla tags are now parsed into a `VANILLA_TAGS` static.
-- Easier inventory operations with `SlotRef`.
 - Functions for crafting vanilla recipes from a `Client`.
+- Easier inventory operations with `SlotRef`.
+- The default vanilla tags are now parsed into a `VANILLA_TAGS` static.
+- New `Client::tags` function for returning the server's tags.
 
 ### Changed
 
+- Update to Minecraft 26.4.1.
 - The old `RegistryTag` statics were replaced with simple `TagKey` references.
-- `Identifier` and `ItemStack` are now cheaper to clone.
+- `Identifier`, `ItemStack`, `TagContents` are now cheaper to clone.
+- Merged implementations for identical packets in different states/modules.
 
 ### Fixed
+
+- Incorrect protocol implementations for various types.
+- Memory leaks in `azalea-world`. (@CaptainParis)
+- Optimized compile times in various places.
+- Mining with an incorrect tool did not progress mining.
+- Fluids with the same kind of fluid above did not have their height extended. (@commandblock2)
+- The pathfinder could patch paths incorrectly. (@wcy)
 
 ## [0.17.0+mc26.4] - 2026-12-12
 

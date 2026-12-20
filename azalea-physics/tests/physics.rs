@@ -1,7 +1,7 @@
 use std::sync::Arc;
 
 use azalea_block::{
-    BlockState, block_state::BlockStateIntegerRepr, fluid_state::to_or_from_legacy_fluid_level,
+    BlockState, BlockStateIntegerRepr, fluid_state::to_or_from_legacy_fluid_level,
     properties::WaterLevel,
 };
 use azalea_core::{
