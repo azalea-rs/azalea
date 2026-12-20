@@ -7,7 +7,8 @@ use crate::{
 };
 
 #[derive(Clone, Debug, PartialEq, Codec)]
-// #[codec(virt(#[codec(rename = "type", optional_always_present)] kind: StringLiteral<"object">))]
+// #[codec(virt(#[codec(rename = "type", optional_always_present)] kind:
+// StringLiteral<"object">))]
 pub struct ObjectComponent {
     #[codec(flatten)]
     pub object: ObjectInfo,

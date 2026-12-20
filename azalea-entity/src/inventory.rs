@@ -576,8 +576,14 @@ impl Inventory {
         if !self.menu().may_pickup(slot) {
             return None;
         }
-        let mut slot_item = self.menu().slot(slot)?.clone();
-        if !self.menu().allow_modification(slot) && limit < slot_item.count() {
+
+        let menu = self.menu_mut();
+        if !menu.allow_modification(slot) {
+            return None;
+        }
+
+        let slot_item = menu.slot_mut(slot)?;
+        if limit < slot_item.count() {
             return None;
         }
 
@@ -588,10 +594,6 @@ impl Inventory {
         // vanilla calls .remove here but i think it has the same behavior as
         // split?
         let removed = slot_item.split(count as u32);
-
-        if removed.is_present() && slot_item.is_empty() {
-            *self.menu_mut().slot_mut(slot).unwrap() = ItemStack::Empty;
-        }
 
         Some(removed)
     }
@@ -697,7 +699,6 @@ mod tests {
         let spruce_planks = ItemStack::new(ItemKind::SprucePlanks, 4);
 
         let mut inventory = Inventory {
-            inventory_menu: Box::new(Menu::Player(azalea_inventory::Player::default())),
             id: 1,
             container_menu: Some(Box::new(Menu::Crafting {
                 result: spruce_planks.clone(),
@@ -705,17 +706,11 @@ mod tests {
                 grid: SlotList::default(),
                 player: SlotList::default(),
             })),
-            container_menu_title: None,
-            carried: ItemStack::Empty,
-            state_id: 0,
-            quick_craft_status: QuickCraftStatusKind::Start,
-            quick_craft_kind: QuickCraftKind::Middle,
-            quick_craft_slots: HashSet::new(),
-            selected_hotbar_slot: 0,
+            ..Default::default()
         };
 
         inventory.simulate_click(
-            &ClickOperation::QuickMove(QuickMoveClick::Left { slot: 0 }),
+            &QuickMoveClick::Left { slot: 0 }.into(),
             &PlayerAbilities::default(),
         );
 
@@ -725,5 +720,33 @@ mod tests {
             &new_slots[*Menu::CRAFTING_PLAYER_SLOTS.start()],
             &spruce_planks
         );
+    }
+
+    #[test]
+    fn test_simulate_right_click() {
+        let mut inventory_slots = SlotList::default();
+
+        inventory_slots[0] = ItemStack::new(ItemKind::Azalea, 64);
+
+        let mut inventory = Inventory {
+            inventory_menu: Box::new(Menu::Player(azalea_inventory::Player {
+                inventory: inventory_slots,
+                ..Default::default()
+            })),
+            ..Default::default()
+        };
+
+        let inventory_slots_start = *azalea_inventory::Player::INVENTORY_SLOTS.start();
+        inventory.simulate_click(
+            &ClickOperation::right_click(inventory_slots_start),
+            &PlayerAbilities::default(),
+        );
+
+        let new_slots = inventory.menu().slots();
+        assert_eq!(
+            &new_slots[inventory_slots_start],
+            &ItemStack::new(ItemKind::Azalea, 32)
+        );
+        assert_eq!(inventory.carried, ItemStack::new(ItemKind::Azalea, 32));
     }
 }

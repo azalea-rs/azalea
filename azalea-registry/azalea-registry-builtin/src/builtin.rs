@@ -4976,6 +4976,7 @@ enum BlockKind => "minecraft:block" {
     CaveVines => "cave_vines",
     CaveVinesPlant => "cave_vines_plant",
     SporeBlossom => "spore_blossom",
+    /// ❤️
     Azalea => "azalea",
     FloweringAzalea => "flowering_azalea",
     MossCarpet => "moss_carpet",
@@ -6131,6 +6132,7 @@ enum ItemKind => "minecraft:item" {
     Fern => "fern",
     Bush => "bush",
     RedShrub => "red_shrub",
+    /// ❤️
     Azalea => "azalea",
     FloweringAzalea => "flowering_azalea",
     DeadBush => "dead_bush",

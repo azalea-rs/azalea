@@ -48,21 +48,37 @@ def generate_builtin_registries(registries: dict):
         for variant_name, _variant in registry_entries:
             variant_name = identifier_to_path(variant_name)
             variant_struct_name = to_camel_case(variant_name)
-            registry_code.append(f'\t{variant_struct_name} => "{variant_name}",')
+            registry_code.append(f'    {variant_struct_name} => "{variant_name}",')
         registry_code.append("}")
 
         # when we find a "registry! {" line, find the next line that starts
         # with "enum <name>" and replace that until we find a line that's "}"
         found = False
         in_registry_macro = False
+        # map like {'    Azalea => "azalea",': ['/// ❤️']}
+        line_attributes = {}
         for i, line in enumerate(list(code)):
             if not in_registry_macro and line == "registry! {":
                 in_registry_macro = True
             elif in_registry_macro and line == registry_code[0]:
                 # found it, now delete until we get to "}"
+                code.pop(i)
+                this_line_attributes = []
                 while code[i] != "}":
-                    code.pop(i)
-                code[i] = "\n".join(registry_code)
+                    line = code.pop(i)
+
+                    if line.startswith("    ") and "=>" in line and line.endswith(","):
+                        line_attributes[line] = this_line_attributes
+                        this_line_attributes = []
+                    else:
+                        this_line_attributes.append(line)
+
+                registry_code_with_attributes = []
+                for line in registry_code:
+                    this_line_attributes = line_attributes.get(line, [])
+                    registry_code_with_attributes.extend(this_line_attributes)
+                    registry_code_with_attributes.append(line)
+                code[i] = "\n".join(registry_code_with_attributes)
                 found = True
                 break
         if not found:
