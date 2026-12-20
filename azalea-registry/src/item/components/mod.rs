@@ -1391,7 +1391,7 @@ pub type TrimMaterial = Holder<TrimMaterialKind, DirectTrimMaterial>;
 pub struct DirectTrimPattern {
     pub asset_id: Identifier,
     pub description: FormattedText,
-    // #[codec(optional_always_present)]
+    #[codec(optional_always_present)]
     pub decal: bool,
 }
 pub type TrimPattern = Holder<TrimPatternKind, DirectTrimPattern>;
@@ -1674,12 +1674,9 @@ pub struct SignText {
     pub messages: [FormattedText; 4],
     #[codec(lenient)]
     pub filtered_messages: Option<[FormattedText; 4]>,
-    // TODO
-    // #[codec(optional_always_present)]
-    #[codec(optional)]
+    #[codec(optional_always_present)]
     pub color: DyeColor,
-    // #[codec(optional_always_present)]
-    #[codec(optional)]
+    #[codec(optional_always_present)]
     pub has_glowing_text: bool,
 }
 

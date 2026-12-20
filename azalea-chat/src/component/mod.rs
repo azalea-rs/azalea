@@ -17,7 +17,7 @@ use std::{
 
 #[cfg(all(feature = "azalea-buf", feature = "simdnbt"))]
 use azalea_buf::{AzBuf, BufReadError};
-use azalea_codec::Codec;
+use azalea_codec::{Codec, types::StringLiteral};
 #[cfg(all(feature = "azalea-buf", feature = "simdnbt"))]
 use simdnbt::owned::NbtTag;
 
@@ -31,75 +31,44 @@ use crate::{
 };
 
 /// A chat component, basically anything you can see in chat.
-#[derive(Clone, Debug, PartialEq)]
+#[derive(Clone, Debug, PartialEq, Codec)]
+#[codec(try_from = Vec<FormattedText>)]
 pub enum FormattedText {
     Text(TextComponent),
+    #[codec(virt(#[codec(optional)] r#type: StringLiteral<"translatable"> ))]
     Translatable(TranslatableComponent),
+    #[codec(virt(#[codec(optional)] r#type: StringLiteral<"keybind"> ))]
     Keybind(KeybindComponent),
+    #[codec(virt(#[codec(optional)] r#type: StringLiteral<"score"> ))]
     Score(ScoreComponent),
+    #[codec(virt(#[codec(optional)] r#type: StringLiteral<"selector"> ))]
     Selector(SelectorComponent),
+    #[codec(virt(#[codec(optional)] r#type: StringLiteral<"nbt"> ))]
     Nbt(NbtComponent),
+    #[codec(virt(#[codec(optional)] r#type: StringLiteral<"object"> ))]
     Object(ObjectComponent),
 }
-azalea_codec::impl_codec_from!(FormattedText, FormattedTextCodec, struct IncompleteFormattedText);
 
-#[derive(Codec)]
-enum FormattedTextCodec {
-    List(#[codec(with = CompactListCodec::<_>)] Vec<FormattedTextCodec>),
-    Text(TextComponent),
-    Translatable(TranslatableComponent),
-    Keybind(KeybindComponent),
-    Score(ScoreComponent),
-    Selector(SelectorComponent),
-    Nbt(NbtComponent),
-    Object(ObjectComponent),
-}
-impl From<FormattedTextCodec> for FormattedText {
-    fn from(c: FormattedTextCodec) -> Self {
-        type C = FormattedTextCodec;
-        match c {
-            C::List(c) => {
-                let num_components = c.len();
-                let mut iter = c.into_iter().map(|c| c.into());
-                let Some(first) = iter.next() else {
-                    // an empty array is parsed as an empty string component
-                    return Self::default();
-                };
-                if num_components == 1 {
-                    // putting a single component in a list just unwraps it
-                    return first;
-                }
+impl From<Vec<FormattedText>> for FormattedText {
+    fn from(c: Vec<FormattedText>) -> Self {
+        let num_components = c.len();
+        let mut iter = c.into_iter().map(|c| c.into());
+        let Some(first) = iter.next() else {
+            // an empty array is parsed as an empty string component
+            return Self::default();
+        };
+        if num_components == 1 {
+            // putting a single component in a list just unwraps it
+            return first;
+        }
 
-                let style = first.get_base().style.clone();
-                // put them all as siblings of an empty component, but copying
-                // the style of the first component
-                TextComponent::empty_with_siblings(vec![first])
-                    .with_additional_siblings(iter)
-                    .with_style(*style)
-                    .into()
-            }
-            C::Text(c) => Self::Text(c),
-            C::Translatable(c) => Self::Translatable(c),
-            C::Keybind(c) => Self::Keybind(c),
-            C::Score(c) => Self::Score(c),
-            C::Selector(c) => Self::Selector(c),
-            C::Nbt(c) => Self::Nbt(c),
-            C::Object(c) => Self::Object(c),
-        }
-    }
-}
-impl From<FormattedText> for FormattedTextCodec {
-    fn from(c: FormattedText) -> Self {
-        type C = FormattedText;
-        match c {
-            C::Text(c) => Self::Text(c),
-            C::Translatable(c) => Self::Translatable(c),
-            C::Keybind(c) => Self::Keybind(c),
-            C::Score(c) => Self::Score(c),
-            C::Selector(c) => Self::Selector(c),
-            C::Nbt(c) => Self::Nbt(c),
-            C::Object(c) => Self::Object(c),
-        }
+        let style = first.get_base().style.clone();
+        // put them all as siblings of an empty component, but copying
+        // the style of the first component
+        TextComponent::empty_with_siblings(vec![first])
+            .with_additional_siblings(iter)
+            .with_style(*style)
+            .into()
     }
 }
 
@@ -404,7 +373,7 @@ azalea_codec::impl_defaultable!(FormattedText);
 #[cfg(test)]
 mod tests {
     use serde::Deserialize;
-    use serde_json::Value;
+    use serde_json::{Value, json};
 
     use super::*;
     use crate::{component::translatable::PrimitiveOrComponent, style::TextColor};
@@ -495,12 +464,55 @@ mod tests {
     #[test]
     fn test_object() {
         let json = serde_json::json!({
-            "type": "object",
             "object": "atlas",
             // "atlas": "minecraft:blocks",
             "sprite": "block/emerald_block",
         });
         // just make sure it doesn't panic
         let _ = FormattedText::deserialize(&json).unwrap();
+    }
+
+    #[test]
+    fn test_deserialize_strings_and_arrays() {
+        let correct = TextComponent {
+            text: "asdf".into(),
+            ..Default::default()
+        }
+        .into();
+
+        let json = serde_json::json!("asdf");
+        let f = FormattedText::deserialize(&json).unwrap();
+        assert_eq!(f, correct);
+
+        let json = serde_json::json!(["asdf"]);
+        let f = FormattedText::deserialize(&json).unwrap();
+        assert_eq!(f, correct);
+
+        let json = serde_json::json!([[["asdf"]]]);
+        let f = FormattedText::deserialize(&json).unwrap();
+        assert_eq!(f, correct);
+    }
+    #[test]
+    fn test_serialize_strings() {
+        let json = TextComponent {
+            text: "asdf".into(),
+            ..Default::default()
+        }
+        .into_formatted_text()
+        .codec_write::<serde_json::Value>()
+        .unwrap();
+        assert_eq!(json, json!("asdf"));
+
+        let json = TextComponent {
+            text: "asdf".into(),
+            base: BaseComponent {
+                style: Style::empty().bold(true).into(),
+                ..Default::default()
+            },
+        }
+        .into_formatted_text()
+        .codec_write::<serde_json::Value>()
+        .unwrap();
+        assert_eq!(json, json!({ "text": "asdf", "bold": true }));
     }
 }

@@ -2,9 +2,14 @@ use std::collections::HashSet;
 
 use proc_macro::TokenStream;
 use quote::quote;
-use syn::{Attribute, Field, FieldsNamed, GenericParam, Generics, Ident, Visibility};
+use syn::{
+    Attribute, Field, FieldsNamed, GenericParam, Generics, Ident, Visibility, ext::IdentExt,
+};
 
-use crate::{attrs, derive_transparent_impl, make_try_from_impl};
+use crate::{
+    attrs::{self},
+    derive_transparent_impl, make_try_from_impl,
+};
 
 pub fn derive_codec_for_named_fields_struct(
     vis: &Visibility,
@@ -12,19 +17,13 @@ pub fn derive_codec_for_named_fields_struct(
     ident: &Ident,
     generics: &Generics,
     fields: FieldsNamed,
-) -> TokenStream {
-    let attrs = match attrs::parse_struct_attrs(attrs_slice) {
-        Ok(a) => a,
-        Err(e) => return syn::Error::into_compile_error(e).into(),
-    };
+) -> syn::Result<TokenStream> {
+    let attrs = attrs::parse_struct_attrs(attrs_slice)?;
     if attrs.transparent {
         let mut skip_fields = Vec::new();
         let mut non_skip_fields = Vec::new();
         for field in &fields.named {
-            let field_attrs = match attrs::parse_field_attrs(&field.attrs) {
-                Ok(a) => a,
-                Err(e) => return syn::Error::into_compile_error(e).into(),
-            };
+            let field_attrs = attrs::parse_field_attrs(&field.attrs)?;
             if field_attrs.skip {
                 skip_fields.push(field);
             } else {
@@ -64,36 +63,26 @@ pub fn derive_codec_for_named_fields_struct(
         __result: Ok(()),
     });
 
-    let mut virtual_fields = HashSet::new();
-    let mut new_fields = Vec::new();
-    for (virt_attrs, virt_ident, virt_ty) in attrs.virt {
-        virtual_fields.insert(virt_ident.clone());
-        // put the virtual fields before the actual ones so they get matched
-        // earlier
-        new_fields.push(Field {
-            attrs: virt_attrs,
-            vis: Visibility::Inherited,
-            modifiers: Default::default(),
-            ident: Some(virt_ident),
-            colon_token: None,
-            ty: virt_ty,
-            default: None,
-        });
-    }
+    // put the virtual fields before the actual ones so they get matched
+    // earlier
+    let mut new_fields = collect_virtual_fields(&attrs);
+    let virtual_field_idents = new_fields
+        .iter()
+        .map(|f| f.ident.clone().unwrap())
+        .collect::<HashSet<_>>();
     new_fields.extend(fields.named.clone());
     let fields = new_fields;
 
     for field in &fields {
         let field_name = field.ident.as_ref().expect("fields must be named");
         let field_type = &field.ty;
-        let field_is_virtual = virtual_fields.contains(field_name);
+        let field_is_virtual = virtual_field_idents.contains(field_name);
 
-        let attrs = match attrs::parse_field_attrs(&field.attrs) {
-            Ok(a) => a,
-            Err(e) => return syn::Error::into_compile_error(e).into(),
-        };
+        let attrs = attrs::parse_field_attrs(&field.attrs)?;
 
-        let field_name_string = attrs.rename.unwrap_or_else(|| field_name.to_string());
+        let field_name_string = attrs
+            .rename
+            .unwrap_or_else(|| field_name.unraw().to_string());
 
         if attrs.flatten {
             incomplete_struct.extend(quote! {
@@ -109,7 +98,7 @@ pub fn derive_codec_for_named_fields_struct(
                 #field_name: ::azalea_codec::error::ReadResult<#field_type>,
             });
 
-            if attrs.optional || attrs.lenient || attrs.skip {
+            if attrs.optional || attrs.lenient || attrs.skip || attrs.optional_always_present {
                 if let Some(default) = &attrs.default {
                     incomplete_struct_new.extend(quote! {
                         #field_name: Ok(#default),
@@ -257,7 +246,7 @@ pub fn derive_codec_for_named_fields_struct(
 
     let try_from_impl = make_try_from_impl(&attrs.try_from);
 
-    quote! {
+    Ok(quote! {
     #[doc(hidden)]
     #[allow(nonstandard_style)]
     #vis struct #incomplete #impl_generics {
@@ -341,5 +330,23 @@ pub fn derive_codec_for_named_fields_struct(
         }
     }
     }
-    .into()
+    .into())
+}
+
+pub fn collect_virtual_fields(attrs: &attrs::StructAttrs) -> Vec<Field> {
+    let mut virtual_fields = Vec::new();
+
+    for (virt_attrs, virt_ident, virt_ty) in attrs.virt.iter().cloned() {
+        virtual_fields.push(Field {
+            attrs: virt_attrs,
+            vis: Visibility::Inherited,
+            modifiers: Default::default(),
+            ident: Some(virt_ident),
+            colon_token: None,
+            ty: virt_ty,
+            default: None,
+        });
+    }
+
+    virtual_fields
 }

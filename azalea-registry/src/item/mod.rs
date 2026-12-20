@@ -157,9 +157,7 @@ impl ItemStack {
             ItemStack::Empty => ItemStack::Empty,
             ItemStack::Present(i) => {
                 let returning = i.split(count);
-                if i.is_empty() {
-                    *self = ItemStack::Empty;
-                }
+                self.update_empty();
                 ItemStack::Present(returning)
             }
         }

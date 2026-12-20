@@ -56,6 +56,9 @@ use crate::attrs::{parse_field_attrs, parse_struct_attrs};
 /// If `#[codec(skip)]` is set on a field, then it is always treated as default,
 /// and is never read or written.
 ///
+/// If `#[codec(optional_always_present)]` is set on a field, then it's treated
+/// as optional when reading, but is always included when writing.
+///
 /// When using any three of these attributes, you can also choose to set a
 /// `#[codec(default = ...)]`. Otherwise the `Default` implementation is used,
 /// although the type must implement
@@ -365,7 +368,7 @@ pub fn derive_codec(input: TokenStream) -> TokenStream {
         generics,
     } = parse_macro_input!(input);
 
-    match data {
+    let res = match data {
         syn::Data::Struct(syn::DataStruct { fields, .. }) => match fields {
             syn::Fields::Named(fields) => derive_struct::derive_codec_for_named_fields_struct(
                 &vis, &attrs, &ident, &generics, fields,
@@ -386,6 +389,11 @@ pub fn derive_codec(input: TokenStream) -> TokenStream {
         _ => {
             panic!("#[derive(Codec)] can only be used on structs and enums")
         }
+    };
+
+    match res {
+        Ok(r) => r,
+        Err(e) => e.into_compile_error().into(),
     }
 }
 
@@ -395,15 +403,9 @@ fn derive_transparent_impl(
     field: &Field,
     skip_fields: &[&Field],
     generics: &Generics,
-) -> TokenStream {
-    let _struct_attrs = match parse_struct_attrs(attrs) {
-        Ok(a) => a,
-        Err(e) => return e.into_compile_error().into(),
-    };
-    let field_attrs = match parse_field_attrs(&field.attrs) {
-        Ok(a) => a,
-        Err(e) => return e.into_compile_error().into(),
-    };
+) -> syn::Result<TokenStream> {
+    let struct_attrs = parse_struct_attrs(attrs)?;
+    let field_attrs = parse_field_attrs(&field.attrs)?;
 
     let base_read_expr = if let Some(with) = &field_attrs.with {
         quote! { #with::codec_read(ops).map(|c| c.0) }
@@ -411,12 +413,16 @@ fn derive_transparent_impl(
         quote! { <_>::codec_read(ops) }
     };
 
+    if !struct_attrs.virt.is_empty() {
+        return Err(syn::Error::new(
+            struct_attrs.virt[0].1.span(),
+            "`#[codec(virt(...))]` does not make sense for transparent structs",
+        ));
+    }
+
     let mut skip_defaults = quote! {};
     for skipped in skip_fields {
-        let field_attrs = match parse_field_attrs(&skipped.attrs) {
-            Ok(a) => a,
-            Err(e) => return e.into_compile_error().into(),
-        };
+        let field_attrs = parse_field_attrs(&skipped.attrs)?;
         let skip_ident = skipped
             .ident
             .as_ref()
@@ -447,7 +453,7 @@ fn derive_transparent_impl(
 
     let (impl_generics, ty_generics, where_clause) = generics.split_for_impl();
 
-    quote! {
+    Ok(quote! {
     impl #impl_generics ::azalea_codec::Codec for #ident #ty_generics #where_clause {
         fn codec_read<O: ::azalea_codec::Ops>(ops: &O) -> azalea_codec::error::ReadResult<Self> {
             #read_expr
@@ -457,11 +463,11 @@ fn derive_transparent_impl(
         }
     }
     }
-    .into()
+    .into())
 }
 
-fn derive_unit_struct_impl(ident: &Ident) -> TokenStream {
-    quote! {
+fn derive_unit_struct_impl(ident: &Ident) -> syn::Result<TokenStream> {
+    Ok(quote! {
         impl ::azalea_codec::Codec for #ident {
             fn codec_read<O: ::azalea_codec::Ops>(ops: &O) -> azalea_codec::error::ReadResult<Self> {
                 <()>::codec_read(ops)?;
@@ -472,7 +478,7 @@ fn derive_unit_struct_impl(ident: &Ident) -> TokenStream {
             }
         }
     }
-    .into()
+    .into())
 }
 
 pub(crate) fn make_try_from_impl(try_from: &[Type]) -> proc_macro2::TokenStream {

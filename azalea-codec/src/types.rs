@@ -4,7 +4,7 @@ use std::{
 };
 
 use crate::{
-    Codec, Interchangeable, MapCodec, Ops,
+    Codec, Defaultable, Interchangeable, MapCodec, Ops,
     error::{ReadError, ReadResult, WriteResult},
 };
 
@@ -25,6 +25,11 @@ impl<const S: &'static str> Codec for StringLiteral<S> {
     }
     fn codec_write<O: Ops>(&self) -> WriteResult<O> {
         O::create_string(S)
+    }
+}
+impl<const S: &'static str> Defaultable for StringLiteral<S> {
+    fn is_default(&self) -> bool {
+        true
     }
 }
 
@@ -58,6 +63,14 @@ impl<const S: &'static str, T: const ConstFromStr + Codec + PartialEq> Codec for
         ident.codec_write()
     }
 }
+impl<const S: &'static str, T: const ConstFromStr + Codec + PartialEq> Defaultable
+    for FromLiteral<S, T>
+{
+    fn is_default(&self) -> bool {
+        true
+    }
+}
+
 /// Types that can be converted from a `&'static str` at compile-time.
 ///
 /// Used for compile-time validation of `#[codec(tag_as = ...)]` tags.

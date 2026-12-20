@@ -3,7 +3,7 @@ use std::{
     mem,
 };
 
-use azalea_codec::Codec;
+use azalea_codec::{Codec, types::StringLiteral};
 
 use crate::{
     FormattedText,
@@ -19,6 +19,8 @@ pub struct TextComponent {
 }
 
 #[derive(Clone, Debug, Default, PartialEq, Codec)]
+#[codec(try_from = String)]
+#[codec(virt(#[codec(optional)] r#type: StringLiteral<"text"> ))]
 struct TextComponentCodec {
     text: String,
     #[codec(flatten)]
@@ -26,14 +28,7 @@ struct TextComponentCodec {
 }
 impl Codec for TextComponent {
     fn codec_read<O: azalea_codec::Ops>(ops: &O) -> azalea_codec::error::ReadResult<Self> {
-        let r = if let Ok(text) = String::codec_read(ops) {
-            TextComponentCodec {
-                text,
-                base: Default::default(),
-            }
-        } else {
-            TextComponentCodec::codec_read(ops)?
-        };
+        let r = TextComponentCodec::codec_read(ops)?;
 
         // make sure it goes through the constructor so legacy formatting is
         // handled
@@ -63,6 +58,14 @@ impl Codec for TextComponent {
             base: self.base.clone(),
         }
         .codec_write()
+    }
+}
+impl From<String> for TextComponentCodec {
+    fn from(text: String) -> Self {
+        Self {
+            text,
+            base: Default::default(),
+        }
     }
 }
 

@@ -19,7 +19,7 @@ use crate::{
 };
 
 #[derive(Clone, Debug, PartialEq, Codec)]
-#[codec(tag = "type", tag_as=EnchantmentEntityEffectKind)]
+#[codec(tag = "type", tag_as = EnchantmentEntityEffectKind)]
 #[codec(default_snake_case_key)]
 pub enum EntityEffect {
     AllOf(AllOf),

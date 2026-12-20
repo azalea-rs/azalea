@@ -5,8 +5,11 @@ use syn::{
     parse::{Parse, ParseStream},
 };
 
-pub fn filter_codec_attrs(attrs: &[Attribute]) -> impl IntoIterator<Item = &Attribute> {
-    attrs.iter().filter(|attr| attr.path().is_ident("codec"))
+pub fn filter_codec_attrs(attrs: &[Attribute]) -> Box<[&Attribute]> {
+    attrs
+        .iter()
+        .filter(|attr| attr.path().is_ident("codec"))
+        .collect()
 }
 
 #[derive(Default)]
@@ -16,6 +19,7 @@ pub struct FieldAttrs {
     pub optional: bool,
     pub lenient: bool,
     pub skip: bool,
+    pub optional_always_present: bool,
     /// If this is set, then we compare against this value instead of using
     /// Defaultable.
     pub default: Option<TokenStream>,
@@ -44,6 +48,7 @@ impl Parse for FieldAttrs {
                 }
                 "lenient" => attrs.lenient = true,
                 "skip" => attrs.skip = true,
+                "optional_always_present" => attrs.optional_always_present = true,
                 "with" => {
                     input.parse::<syn::Token![=]>()?;
                     let with = input.parse::<syn::Path>()?;
@@ -52,7 +57,7 @@ impl Parse for FieldAttrs {
                 attr => {
                     return Err(syn::Error::new(
                         attr_ident.span(),
-                        format!("unknown attribute '{attr}'"),
+                        format!("unknown field attribute '{attr}'"),
                     ));
                 }
             }
@@ -71,6 +76,7 @@ pub fn parse_field_attrs(attrs: &[syn::Attribute]) -> syn::Result<FieldAttrs> {
             default,
             lenient,
             skip,
+            optional_always_present,
             with,
         } = attr.parse_args()?;
         a.rename = rename.or(a.rename);
@@ -79,10 +85,14 @@ pub fn parse_field_attrs(attrs: &[syn::Attribute]) -> syn::Result<FieldAttrs> {
         a.default = default.or(a.default);
         a.lenient |= lenient;
         a.skip |= skip;
+        a.optional_always_present |= optional_always_present;
         a.with = with.or(a.with);
     }
     if a.optional && a.lenient {
         panic!("conflicting 'optional' and 'lenient'; optional already implies lenient")
+    }
+    if a.optional_always_present && (a.optional || a.lenient) {
+        panic!("attributes conflict with 'optional_always_present'")
     }
     if a.flatten && a.lenient {
         panic!("conflicting 'flatten' and 'lenient'")
@@ -91,7 +101,14 @@ pub fn parse_field_attrs(attrs: &[syn::Attribute]) -> syn::Result<FieldAttrs> {
         panic!("if 'default' is set then 'optional' or 'lenient' must be set too")
     }
 
-    if a.skip && (a.rename.is_some() || a.flatten || a.optional || a.lenient || a.with.is_some()) {
+    if a.skip
+        && (a.rename.is_some()
+            || a.flatten
+            || a.optional
+            || a.lenient
+            || a.optional_always_present
+            || a.with.is_some())
+    {
         panic!("if 'skip' is set then no other attributes are allowed, other than 'default'")
     }
 
@@ -138,7 +155,7 @@ impl Parse for StructAttrs {
                 attr => {
                     return Err(syn::Error::new(
                         attr_ident.span(),
-                        format!("unknown attribute '{attr}'"),
+                        format!("unknown struct attribute '{attr}'"),
                     ));
                 }
             }
@@ -199,7 +216,7 @@ impl Parse for EnumVariantAttrs {
                 attr => {
                     return Err(syn::Error::new(
                         attr_ident.span(),
-                        format!("unknown attribute '{attr}'"),
+                        format!("unknown variant attribute '{attr}'"),
                     ));
                 }
             }
@@ -291,7 +308,7 @@ impl Parse for EnumAttrs {
                 attr => {
                     return Err(syn::Error::new(
                         attr_ident.span(),
-                        format!("unknown attribute '{attr}'"),
+                        format!("unknown enum attribute '{attr}'"),
                     ));
                 }
             }
