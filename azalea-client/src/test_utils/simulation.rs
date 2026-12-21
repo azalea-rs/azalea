@@ -96,10 +96,13 @@ impl Simulation {
     }
 
     pub fn receive_packet<P: ProtocolPacket + Debug>(&mut self, packet: impl Packet<P>) {
-        let buf = self.with_registry_holder(|registries| {
+        let buf = self.with_registries(|registries| {
             azalea_protocol::write::serialize_packet(registries.into(), &packet.into_variant())
                 .unwrap()
         });
+        self.receive_packet_bytes(buf);
+    }
+    pub fn receive_packet_bytes(&mut self, buf: Box<[u8]>) {
         self.with_component_mut::<RawConnection>(|raw_conn| {
             raw_conn.injected_clientbound_packets.push(buf);
         });
@@ -209,7 +212,7 @@ impl Simulation {
         let world_holder = self.component::<WorldHolder>();
         world_holder.shared.clone()
     }
-    pub fn with_registry_holder<R>(&self, f: impl FnOnce(&Registries) -> R) -> R {
+    pub fn with_registries<R>(&self, f: impl FnOnce(&Registries) -> R) -> R {
         let world = self.world();
         let registries = &world.read().registries;
         f(registries)

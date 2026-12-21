@@ -5,7 +5,7 @@ use azalea_protocol::packets::{
     config::{ClientboundConfigPacket, ServerboundConfigPacket},
 };
 use bevy_ecs::prelude::*;
-use tracing::{debug, error};
+use tracing::{debug, error, trace};
 
 use crate::{InConfigState, connection::RawConnection, local_player::WorldHolder};
 
@@ -33,34 +33,33 @@ impl SendConfigPacketEvent {
 }
 
 pub fn handle_outgoing_packets_observer(
-    send_config_packet: On<SendConfigPacketEvent>,
+    e: On<SendConfigPacketEvent>,
     mut query: Query<(
         &mut RawConnection,
         Option<&WorldHolder>,
         Option<&InConfigState>,
     )>,
 ) {
-    if let Ok((mut raw_conn, world, in_configuration_state)) =
-        query.get_mut(send_config_packet.sent_by)
-    {
-        if in_configuration_state.is_none() {
-            error!(
-                "Tried to send a configuration packet {:?} while not in configuration state",
-                send_config_packet.packet
-            );
-            return;
+    let packet = &e.packet;
+    let Ok((mut raw_conn, world, in_config_state)) = query.get_mut(e.sent_by) else {
+        trace!("Not sending config packet: {packet:?}");
+        return;
+    };
+    if in_config_state.is_none() {
+        error!("Tried to send a configuration packet {packet:?} while not in configuration state");
+        return;
+    }
+
+    debug!("Sending config packet: {packet:?}");
+    let mut write_fn = |ctx: azalea_buf::Ctx| {
+        if let Err(e) = raw_conn.write(ctx, packet.clone()) {
+            error!("Failed to send packet: {e}");
         }
-        debug!("Sending config packet: {:?}", send_config_packet.packet);
-        let mut write_fn = |ctx: azalea_buf::Ctx| {
-            if let Err(e) = raw_conn.write(ctx, send_config_packet.packet.clone()) {
-                error!("Failed to send packet: {e}");
-            }
-        };
-        if let Some(world) = world {
-            write_fn(azalea_buf::Ctx::new(&world.shared.read().registries));
-        } else {
-            write_fn(azalea_buf::Ctx::default());
-        };
+    };
+    if let Some(world) = world {
+        write_fn(azalea_buf::Ctx::new(&world.shared.read().registries));
+    } else {
+        write_fn(azalea_buf::Ctx::default());
     }
 }
 

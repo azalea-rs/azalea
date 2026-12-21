@@ -55,38 +55,33 @@ impl SendGamePacketEvent {
 }
 
 pub fn handle_outgoing_packets_observer(
-    trigger: On<SendGamePacketEvent>,
+    e: On<SendGamePacketEvent>,
     mut query: Query<(
         &mut RawConnection,
         Option<&WorldHolder>,
         Option<&InGameState>,
     )>,
 ) {
-    let event = trigger.event();
+    let packet = &e.packet;
+    let Ok((mut raw_conn, world, in_game_state)) = query.get_mut(e.sent_by) else {
+        trace!("Not sending game packet: {packet:?}");
+        return;
+    };
+    if in_game_state.is_none() {
+        error!("Tried to send a game packet {packet:?} while not in game state");
+        return;
+    }
 
-    if let Ok((mut raw_connection, world, in_game_state)) = query.get_mut(event.sent_by) {
-        if in_game_state.is_none() {
-            error!(
-                "Tried to send a game packet {:?} while not in game state",
-                event.packet
-            );
-            return;
+    trace!("Sending game packet: {packet:?}");
+    let mut write_fn = |ctx: azalea_buf::Ctx| {
+        if let Err(e) = raw_conn.write(ctx, packet.clone()) {
+            error!("Failed to send packet: {e}");
         }
-
-        trace!("Sending game packet: {:?}", event.packet);
-
-        let mut write_fn = |ctx: azalea_buf::Ctx| {
-            if let Err(e) = raw_connection.write(ctx, event.packet.clone()) {
-                error!("Failed to send packet: {e}");
-            }
-        };
-        if let Some(world) = world {
-            write_fn(azalea_buf::Ctx::new(&world.shared.read().registries))
-        } else {
-            write_fn(azalea_buf::Ctx::default())
-        };
+    };
+    if let Some(world) = world {
+        write_fn(azalea_buf::Ctx::new(&world.shared.read().registries));
     } else {
-        trace!("Not sending game packet: {:?}", event.packet);
+        write_fn(azalea_buf::Ctx::default());
     }
 }
 

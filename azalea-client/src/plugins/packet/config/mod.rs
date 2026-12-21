@@ -1,10 +1,13 @@
 mod events;
 
-use std::io::Cursor;
+use std::{collections::HashSet, io::Cursor};
 
 use azalea_entity::LocalEntity;
 use azalea_protocol::{
-    packets::{ConnectionProtocol, config::*},
+    packets::{
+        ConnectionProtocol, VERSION_NAME,
+        config::{s_select_known_packs::KnownPack, *},
+    },
     read::{ReadPacketError, deserialize_packet},
 };
 use bevy_ecs::prelude::*;
@@ -223,11 +226,24 @@ impl ConfigPacketHandler<'_> {
         debug!("Got select known packs packet {p:?}");
 
         as_system::<Commands>(self.ecs, |mut commands| {
-            // resource pack management isn't implemented
+            // just handle the default known pack :>
+            let all_known_packs = HashSet::<KnownPack>::from_iter([KnownPack {
+                namespace: "minecraft".into(),
+                id: "core".into(),
+                version: VERSION_NAME.into(),
+            }]);
+
+            let mut sending_known_packs = Vec::new();
+            for pack in &p.known_packs {
+                if all_known_packs.contains(pack) {
+                    sending_known_packs.push(pack.clone());
+                }
+            }
+
             commands.trigger(SendConfigPacketEvent::new(
                 self.player,
                 ServerboundSelectKnownPacks {
-                    known_packs: vec![],
+                    known_packs: sending_known_packs,
                 },
             ));
         });
