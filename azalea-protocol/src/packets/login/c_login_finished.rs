@@ -11,3 +11,15 @@ pub struct ClientboundLoginFinished {
     pub session_id: Uuid,
     pub options: ConnectionOpts,
 }
+
+impl ClientboundLoginFinished {
+    /// Return a new identical [`ClientboundLoginFinished`], except with the
+    /// [`Self::options`] (compression/encryption) set to the default.
+    ///
+    /// This is useful for proxies.
+    pub fn without_opts(&self) -> Self {
+        let mut new = self.clone();
+        new.options = Default::default();
+        new
+    }
+}

@@ -10,12 +10,10 @@
 //!   Azalea.
 //! - `combined.txt` - The combined serverbound and clientbound logs combined
 //!   into one file.
-//!
-//! Note that the packet parsing assumes that the protocol is always in the
-//! `game` state, so some early packets will be decoded incorrectly.
 
 use std::{
     error::Error,
+    fmt::Debug,
     io::Cursor,
     str::FromStr,
     sync::{Arc, LazyLock},
@@ -27,13 +25,15 @@ use azalea_protocol::{
     connect::Connection,
     packets::{
         self, ClientIntention, PROTOCOL_VERSION, VERSION_NAME,
+        config::{ClientboundConfigPacket, ServerboundConfigPacket},
         game::{ClientboundGamePacket, ServerboundGamePacket},
         handshake::{
             ClientboundHandshakePacket, ServerboundHandshakePacket,
             s_intention::ServerboundIntention,
         },
         login::{
-            ClientboundLoginPacket, ServerboundLoginPacket, c_apply_options::PendingConnectionOpts,
+            ClientboundLoginFinished, ClientboundLoginPacket, ServerboundLoginAcknowledged,
+            ServerboundLoginPacket, c_apply_options::PendingConnectionOpts,
         },
         status::{
             ServerboundStatusPacket,
@@ -41,14 +41,16 @@ use azalea_protocol::{
             c_status_response::{ClientboundStatusResponse, Players, Version},
         },
     },
-    read::ReadPacketError,
+    read::{ReadPacketError, deserialize_packet},
     resolver::resolve_address,
 };
+use eyre::bail;
 use futures::FutureExt;
 use tokio::{
     fs::File,
     io::AsyncWriteExt,
     net::{TcpListener, TcpStream},
+    sync::Mutex,
 };
 use tracing::{Level, debug, error, info, warn};
 
@@ -211,6 +213,96 @@ async fn handle_connection(stream: TcpStream) -> eyre::Result<()> {
     Ok(())
 }
 
+#[derive(Clone)]
+struct Logger {
+    in_game_state: Arc<Mutex<bool>>,
+
+    serverbound_txt: Arc<Mutex<File>>,
+    clientbound_txt: Arc<Mutex<File>>,
+    combined_txt: Arc<Mutex<File>>,
+}
+impl Logger {
+    async fn new() -> Self {
+        Self {
+            in_game_state: Mutex::new(false).into(),
+
+            serverbound_txt: Mutex::new(File::create("serverbound.txt").await.unwrap()).into(),
+            clientbound_txt: Mutex::new(File::create("clientbound.txt").await.unwrap()).into(),
+            combined_txt: Mutex::new(File::create("combined.txt").await.unwrap()).into(),
+        }
+    }
+
+    async fn write_serverbound_parsed(&self, decoded_packet: &(dyn Debug + Send + Sync)) {
+        let timestamp = chrono::Utc::now();
+        let _ = self
+            .serverbound_txt
+            .lock()
+            .await
+            .write_all(format!("{timestamp} {decoded_packet:?}\n").as_bytes())
+            .await;
+        let _ = self
+            .combined_txt
+            .lock()
+            .await
+            .write_all(format!("{timestamp} <- {decoded_packet:?}\n").as_bytes())
+            .await;
+    }
+    async fn write_clientbound_parsed(&self, decoded_packet: &(dyn Debug + Send + Sync)) {
+        let timestamp = chrono::Utc::now();
+        let _ = self
+            .clientbound_txt
+            .lock()
+            .await
+            .write_all(format!("{timestamp} {decoded_packet:?}\n").as_bytes())
+            .await;
+        let _ = self
+            .combined_txt
+            .lock()
+            .await
+            .write_all(format!("{timestamp} -> {decoded_packet:?}\n").as_bytes())
+            .await;
+    }
+
+    async fn write_serverbound(&self, packet: &[u8]) {
+        if *self.in_game_state.lock().await {
+            if let Ok(decoded_packet) = deserialize_packet::<ServerboundGamePacket>(
+                Default::default(),
+                &mut Cursor::new(packet),
+            ) {
+                self.write_serverbound_parsed(&decoded_packet).await;
+            };
+        } else {
+            if let Ok(decoded_packet) = deserialize_packet::<ServerboundConfigPacket>(
+                Default::default(),
+                &mut Cursor::new(packet),
+            ) {
+                if let ServerboundConfigPacket::FinishConfiguration(_) = decoded_packet {
+                    *self.in_game_state.lock().await = true;
+                }
+
+                self.write_serverbound_parsed(&decoded_packet).await;
+            }
+        }
+    }
+    async fn write_clientbound(&self, packet: &[u8]) {
+        if *self.in_game_state.lock().await {
+            if let Ok(decoded_packet) = deserialize_packet::<ClientboundGamePacket>(
+                Default::default(),
+                &mut Cursor::new(packet),
+            ) {
+                self.write_clientbound_parsed(&decoded_packet).await;
+            };
+        } else {
+            if let Ok(decoded_packet) = deserialize_packet::<ClientboundConfigPacket>(
+                Default::default(),
+                &mut Cursor::new(packet),
+            ) {
+                self.write_clientbound_parsed(&decoded_packet).await;
+            }
+        }
+    }
+}
+
 async fn proxy_conn(
     mut client_conn: Connection<ServerboundLoginPacket, ClientboundLoginPacket>,
 ) -> Result<(), Box<dyn Error>> {
@@ -238,19 +330,117 @@ async fn proxy_conn(
             },
         )
         .await?;
-    let mut server_conn = server_conn.login();
+    let server_conn = server_conn.login();
 
     // login
+    let (server_conn, login_finished) = pass_through_login_state(server_conn, &account).await?;
+
+    // give the client the login_finished
+    info!("got the login_finished packet: {:?}", login_finished);
+
+    client_conn
+        .write(Default::default(), login_finished.without_opts())
+        .await?;
+    loop {
+        let packet = client_conn.read(Default::default()).await?;
+        if let ServerboundLoginPacket::LoginAcknowledged(_) = packet {
+            break;
+        }
+    }
+    let client_conn = client_conn.config();
+
+    let original_logger = Logger::new().await;
+
+    let mut listen_raw_reader = client_conn.reader.raw;
+    let mut listen_raw_writer = client_conn.writer.raw;
+    let mut target_raw_reader = server_conn.reader.raw;
+    let mut target_raw_writer = server_conn.writer.raw;
+
+    let logger = original_logger.clone();
+    let copy_listen_to_target = tokio::spawn(async move {
+        loop {
+            let packet = match listen_raw_reader.read().await {
+                Ok(p) => p,
+                Err(e) => {
+                    error!("Error reading packet from listen: {e}");
+                    return;
+                }
+            };
+
+            logger.write_serverbound(&packet).await;
+
+            match target_raw_writer.write(&packet).await {
+                Ok(_) => {}
+                Err(e) => {
+                    error!("Error writing packet to target: {e}");
+                    return;
+                }
+            }
+        }
+    });
+
+    // write to clientbound.txt in a separate task so it doesn't block receiving
+    // packets
+    let (clientbound_tx, mut clientbound_rx) = tokio::sync::mpsc::unbounded_channel::<Box<[u8]>>();
+    let logger = original_logger.clone();
+    let copy_clientbound_to_file = tokio::spawn(async move {
+        loop {
+            let Some(packet) = clientbound_rx.recv().await else {
+                return;
+            };
+
+            // decode as a game packet
+            logger.write_clientbound(&packet).await;
+        }
+    });
+
+    let copy_remote_to_local = tokio::spawn(async move {
+        loop {
+            let packet = match target_raw_reader.read().await {
+                Ok(p) => p,
+                Err(e) => {
+                    error!("Error reading packet from target: {e}");
+                    return;
+                }
+            };
+
+            clientbound_tx.send(packet.clone()).unwrap();
+
+            match listen_raw_writer.write(&packet).await {
+                Ok(_) => {}
+                Err(e) => {
+                    error!("Error writing packet to listen: {e}");
+                    return;
+                }
+            }
+        }
+    });
+
+    tokio::try_join!(
+        copy_listen_to_target,
+        copy_remote_to_local,
+        copy_clientbound_to_file
+    )?;
+
+    Ok(())
+}
+
+async fn pass_through_login_state(
+    mut server_conn: Connection<ClientboundLoginPacket, ServerboundLoginPacket>,
+    account: &Account,
+) -> eyre::Result<(
+    Connection<ClientboundConfigPacket, ServerboundConfigPacket>,
+    ClientboundLoginFinished,
+)> {
     server_conn
         .write(Default::default(), account.hello_packet())
         .await?;
-
     let mut pending = PendingConnectionOpts::default();
 
-    let (server_conn, login_finished) = loop {
+    let res = loop {
         let packet = server_conn.read(Default::default()).await?;
 
-        println!("got packet: {:?}", packet);
+        info!("got packet: {:?}", packet);
 
         match packet {
             ClientboundLoginPacket::Key(p) => {
@@ -274,13 +464,15 @@ async fn proxy_conn(
                     "Got profile {:?}. handshake is finished and we're now switching to the configuration state",
                     p.game_profile
                 );
-                // server_conn.write(Default::default(),
-                // ServerboundLoginAcknowledged {}).await?;
+                server_conn
+                    .write(Default::default(), ServerboundLoginAcknowledged)
+                    .await?;
+                server_conn.apply_opts(&p.options, &pending);
                 break (server_conn.config(), p);
             }
             ClientboundLoginPacket::LoginDisconnect(p) => {
                 error!("Got disconnect {p:?}");
-                return Err("Disconnected".into());
+                bail!("Disconnected");
             }
             ClientboundLoginPacket::CustomQuery(p) => {
                 debug!("Got custom query {:?}", p);
@@ -304,133 +496,5 @@ async fn proxy_conn(
         }
     };
 
-    // give the client the login_finished
-    println!("got the login_finished: {:?}", login_finished);
-    client_conn
-        .write(Default::default(), login_finished)
-        .await?;
-    let client_conn = client_conn.config();
-
-    info!("started direct bridging");
-
-    // bridge packets
-    let listen_raw_reader = client_conn.reader.raw;
-    let listen_raw_writer = client_conn.writer.raw;
-
-    let target_raw_reader = server_conn.reader.raw;
-    let target_raw_writer = server_conn.writer.raw;
-
-    let packet_logs_txt = Arc::new(tokio::sync::Mutex::new(
-        File::create("combined.txt").await.unwrap(),
-    ));
-
-    let packet_logs_txt_clone = packet_logs_txt.clone();
-    let copy_listen_to_target = tokio::spawn(async move {
-        let mut listen_raw_reader = listen_raw_reader;
-        let mut target_raw_writer = target_raw_writer;
-
-        let packet_logs_txt = packet_logs_txt_clone;
-
-        let mut serverbound_parsed_txt = File::create("serverbound.txt").await.unwrap();
-
-        loop {
-            let packet = match listen_raw_reader.read().await {
-                Ok(p) => p,
-                Err(e) => {
-                    error!("Error reading packet from listen: {e}");
-                    return;
-                }
-            };
-
-            // decode as a game packet
-            let decoded_packet = azalea_protocol::read::deserialize_packet::<ServerboundGamePacket>(
-                Default::default(),
-                &mut Cursor::new(&packet),
-            );
-
-            if let Ok(decoded_packet) = decoded_packet {
-                let timestamp = chrono::Utc::now();
-                let _ = serverbound_parsed_txt
-                    .write_all(format!("{timestamp} {:?}\n", decoded_packet).as_bytes())
-                    .await;
-                let _ = packet_logs_txt
-                    .lock()
-                    .await
-                    .write_all(format!("{timestamp} <- {:?}\n", decoded_packet).as_bytes())
-                    .await;
-            }
-
-            match target_raw_writer.write(Default::default(), &packet).await {
-                Ok(_) => {}
-                Err(e) => {
-                    error!("Error writing packet to target: {e}");
-                    return;
-                }
-            }
-        }
-    });
-
-    // write to clientbound.txt in a separate task so it doesn't block receiving
-    // packets
-    let (clientbound_tx, mut clientbound_rx) = tokio::sync::mpsc::unbounded_channel::<Box<[u8]>>();
-    let copy_clientbound_to_file = tokio::spawn(async move {
-        let mut clientbound_parsed_txt = File::create("clientbound.txt").await.unwrap();
-
-        loop {
-            let Some(packet) = clientbound_rx.recv().await else {
-                return;
-            };
-
-            // decode as a game packet
-            let decoded_packet = azalea_protocol::read::deserialize_packet::<ClientboundGamePacket>(
-                Default::default(),
-                &mut Cursor::new(&packet),
-            );
-
-            if let Ok(decoded_packet) = decoded_packet {
-                let timestamp = chrono::Utc::now();
-                let _ = clientbound_parsed_txt
-                    .write_all(format!("{timestamp} {decoded_packet:?}\n").as_bytes())
-                    .await;
-                let _ = packet_logs_txt
-                    .lock()
-                    .await
-                    .write_all(format!("{timestamp} -> {decoded_packet:?}\n").as_bytes())
-                    .await;
-            }
-        }
-    });
-
-    let copy_remote_to_local = tokio::spawn(async move {
-        let mut target_raw_reader = target_raw_reader;
-        let mut listen_raw_writer = listen_raw_writer;
-
-        loop {
-            let packet = match target_raw_reader.read().await {
-                Ok(p) => p,
-                Err(e) => {
-                    error!("Error reading packet from target: {e}");
-                    return;
-                }
-            };
-
-            clientbound_tx.send(packet.clone()).unwrap();
-
-            match listen_raw_writer.write(Default::default(), &packet).await {
-                Ok(_) => {}
-                Err(e) => {
-                    error!("Error writing packet to listen: {e}");
-                    return;
-                }
-            }
-        }
-    });
-
-    tokio::try_join!(
-        copy_listen_to_target,
-        copy_remote_to_local,
-        copy_clientbound_to_file
-    )?;
-
-    Ok(())
+    Ok(res)
 }

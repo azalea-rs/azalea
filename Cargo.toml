@@ -37,8 +37,8 @@ base64 = "0.23.1"
 bevy_app = { version = "0.20.1", default-features = false, features = ["std"] }
 bevy_ecs = { version = "0.20.1", default-features = false, features = [
     "multi_threaded",
+    "debug",
 ] }
-bevy_utils = { version = "0.20.1", default-features = false }
 bevy_tasks = "0.20.1"
 byteorder = "1.5.0"
 cfb8 = "0.9.1"

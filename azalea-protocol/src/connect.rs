@@ -181,9 +181,8 @@ impl RawReadConnection {
 }
 
 impl RawWriteConnection {
-    pub async fn write(&mut self, ctx: azalea_buf::Ctx<'_>, packet: &[u8]) -> io::Result<()> {
+    pub async fn write(&mut self, packet: &[u8]) -> io::Result<()> {
         if let Err(e) = write_raw_packet(
-            ctx,
             packet,
             &mut self.write_stream,
             self.compression_threshold,
@@ -203,13 +202,8 @@ impl RawWriteConnection {
         Ok(())
     }
 
-    pub async fn write_batch(
-        &mut self,
-        ctx: azalea_buf::Ctx<'_>,
-        packets: impl Iterator<Item = &[u8]>,
-    ) -> io::Result<()> {
+    pub async fn write_batch(&mut self, packets: impl Iterator<Item = &[u8]>) -> io::Result<()> {
         if let Err(e) = write_raw_packets(
-            ctx,
             packets,
             &mut self.write_stream,
             self.compression_threshold,
@@ -267,7 +261,7 @@ where
     /// Write a packet to the server.
     pub async fn write(&mut self, ctx: azalea_buf::Ctx<'_>, packet: W) -> io::Result<()> {
         self.raw
-            .write(ctx, &serialize_packet(ctx, &packet).unwrap())
+            .write(&serialize_packet(ctx, &packet).unwrap())
             .await
     }
 
@@ -278,7 +272,7 @@ where
             .map(|packet| serialize_packet(ctx, packet).unwrap())
             .collect();
         self.raw
-            .write_batch(ctx, serialized_packets.iter().map(|data| data.as_ref()))
+            .write_batch(serialized_packets.iter().map(|data| data.as_ref()))
             .await
     }
 

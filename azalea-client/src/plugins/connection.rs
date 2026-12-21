@@ -418,18 +418,13 @@ impl NetworkConnection {
     ) -> Result<(), WritePacketError> {
         let packet = packet.into_variant();
         let raw_packet = serialize_packet(ctx, &packet)?;
-        self.write_raw(ctx, &raw_packet)?;
+        self.write_raw(&raw_packet)?;
 
         Ok(())
     }
 
-    pub fn write_raw(
-        &mut self,
-        ctx: azalea_buf::Ctx,
-        raw_packet: &[u8],
-    ) -> Result<(), WritePacketError> {
+    pub fn write_raw(&mut self, raw_packet: &[u8]) -> Result<(), WritePacketError> {
         let network_packet = azalea_protocol::write::encode_to_network_packet(
-            ctx,
             raw_packet,
             self.reader.compression_threshold,
             &mut self.enc_cipher,

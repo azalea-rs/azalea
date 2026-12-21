@@ -30,7 +30,13 @@ pub mod default_server {
         &super::default::VANILLA_REGISTRY_CONTENTS;
 }
 
-use std::{any::Any, sync::LazyLock};
+use std::{
+    any::Any,
+    sync::{
+        LazyLock,
+        atomic::{self, AtomicBool},
+    },
+};
 
 use azalea_codec::Codec;
 use azalea_core::identifier::Identifier;
@@ -306,9 +312,19 @@ impl RegistryDeserializesTo for NbtTag {
 
 impl<'a> From<azalea_buf::Ctx<'a>> for &'a Registries {
     fn from(ctx: azalea_buf::Ctx<'a>) -> Self {
-        (ctx.resolver as &dyn Any)
-            .downcast_ref::<Registries>()
-            .expect("ctx was expected to have `Registries`")
+        if let Some(registries) = (ctx.resolver as &dyn Any).downcast_ref::<Registries>() {
+            registries
+        } else {
+            {
+                static WARNED: AtomicBool = AtomicBool::new(false);
+                if !WARNED.swap(true, atomic::Ordering::Relaxed) {
+                    error!(
+                        "Ctx was expected to have `Registries`. This error will not appear again."
+                    )
+                }
+                Default::default()
+            }
+        }
     }
 }
 

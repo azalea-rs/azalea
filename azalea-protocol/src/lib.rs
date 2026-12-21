@@ -136,7 +136,7 @@ mod tests {
         )
         .unwrap();
 
-        let buf = compression_encoder(Default::default(), &buf, compression_threshold).unwrap();
+        let buf = compression_encoder(&buf, compression_threshold).unwrap();
 
         println!("{buf:?}");
 

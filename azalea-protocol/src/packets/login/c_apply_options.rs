@@ -38,7 +38,7 @@ impl PendingConnectionOpts {
     }
 }
 
-#[derive(Clone, Debug, PartialEq)]
+#[derive(Clone, Debug, PartialEq, Default)]
 pub struct ConnectionOpts {
     pub encryption: bool,
     pub compression: bool,
