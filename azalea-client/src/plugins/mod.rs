@@ -44,7 +44,6 @@ impl PluginGroup for DefaultPlugins {
 
         group = group
             .add(crate::client::AmbiguityLoggerPlugin)
-            .add(bevy_time::TimePlugin)
             .add(packet::PacketPlugin)
             .add(crate::client::AzaleaPlugin)
             .add(azalea_entity::EntityPlugin)

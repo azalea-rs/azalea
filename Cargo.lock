@@ -203,7 +203,7 @@ dependencies = [
  "parking_lot 0.13.0",
  "radix-heap",
  "rand",
- "rustc-hash 2.1.4",
+ "rustc-hash 2.1.5",
  "thiserror",
  "tokio",
  "tracing",
@@ -322,7 +322,6 @@ dependencies = [
  "bevy_app",
  "bevy_ecs",
  "bevy_tasks",
- "bevy_time",
  "bevy_utils",
  "chrono",
  "derive_more",
@@ -332,6 +331,7 @@ dependencies = [
  "parking_lot 0.13.0",
  "regex",
  "reqwest",
+ "rustls",
  "simdnbt",
  "thiserror",
  "tokio",
@@ -526,6 +526,7 @@ dependencies = [
  "minecraft_folder_path",
  "parking_lot 0.13.0",
  "reqwest",
+ "rustls",
  "serde_json",
  "simdnbt",
  "socks5-impl",
@@ -562,7 +563,7 @@ dependencies = [
  "crc32c",
  "criterion",
  "indexmap",
- "rustc-hash 2.1.4",
+ "rustc-hash 2.1.5",
  "serde_json",
  "simdnbt",
  "thiserror",
@@ -604,7 +605,7 @@ dependencies = [
  "nohash-hasher",
  "parking_lot 0.13.0",
  "rand",
- "rustc-hash 2.1.4",
+ "rustc-hash 2.1.5",
  "tracing",
 ]
 
@@ -827,21 +828,6 @@ dependencies = [
  "futures-lite",
  "heapless",
  "web-task",
-]
-
-[[package]]
-name = "bevy_time"
-version = "0.20.1"
-source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "e6f52269fa80326e6d0a9c6e53431fc448651d7fbbb719aa9dfbd4895369ef54"
-dependencies = [
- "bevy_app",
- "bevy_ecs",
- "bevy_platform",
- "bevy_reflect",
- "crossbeam-channel",
- "log",
- "serde",
 ]
 
 [[package]]
@@ -1462,9 +1448,9 @@ checksum = "00d174d5400e5e8fd687ad1049e2f578285fa914201b1af7e8b112a4546bd826"
 
 [[package]]
 name = "erased-serde"
-version = "0.4.11"
+version = "0.4.12"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "1e59b668157f32d3459d4bd634861a06ffa2503a461ca5f0916b9f0252605e66"
+checksum = "8c54bb9649de9c5a40d6b8cca14d0f3d5e785b4351af73ba52de5e3b98809075"
 dependencies = [
  "serde",
  "serde_core",
@@ -1864,9 +1850,9 @@ dependencies = [
 
 [[package]]
 name = "hmac-sha256"
-version = "1.1.16"
+version = "1.1.17"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "31a17b77a21a02f480e364d98169d1ffff4d510db7fbd968bcc1f7a501decef9"
+checksum = "85cee263a262c89b17538eb1e14bda909041bd04697952806b2e5511afa42fc6"
 
 [[package]]
 name = "http"
@@ -1937,9 +1923,9 @@ dependencies = [
 
 [[package]]
 name = "hyper-rustls"
-version = "0.27.10"
+version = "0.27.11"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "dfa8e654703247911e29c23fbeaa261834bd9bb74efba2f9acddc37bfb127f53"
+checksum = "9c0534eaceb2efbacd90cfc1e9263d6b58a94340cafa4f0c3f093181ff5826a1"
 dependencies = [
  "http",
  "hyper",
@@ -2193,9 +2179,9 @@ dependencies = [
 
 [[package]]
 name = "jobserver"
-version = "0.1.35"
+version = "0.1.36"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "1c00acbd29eabad4a2392fa0e921c874934dbbf4194312ad20f04a0ed67a3cb3"
+checksum = "a1cd2b3c7d559deea925c21c9ec750b70fccb124d77d9d66bdaad54796a61be2"
 dependencies = [
  "getrandom 0.4.4",
  "libc",
@@ -2878,9 +2864,9 @@ checksum = "08d43f7aa6b08d49f382cde6a7982047c3426db949b1424bc4b7ec9ae12c6ce2"
 
 [[package]]
 name = "rustc-hash"
-version = "2.1.4"
+version = "2.1.5"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "ca420ddf5554e546a707e0ecb8bd311d505ee00b40982a7064b8bdc48aa59336"
+checksum = "2af34bff64b5830c0d8e220b4e63492bc310b6abc7a97cd7dd4e28899b98ffbf"
 
 [[package]]
 name = "rustc_version"
@@ -3459,9 +3445,9 @@ dependencies = [
 
 [[package]]
 name = "toml_edit"
-version = "0.25.21+spec-1.1.0"
+version = "0.25.22+spec-1.1.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "88497dab46de5bf343ec66b05c251e48c6213f3e9170c70a70a823f7abe886a4"
+checksum = "6b9e2f174230a9e221833335599d494f42b5888d57ba05bad4ea1eea52708a79"
 dependencies = [
  "indexmap",
  "toml_datetime",
@@ -3627,7 +3613,7 @@ checksum = "501a7adf1a4bd9951501e5c66621e972ef8874d787628b7f90e64f936ef7ec0a"
 dependencies = [
  "mutants",
  "proc-macro2",
- "rustc-hash 2.1.4",
+ "rustc-hash 2.1.5",
 ]
 
 [[package]]
@@ -4133,9 +4119,9 @@ dependencies = [
 
 [[package]]
 name = "zlib-rs"
-version = "0.6.9"
+version = "0.6.10"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "aa76918995d776d9dd34d371030be228d021137449771493d56e29f77e4148ac"
+checksum = "7e4ed0bf7436019eef56a2c8f4a7a7b420b63852ef94040b93a82877682feb14"
 
 [[package]]
 name = "zmij"

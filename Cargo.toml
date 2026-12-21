@@ -40,7 +40,6 @@ bevy_ecs = { version = "0.20.1", default-features = false, features = [
 ] }
 bevy_utils = { version = "0.20.1", default-features = false }
 bevy_tasks = "0.20.1"
-bevy_time = { version = "0.20.1", default-features = false, features = ["std"] }
 byteorder = "1.5.0"
 cfb8 = "0.9.1"
 chrono = { version = "0.4.45", default-features = false }

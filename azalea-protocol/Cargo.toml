@@ -44,6 +44,7 @@ hickory-resolver = { workspace = true, features = ["tokio", "system-config"] }
 uuid.workspace = true
 indexmap.workspace = true
 reqwest = { workspace = true, optional = true, features = ["socks"] }
+rustls.workspace = true
 azalea-codec.workspace = true
 spki.workspace = true
 minecraft_folder_path = { workspace = true, optional = true }

@@ -1,4 +1,8 @@
-use std::path::PathBuf;
+use std::{
+    fmt::Debug,
+    ops::{Deref, DerefMut},
+    path::PathBuf,
+};
 
 use azalea_auth::{
     AccessTokenResponse, AuthOpts,
@@ -63,6 +67,33 @@ fn default_account_opts(client_id: Option<&str>, scope: Option<&str>) -> Microso
     }
 }
 
+/// A wrapper for types that should have their debug implementation redact the
+/// inner value.
+///
+/// Meant for secrets.
+struct NoDebug<T>(pub T);
+impl<T> Debug for NoDebug<T> {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.write_str("[redacted]")
+    }
+}
+impl<T> Deref for NoDebug<T> {
+    type Target = T;
+    fn deref(&self) -> &Self::Target {
+        &self.0
+    }
+}
+impl<T> DerefMut for NoDebug<T> {
+    fn deref_mut(&mut self) -> &mut Self::Target {
+        &mut self.0
+    }
+}
+impl<T> From<T> for NoDebug<T> {
+    fn from(v: T) -> Self {
+        Self(v)
+    }
+}
+
 /// A type of account that authenticates with Microsoft using Azalea's cache.
 ///
 /// This type is not intended to be used directly by the user. To actually make
@@ -76,8 +107,8 @@ pub struct MicrosoftAccount {
     username: String,
     uuid: Uuid,
 
-    access_token: Mutex<String>,
-    certs: Mutex<Option<Certificates>>,
+    access_token: NoDebug<Mutex<String>>,
+    certs: Mutex<Option<NoDebug<Certificates>>>,
 }
 impl MicrosoftAccount {
     // deliberately private, use `Account::microsoft` or
@@ -93,7 +124,7 @@ impl MicrosoftAccount {
             auth_opts,
             username: auth_result.profile.name,
             uuid: auth_result.profile.id,
-            access_token: Mutex::new(auth_result.access_token),
+            access_token: Mutex::new(auth_result.access_token).into(),
             certs: Mutex::new(None),
         })
     }
@@ -109,10 +140,10 @@ impl AccountTrait for MicrosoftAccount {
         Some(self.access_token.lock().to_owned())
     }
     fn certs(&self) -> Option<azalea_auth::certs::Certificates> {
-        self.certs.lock().as_ref().cloned()
+        self.certs.lock().as_ref().map(|c| c.0.clone())
     }
     fn set_certs(&self, certs: azalea_auth::certs::Certificates) {
-        *self.certs.lock() = Some(certs);
+        *self.certs.lock() = Some(certs.into());
     }
     fn refresh(&self) -> BoxFuture<'_, Result<(), azalea_auth::AuthError>> {
         Box::pin(async {

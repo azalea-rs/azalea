@@ -92,6 +92,14 @@ pub async fn auth(cache_key: &str, opts: AuthOpts<'_>) -> Result<AuthResult, Aut
         let client_id = opts.client_id.unwrap_or(CLIENT_ID);
         let scope = opts.scope.unwrap_or(SCOPE);
 
+        // TODO: https://github.com/rustls/rustls/pull/3487 we're using ring for faster compile
+        // times (compared to aws-lc-rs), but i guess we gotta look ito the
+        // other backends now
+        #[allow(deprecated)]
+        rustls::crypto::ring::default_provider()
+            .install_default()
+            .unwrap();
+
         let client = reqwest::Client::new();
         let mut msa = if let Some(account) = cached_account {
             account.msa
