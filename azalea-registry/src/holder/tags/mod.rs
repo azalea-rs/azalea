@@ -156,10 +156,9 @@ impl AzBuf for TagContents {
                 if !invalid_ids.is_empty() {
                     warn!("got TagElements with invalid element ids {invalid_ids:?}");
                 }
-                let Some(elements) =
-                    UntypedTagElements::new_from_tag_key(&registry, &tag_key, idents)
+                let Some(elements) = UntypedTagElements::new_from_registry(&registry, idents)
                 else {
-                    warn!("got TagElements with invalid TagKey: {tag_key:?}");
+                    warn!("got TagElements with invalid registry or identifiers: {registry:?}");
                     continue;
                 };
 
@@ -187,9 +186,9 @@ impl AzBuf for TagContents {
                 // probably fine and this makes the code simpler anyways
                 let Some(idents) = elements
                     .clone()
-                    .into_identifiers_with_tag_key(registry, tag_key)
+                    .into_identifiers_from_registry_name(registry)
                 else {
-                    warn!("writing TagElements with invalid elements for tag key {tag_key:?}");
+                    warn!("writing TagElements with invalid elements for registry {registry:?}");
                     continue;
                 };
                 for ident in idents {
@@ -250,7 +249,7 @@ impl TryFrom<TagContentsCodec> for TagContents {
         for (registry, tags) in t.registry_map {
             let mut tag_map = Vec::new();
             for (key, idents) in tags.tag_map {
-                let value = UntypedTagElements::new_from_tag_key(&registry, &key, idents)
+                let value = UntypedTagElements::new_from_registry(&registry, idents)
                     .ok_or("encountered invalid TagKey while decoding Tags")?;
                 tag_map.push((key, value));
             }
@@ -266,7 +265,7 @@ impl From<TagContents> for TagContentsCodec {
             let mut tag_map = IndexMap::new();
             for (key, elements) in &tags.tag_map {
                 let (key, elements) = (key.clone(), elements.clone());
-                if let Some(idents) = elements.into_identifiers_with_tag_key(registry, &key) {
+                if let Some(idents) = elements.into_identifiers_from_registry_name(registry) {
                     tag_map.insert(key, idents);
                 } else {
                     warn!("encountered invalid TagKey while encoding Tags")

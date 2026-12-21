@@ -54,13 +54,9 @@ fn uncached_read_default_tags() -> TagContents {
 
             tag_map.push((
                 key.clone(),
-                UntypedTagElements::new_from_tag_key(&registry, key, elements).unwrap_or_else(
-                    || {
-                        panic!(
-                            "tags for {registry} -> {key} could not be resolved from identifiers"
-                        )
-                    },
-                ),
+                UntypedTagElements::new_from_registry(&registry, elements).unwrap_or_else(|| {
+                    panic!("tags for {registry} ({key}) could not be resolved from identifiers")
+                }),
             ));
         }
 

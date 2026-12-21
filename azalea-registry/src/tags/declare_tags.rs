@@ -54,14 +54,10 @@ macro_rules! declare_tags {
         }
 
         // used for UntypedTagElements::new_from_tag_key
-        pub(crate) fn untyped_elements_from_key(
+        pub(crate) fn untyped_elements_from_registry(
             registry: &Identifier,
-            key: &crate::TagKey,
             idents: Vec<Identifier>,
         ) -> Option<UntypedTagElements> {
-            if !tag_exists(registry, key) {
-                return None;
-            }
             // yea this is suboptimal but none of these functions should be hot paths anyways?
             $(
             if registry == &<$registry as crate::Registry>::NAME {
@@ -72,12 +68,8 @@ macro_rules! declare_tags {
         }
         pub(crate) fn untyped_elements_into_idents(
             registry: &Identifier,
-            key: &crate::TagKey,
             elements: UntypedTagElements,
         ) -> Option<Vec<Identifier>> {
-            if !tag_exists(registry, key) {
-                return None;
-            }
             $(
             if registry == &<$registry as crate::Registry>::NAME {
                 return Some(elements.into_identifiers::<$registry>());

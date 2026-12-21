@@ -5,7 +5,6 @@ use azalea_core::identifier::Identifier;
 use crate::{
     Registry,
     holder::tags::{
-        TagKey,
         elements::TagElements,
         untyped::registry::{UntypedRegistry, UntypedRegistryEnumRef},
     },
@@ -28,17 +27,13 @@ impl UntypedTagElements {
                 .collect::<Option<_>>()?,
         ))
     }
-    /// Create a new [`UntypedTagElements`] from the given identifiers, and the
-    /// registry that the tag key corresponds to.
+    /// Create a new [`UntypedTagElements`] from the given registry name and
+    /// identifiers.
     ///
     /// If the tag key is not a vanilla tag, or if any of the identifiers are
     /// invalid for this registry, `None` will be returned.
-    pub fn new_from_tag_key(
-        registry: &Identifier,
-        tag_key: &TagKey,
-        idents: Vec<Identifier>,
-    ) -> Option<Self> {
-        crate::tags::untyped_elements_from_key(registry, tag_key, idents)
+    pub fn new_from_registry(registry: &Identifier, idents: Vec<Identifier>) -> Option<Self> {
+        crate::tags::untyped_elements_from_registry(registry, idents)
     }
     pub fn new_from_typed<R: Registry>(t: Vec<R>) -> Self {
         let mut entries = t
@@ -63,12 +58,11 @@ impl UntypedTagElements {
     ///
     /// Returns `None` if the tag key does not correspond to a vanilla registry,
     /// or if it's invalid for this [`UntypedTagElements`].
-    pub fn into_identifiers_with_tag_key(
+    pub fn into_identifiers_from_registry_name(
         self,
         registry: &Identifier,
-        key: &TagKey,
     ) -> Option<Vec<Identifier>> {
-        crate::tags::untyped_elements_into_idents(registry, key, self)
+        crate::tags::untyped_elements_into_idents(registry, self)
     }
     pub fn into_identifiers<R: Registry>(self) -> Vec<Identifier> {
         self.resolve::<R>().into_iter().map(Into::into).collect()

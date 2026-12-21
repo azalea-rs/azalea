@@ -161,7 +161,8 @@ pub fn start_ecs_runner(
 /// 20 times per second.
 ///
 /// Exits when we receive an `AppExit` event.
-async fn run_schedule_loop(
+#[doc(hidden)]
+pub async fn run_schedule_loop(
     ecs: Arc<RwLock<World>>,
     outer_schedule_label: InternedScheduleLabel,
 ) -> AppExit {
