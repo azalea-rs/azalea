@@ -32,6 +32,7 @@ pub mod default_server {
 
 use std::{
     any::Any,
+    fmt::Debug,
     sync::{
         LazyLock,
         atomic::{self, AtomicBool},
@@ -41,10 +42,10 @@ use std::{
 use azalea_codec::Codec;
 use azalea_core::identifier::Identifier;
 use indexmap::IndexMap;
-use simdnbt::owned::{NbtCompound, NbtTag};
-use tracing::error;
+use simdnbt::owned::NbtTag;
+use tracing::{error, warn};
 
-use crate::holder::tags::TagContents;
+use crate::holder::{default::VANILLA_REGISTRY_CONTENTS, tags::TagContents};
 
 /// The base of the registry.
 ///
@@ -105,7 +106,7 @@ mod registry_contents_macro {
                 pub fn append(
                     &mut self,
                     id: Identifier,
-                    entries: Vec<(Identifier, Option<NbtCompound>)>,
+                    entries: Vec<(Identifier, Option<NbtTag>)>,
                 ) {
                     if id.namespace() == "minecraft" {
                         match id.path() {
@@ -137,6 +138,26 @@ mod registry_contents_macro {
                     }
 
                     self.extra.get(&id).map(|r| r.map.keys().cloned().collect()).unwrap_or_default()
+                }
+
+                pub fn get(&self, id: &Identifier, key: &Identifier) -> Option<NbtTag> {
+                    if id.namespace() == "minecraft" {
+                        match id.path() {
+                            $(
+                                stringify!($registry) => {
+                                    let v = self.$registry.map.get(key)?.clone();
+                                    let Ok(r) = v.codec_write() else {
+                                        warn!("codec_write failed when getting registry item {id} {key}");
+                                        return None;
+                                    };
+                                    return Some(r);
+                                }
+                            )*
+                            _ => {}
+                        }
+                    }
+
+                    self.extra.get(id).and_then(|r| r.map.get(key).cloned())
                 }
 
                 pub fn extend(&mut self, other: RegistryContents) {
@@ -267,21 +288,27 @@ impl<T: Codec + Clone> RegistryType<T> {
     }
 }
 impl<T: Codec + Clone> RegistryType<T> {
-    fn append_nbt(&mut self, id: Identifier, entries: Vec<(Identifier, Option<NbtCompound>)>) {
+    fn append_nbt(&mut self, id: Identifier, entries: Vec<(Identifier, Option<NbtTag>)>) {
         let map = &mut self.map;
         for (key, value) in entries {
-            if let Some(value) = value {
-                let parsed = T::codec_read(&NbtTag::from(value.clone()));
-                match parsed {
-                    Ok(value) => {
-                        map.insert(key, value);
-                    }
-                    Err(err) => {
-                        error!("Error deserializing {id} entry {key}: {err:?}\n{value:?}");
-                    }
+            let Some(value) = value.or_else(|| {
+                let v = VANILLA_REGISTRY_CONTENTS.get(&id, &key);
+                if v.is_none() {
+                    warn!("failed to get {id} {key} from vanilla registries");
                 }
-            } else {
-                map.shift_remove(&key);
+                v
+            }) else {
+                continue;
+            };
+
+            let parsed = T::codec_read(&value);
+            match parsed {
+                Ok(value) => {
+                    map.insert(key, value);
+                }
+                Err(err) => {
+                    error!("Error deserializing {id} entry {key}: {err:?}\n{value:?}");
+                }
             }
         }
     }

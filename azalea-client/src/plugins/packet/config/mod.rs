@@ -75,19 +75,16 @@ pub struct ConfigPacketHandler<'a> {
 }
 impl ConfigPacketHandler<'_> {
     pub fn registry_data(&mut self, p: &ClientboundRegistryData) {
+        debug!("Got registry data for {}", p.registry_id);
         as_system::<Query<&WorldHolder>>(self.ecs, |mut query| {
             let world_holder = query.get_mut(self.player).unwrap();
             let mut world = world_holder.shared.write();
 
             // add the new registry data
-            world.registries.contents.append(
-                p.registry_id.clone(),
-                p.entries
-                    .iter()
-                    .cloned()
-                    .map(|(ident, tag)| (ident, tag.map(|t| t.into())))
-                    .collect(),
-            )
+            world
+                .registries
+                .contents
+                .append(p.registry_id.clone(), p.entries.to_vec());
         });
     }
     pub fn update_tags(&mut self, p: &ClientboundUpdateTags) {

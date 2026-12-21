@@ -186,7 +186,7 @@ pub fn insert_entity_chunk_position(
 
 /// Despawn entities that aren't being loaded by anything.
 #[allow(clippy::type_complexity)]
-#[tracing::instrument(skip(event, commands, entity_uuid_index, worlds, entity_id_index_query))]
+#[tracing::instrument(skip_all)]
 pub fn remove_despawned_entity_from_indexes(
     event: On<Insert<LoadedBy>>,
     mut commands: Commands,
@@ -252,7 +252,7 @@ pub fn remove_despawned_entity_from_indexes(
 }
 
 #[allow(clippy::too_many_arguments)]
-#[tracing::instrument(skip(commands, entity_uuid_index, entity_id_index_query))]
+#[tracing::instrument(skip(world, commands, entity_uuid_index, entity_id_index_query))]
 fn despawn_entity(
     entity: Entity,
     uuid: Uuid,
@@ -288,7 +288,7 @@ fn despawn_entity(
     debug!("Despawned entity {entity:?} because it was not loaded by anything.");
 }
 
-#[tracing::instrument]
+#[tracing::instrument(skip(world))]
 fn remove_entity_from_chunk_index(world: &mut World, chunk: ChunkPos, entity: Entity) {
     if let Some(entities_in_chunk) = world.entities_by_chunk.get_mut(&chunk) {
         if entities_in_chunk.remove(&entity) {

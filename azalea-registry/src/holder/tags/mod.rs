@@ -154,7 +154,9 @@ impl AzBuf for TagContents {
                 }
 
                 if !invalid_ids.is_empty() {
-                    warn!("got TagElements with invalid element ids {invalid_ids:?}");
+                    warn!(
+                        "got TagElements with invalid element IDs on registry {registry}: {invalid_ids:?}"
+                    );
                 }
                 let Some(elements) = UntypedTagElements::new_from_registry(&registry, idents)
                 else {

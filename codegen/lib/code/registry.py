@@ -121,7 +121,10 @@ def generate_data_registries(data_registries: dict):
     with open(DEFAULT_REGISTRIES_DIR, "w") as f:
         filtered_data_registries = dict(data_registries)
         for k in list(filtered_data_registries):
-            if k.startswith("worldgen/") and k != "worldgen/biome":
+            if k.startswith("worldgen/") and k not in {
+                "worldgen/biome",
+                "worldgen/block_state_provider",
+            }:
                 del filtered_data_registries[k]
         del filtered_data_registries["loot_table"]
         del filtered_data_registries["predicate"]
