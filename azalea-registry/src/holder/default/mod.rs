@@ -9,8 +9,8 @@ use crate::holder::{
     tags::{TagContents, Tags, key::TagKey, untyped::elements::UntypedTagElements},
 };
 
-/// The default registries and tags on an unmodded Minecraft server without
-/// datapacks.
+/// The default client and server-side registries and tags on an unmodded
+/// Minecraft server without datapacks.
 ///
 /// For convenience, [`VANILLA_REGISTRY_CONTENTS`] and [`VANILLA_TAGS`] also
 /// exist.
@@ -18,40 +18,67 @@ pub static VANILLA_REGISTRIES: LazyLock<Registries> = LazyLock::new(|| Registrie
     contents: VANILLA_REGISTRY_CONTENTS.clone(),
     tags: VANILLA_TAGS.clone(),
 });
+/// The default registries and tags that are sent to a client on an unmodded
+/// Minecraft server without datapacks.
+///
+/// This is useful for developing servers.
+pub static VANILLA_SYNCHRONIZED_REGISTRIES: LazyLock<Registries> = LazyLock::new(|| Registries {
+    contents: VANILLA_SYNCHRONIZED_REGISTRY_CONTENTS.clone(),
+    tags: VANILLA_SYNCHRONIZED_TAGS.clone(),
+});
 
-/// The default registry contents on a vanilla Minecraft server.
+/// The default synchronized registry contents on a vanilla Minecraft server.
+///
+/// These are the registries that are sent to a client on join.
 ///
 /// Also see [`VANILLA_REGISTRIES`].
-pub static VANILLA_REGISTRY_CONTENTS: LazyLock<RegistryContents> =
-    LazyLock::new(uncached_read_default_registries);
-/// The default tags on a vanilla Minecraft server.
+pub static VANILLA_SYNCHRONIZED_REGISTRY_CONTENTS: LazyLock<RegistryContents> =
+    LazyLock::new(uncached_read_synchronized_registries);
+
+/// All vanilla registries, including unsynchronized ones.
+///
+/// Also see [`VANILLA_SYNCHRONIZED_REGISTRY_CONTENTS`].
+pub static VANILLA_REGISTRY_CONTENTS: LazyLock<RegistryContents> = LazyLock::new(|| {
+    let mut r = VANILLA_SYNCHRONIZED_REGISTRY_CONTENTS.clone();
+    r.extend(uncached_read_unsynchronized_registries());
+    r
+});
+
+/// The default synchronized tags on a vanilla Minecraft server.
 ///
 /// Also see [`VANILLA_REGISTRIES`].
-pub static VANILLA_TAGS: LazyLock<TagContents> = LazyLock::new(uncached_read_default_tags);
+pub static VANILLA_SYNCHRONIZED_TAGS: LazyLock<TagContents> =
+    LazyLock::new(uncached_read_synchronized_tags);
+/// All vanilla tags, including unsynchronized ones.
+///
+/// Also see [`VANILLA_SYNCHRONIZED_TAGS`].
+pub static VANILLA_TAGS: LazyLock<TagContents> = LazyLock::new(|| {
+    let mut r = VANILLA_SYNCHRONIZED_TAGS.clone();
+    r.extend(uncached_read_unsynchronized_tags());
+    r
+});
 
-fn uncached_read_default_registries() -> RegistryContents {
-    let data = include_str!("registries.json");
-
+fn read_registry_contents(data: &str) -> RegistryContents {
     let json = serde_json::from_str::<serde_json::Value>(data).unwrap();
-
     RegistryContents::codec_read(&json).unwrap()
 }
+fn uncached_read_synchronized_registries() -> RegistryContents {
+    read_registry_contents(include_str!("synchronized_registries.json"))
+}
+fn uncached_read_unsynchronized_registries() -> RegistryContents {
+    read_registry_contents(include_str!("unsynchronized_registries.json"))
+}
 
-fn uncached_read_default_tags() -> TagContents {
-    let data = include_str!("tags.json");
+fn uncached_read_tags(data: &str) -> TagContents {
     let json = serde_json::from_str::<serde_json::Value>(data).unwrap();
     let builder = TagBuilders::codec_read(&json).unwrap();
-
     let mut registry_map = Vec::default();
-
     for (registry, builder_tags) in builder.0 {
         let mut tag_map = Vec::new();
-
         for key in builder_tags.0.keys() {
             // we have to have this separate struct that we call resolve on to
             // make sure that tags that reference other tags work correctly
             let elements = builder_tags.resolve(key);
-
             tag_map.push((
                 key.clone(),
                 UntypedTagElements::new_from_registry(&registry, elements).unwrap_or_else(|| {
@@ -59,11 +86,15 @@ fn uncached_read_default_tags() -> TagContents {
                 }),
             ));
         }
-
         registry_map.push((registry, Tags::new(tag_map)));
     }
-
     TagContents::new(registry_map)
+}
+fn uncached_read_synchronized_tags() -> TagContents {
+    uncached_read_tags(include_str!("synchronized_tags.json"))
+}
+fn uncached_read_unsynchronized_tags() -> TagContents {
+    uncached_read_tags(include_str!("unsynchronized_tags.json"))
 }
 
 #[derive(Codec)]

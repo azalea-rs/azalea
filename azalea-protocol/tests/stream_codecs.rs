@@ -31,7 +31,10 @@ use azalea_protocol::{
 use azalea_registry::{
     builtin::{BlockKind, SoundEventKind},
     holder::{
-        default::{VANILLA_REGISTRIES, VANILLA_REGISTRY_CONTENTS},
+        default::{
+            VANILLA_REGISTRIES, VANILLA_SYNCHRONIZED_REGISTRIES,
+            VANILLA_SYNCHRONIZED_REGISTRY_CONTENTS,
+        },
         sound::SoundEvent,
     },
     tags::blocks,
@@ -295,8 +298,8 @@ fn generate_test_cases_for_stream_codec(
         }
         "registry" | "holderRegistry" => {
             let registry_key = data["registryKey"].as_str().unwrap();
-            let num_variants = VANILLA_REGISTRY_CONTENTS
-                .keys(registry_key.into())
+            let num_variants = VANILLA_SYNCHRONIZED_REGISTRY_CONTENTS
+                .keys(&registry_key.into())
                 .len()
                 // won't be present if it's a builtin registry
                 .max(1)
@@ -808,4 +811,4 @@ impl Ctx {
 }
 
 static DEFAULT_AZBUF_CTX: LazyLock<azalea_buf::Ctx> =
-    LazyLock::new(|| azalea_buf::Ctx::new(&*VANILLA_REGISTRIES));
+    LazyLock::new(|| azalea_buf::Ctx::new(&*VANILLA_SYNCHRONIZED_REGISTRIES));

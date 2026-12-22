@@ -92,7 +92,7 @@ impl ConfigPacketHandler<'_> {
         as_system::<Query<&WorldHolder>>(self.ecs, |mut query| {
             let world_holder = query.get_mut(self.player).unwrap();
             let mut world = world_holder.shared.write();
-            world.registries.tags.extend(&p.tags);
+            world.registries.tags.extend(p.tags.clone());
         });
     }
 

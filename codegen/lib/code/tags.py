@@ -11,12 +11,27 @@ from lib.utils import (
 )
 
 TAG_KEYS_DIR = get_dir_location("../azalea-registry/src/tags/mod.rs")
-DEFAULT_TAGS_DIR = get_dir_location("../azalea-registry/src/holder/default/tags.json")
+SYNCHRONIZED_TAGS_DIR = get_dir_location(
+    "../azalea-registry/src/holder/default/synchronized_tags.json"
+)
+UNSYNCHRONIZED_TAGS_DIR = get_dir_location(
+    "../azalea-registry/src/holder/default/unsynchronized_tags.json"
+)
 
 
-def generate_tags(tags: dict, builtin_registries: dict):
-    with open(DEFAULT_TAGS_DIR, "w") as f:
-        f.write(json.dumps(tags, indent=2))
+def generate_tags(tags: dict, builtin_registries: dict, registry_groups: dict):
+    with open(SYNCHRONIZED_TAGS_DIR, "w") as f:
+        filtered = {}
+        for k, v in tags.items():
+            if f"minecraft:{k}" in registry_groups["synchronized"]:
+                filtered[k] = v
+        f.write(json.dumps(filtered, indent=2))
+    with open(UNSYNCHRONIZED_TAGS_DIR, "w") as f:
+        filtered = {}
+        for k, v in tags.items():
+            if f"minecraft:{k}" not in registry_groups["synchronized"]:
+                filtered[k] = v
+        f.write(json.dumps(filtered, indent=2))
 
     declare_tags_inner = []
 

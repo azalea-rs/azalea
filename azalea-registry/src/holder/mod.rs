@@ -27,7 +27,7 @@ pub mod default_server {
 
     #[deprecated = "moved to `VANILLA_REGISTRY_CONTENTS`"]
     pub static DEFAULT_VANILLA_SERVER_REGISTRIES: &LazyLock<RegistryContents> =
-        &super::default::VANILLA_REGISTRY_CONTENTS;
+        &super::default::VANILLA_SYNCHRONIZED_REGISTRY_CONTENTS;
 }
 
 use std::{
@@ -45,7 +45,7 @@ use indexmap::IndexMap;
 use simdnbt::owned::NbtTag;
 use tracing::{error, warn};
 
-use crate::holder::{default::VANILLA_REGISTRY_CONTENTS, tags::TagContents};
+use crate::holder::{default::VANILLA_SYNCHRONIZED_REGISTRY_CONTENTS, tags::TagContents};
 
 /// The base of the registry.
 ///
@@ -125,7 +125,7 @@ mod registry_contents_macro {
                         .append_nbt(id, entries);
                 }
 
-                pub fn keys(&self, id: Identifier) -> Box<[Identifier]> {
+                pub fn keys(&self, id: &Identifier) -> Box<[Identifier]> {
                     if id.namespace() == "minecraft" {
                         match id.path() {
                             $(
@@ -137,7 +137,7 @@ mod registry_contents_macro {
                         }
                     }
 
-                    self.extra.get(&id).map(|r| r.map.keys().cloned().collect()).unwrap_or_default()
+                    self.extra.get(id).map(|r| r.map.keys().cloned().collect()).unwrap_or_default()
                 }
 
                 pub fn get(&self, id: &Identifier, key: &Identifier) -> Option<NbtTag> {
@@ -158,6 +158,20 @@ mod registry_contents_macro {
                     }
 
                     self.extra.get(id).and_then(|r| r.map.get(key).cloned())
+                }
+
+                /// Returns the identifiers of the registries that we know about, plus the
+                /// registries that we've received.
+                ///
+                /// This is not necessarily equivalent to the list of registries
+                /// that we've received from the server.
+                pub fn registry_ids(&self) -> Box<[Identifier]> {
+                    let mut idents = Vec::new();
+                    $(
+                        idents.push(Identifier::const_new(stringify!($registry)));
+                    )*
+                    idents.extend(self.extra.keys().cloned());
+                    idents.into()
                 }
 
                 pub fn extend(&mut self, other: RegistryContents) {
@@ -292,7 +306,7 @@ impl<T: Codec + Clone> RegistryType<T> {
         let map = &mut self.map;
         for (key, value) in entries {
             let Some(value) = value.or_else(|| {
-                let v = VANILLA_REGISTRY_CONTENTS.get(&id, &key);
+                let v = VANILLA_SYNCHRONIZED_REGISTRY_CONTENTS.get(&id, &key);
                 if v.is_none() {
                     warn!("failed to get {id} {key} from vanilla registries");
                 }

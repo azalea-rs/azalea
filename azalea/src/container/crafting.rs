@@ -70,6 +70,7 @@ pub(crate) async fn craft(
     let solved = solve_recipe(
         result,
         &menu,
+        // the recipe registry is unsynchronized :woozy:
         &VANILLA_REGISTRY_CONTENTS.recipe,
         &VANILLA_TAGS,
     )?;

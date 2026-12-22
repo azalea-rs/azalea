@@ -10,7 +10,7 @@ use azalea_registry::{
 };
 use tracing::error;
 
-#[derive(AzBuf, Clone, Debug, PartialEq)]
+#[derive(AzBuf, Clone, Debug, PartialEq, Default)]
 pub struct CommonPlayerSpawnInfo {
     pub dimension_type: DimensionKind,
     pub dimension: Identifier,

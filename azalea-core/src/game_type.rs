@@ -96,7 +96,7 @@ impl GameMode {
 
 /// Rust doesn't let us `impl AzBuf for Option<GameType>` so we have to
 /// make a new type :(
-#[derive(Clone, Copy, Debug, Hash, PartialEq)]
+#[derive(Clone, Copy, Debug, Hash, PartialEq, Default)]
 pub struct OptionalGameType(pub Option<GameMode>);
 
 impl From<Option<GameMode>> for OptionalGameType {

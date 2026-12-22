@@ -53,7 +53,7 @@ impl TagContents {
         }
     }
 
-    pub fn extend(&mut self, other: &TagContents) {
+    pub fn extend(&mut self, other: TagContents) {
         let mut concatenated = Vec::new();
         concatenated.extend((*self.registry_map_sorted).clone());
         concatenated.extend((*other.registry_map_sorted).clone());
@@ -190,7 +190,7 @@ impl AzBuf for TagContents {
                     .clone()
                     .into_identifiers_from_registry_name(registry)
                 else {
-                    warn!("writing TagElements with invalid elements for registry {registry:?}");
+                    warn!("writing TagElements with invalid elements for registry {registry}");
                     continue;
                 };
                 for ident in idents {
@@ -200,7 +200,9 @@ impl AzBuf for TagContents {
                     let Some(id) = id else {
                         // this is probably actually just unreachable because
                         // the check above should catch these
-                        warn!("writing TagElements with invalid element {ident}");
+                        warn!(
+                            "writing TagElements for registry {registry} with invalid element {ident}"
+                        );
                         continue;
                     };
                     ids.push(id);

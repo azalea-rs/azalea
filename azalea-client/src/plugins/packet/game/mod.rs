@@ -391,7 +391,7 @@ impl GamePacketHandler<'_> {
             let mut world = world_holder.shared.write();
             // vanilla does a thing where it calls .apply() on the new tags, but
             // i don't think that's relevant for us?
-            world.registries.tags.extend(&p.tags)
+            world.registries.tags.extend(p.tags.clone())
         });
     }
 

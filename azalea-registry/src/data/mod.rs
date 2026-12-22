@@ -60,7 +60,9 @@ enum Enchantment => "enchantment" {
 }
 
 data_registry! {
+#[derive(Default)]
 enum DimensionKind => "dimension_type" {
+    #[default]
     Overworld => "overworld",
     OverworldCaves => "overworld_caves",
     TheEnd => "the_end",

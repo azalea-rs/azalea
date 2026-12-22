@@ -7,8 +7,11 @@ BUILTIN_REGISTRIES_DIR = get_dir_location(
 )
 DATA_REGISTRIES_DIR = get_dir_location("../azalea-registry/src/data/mod.rs")
 
-DEFAULT_REGISTRIES_DIR = get_dir_location(
-    "../azalea-registry/src/holder/default/registries.json"
+SYNCHRONIZED_REGISTRIES_DIR = get_dir_location(
+    "../azalea-registry/src/holder/default/synchronized_registries.json"
+)
+UNSYNCHRONIZED_REGISTRIES_DIR = get_dir_location(
+    "../azalea-registry/src/holder/default/unsynchronized_registries.json"
 )
 
 
@@ -117,21 +120,19 @@ def generate_builtin_registries(registries: dict):
 
 
 # data_registries looks like { "enchantment": [ "aqua_affinity", ... ] }
-def generate_data_registries(data_registries: dict):
-    with open(DEFAULT_REGISTRIES_DIR, "w") as f:
-        filtered_data_registries = dict(data_registries)
-        for k in list(filtered_data_registries):
-            if k.startswith("worldgen/") and k not in {
-                "worldgen/biome",
-                "worldgen/block_state_provider",
-            }:
-                del filtered_data_registries[k]
-        del filtered_data_registries["loot_table"]
-        del filtered_data_registries["predicate"]
-        del filtered_data_registries["advancement"]
-        del filtered_data_registries["datapacks"]
-
-        f.write(json.dumps(filtered_data_registries, indent=2))
+def generate_data_registries(data_registries: dict, registry_groups: dict):
+    with open(SYNCHRONIZED_REGISTRIES_DIR, "w") as f:
+        filtered = {}
+        for k, v in data_registries.items():
+            if f"minecraft:{k}" in registry_groups["synchronized"]:
+                filtered[k] = v
+        f.write(json.dumps(filtered, indent=2))
+    with open(UNSYNCHRONIZED_REGISTRIES_DIR, "w") as f:
+        filtered = {}
+        for k, v in data_registries.items():
+            if f"minecraft:{k}" not in registry_groups["synchronized"]:
+                filtered[k] = v
+        f.write(json.dumps(filtered, indent=2))
 
     with open(DATA_REGISTRIES_DIR, "r") as f:
         code = f.read().split("\n")
