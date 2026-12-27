@@ -16,9 +16,7 @@ pub trait ResolvableAddr: Debug + Clone {
     fn server_addr(self) -> Result<ServerAddr, ResolveError>;
     fn resolve(self) -> impl Future<Output = Result<ResolvedAddr, ResolveError>> + Send;
 }
-impl<T: TryInto<ServerAddr, Error = ServerAddrParseError> + Debug + Send + Clone> ResolvableAddr
-    for T
-{
+impl<T: TryInto<ServerAddr> + Debug + Send + Clone> ResolvableAddr for T {
     fn server_addr(self) -> Result<ServerAddr, ResolveError> {
         self.try_into()
             .map_err(|_| "failed to parse address".into())
