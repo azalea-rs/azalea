@@ -22,16 +22,20 @@ is breaking anyways, semantic versioning is not followed.
 - `Identifier`, `ItemStack`, and `TagContents` are now reference-counted and thus cheap to clone.
 - Merged implementations for identical packets in different states/modules.
 - Replace `bevy_log::LogPlugin` with `azalea::logging::LogPlugin`.
+- All vanilla registries and tags are now exposed, with separate statics with only the synchronized ones.
 
 ### Fixed
 
 - Incorrect protocol implementations for various types.
+- Send the correct `registry_data` packet and handle its response correctly.
 - Memory leaks in `azalea-world`. (@CaptainParis)
 - Optimize `find_blocks`. (@CaptainParis)
 - Optimize compile times in various places.
 - Mining with an incorrect tool did not progress mining.
 - Fluids with the same kind of fluid above did not have their height extended. (@commandblock2)
 - The pathfinder could patch paths incorrectly. (@wcy)
+- Remove the `Dead` component when an entity stops being dead.
+- Race condition when adding an entity with the same ID in the same tick.
 
 ## [0.17.0+mc26.4] - 2026-12-12
 

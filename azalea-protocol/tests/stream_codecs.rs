@@ -31,10 +31,7 @@ use azalea_protocol::{
 use azalea_registry::{
     builtin::{BlockKind, SoundEventKind},
     holder::{
-        default::{
-            VANILLA_REGISTRIES, VANILLA_SYNCHRONIZED_REGISTRIES,
-            VANILLA_SYNCHRONIZED_REGISTRY_CONTENTS,
-        },
+        default::{VANILLA_SYNCHRONIZED_REGISTRIES, VANILLA_SYNCHRONIZED_REGISTRY_CONTENTS},
         sound::SoundEvent,
     },
     tags::blocks,
