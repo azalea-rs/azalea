@@ -17,7 +17,7 @@ use azalea_world::Worlds;
 use bevy_app::{App, AppExit, Plugins, SubApp};
 use bevy_ecs::{component::Component, resource::Resource};
 use futures::future::join_all;
-use parking_lot::RwLock;
+use parking_lot::{RwLock, RwLockWriteGuard};
 use tokio::{sync::mpsc, task};
 use tracing::{debug, error, warn};
 
@@ -561,6 +561,11 @@ where
                         let ecs_mutex = first_bot.ecs.clone();
                         let mut ecs = ecs_mutex.write();
                         let mut query = ecs.query::<Option<&S>>();
+
+                        // we no longer need to own a write lock
+                        // this also fixes a deadlock if we try to access a bot's username while owning a write lock
+                        let ecs = RwLockWriteGuard::downgrade(ecs);
+
                         let Ok(Some(first_bot_state)) = query.get(&ecs, first_bot.entity) else {
                             error!(
                                 "the first bot ({} / {}) is missing the required state component! none of the client handler functions will be called.",
