@@ -27,4 +27,4 @@ strict_registry = []
 workspace = true
 
 [dev-dependencies]
-azalea-chat.workspace = true
+azalea-chat = { path = "../azalea-chat" }

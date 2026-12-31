@@ -16,4 +16,4 @@ azalea-buf.workspace = true
 azalea-core.workspace = true
 
 [dev-dependencies]
-azalea-registry.workspace = true
+azalea-registry = { path = ".." }

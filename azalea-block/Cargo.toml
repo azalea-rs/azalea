@@ -12,7 +12,7 @@ azalea-buf.workspace = true
 azalea-registry-builtin.workspace = true
 
 [dev-dependencies]
-azalea-registry.workspace = true
+azalea-registry = { path = "../azalea-registry" }
 criterion.workspace = true
 rand.workspace = true
 

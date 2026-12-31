@@ -10,6 +10,14 @@ is breaking anyways, semantic versioning is not followed.
 
 ### Added
 
+### Changed
+
+### Fixed
+
+## [0.18.0+mc26.4.1] - 2026-12-31
+
+### Added
+
 - Functions for crafting vanilla recipes from a `Client`.
 - Easier inventory operations with `SlotRef`.
 - The default vanilla tags are now parsed into a `VANILLA_TAGS` static.

@@ -18,5 +18,5 @@ syn.workspace = true
 workspace = true
 
 [dev-dependencies]
-azalea-codec = { workspace = true, features = ["serde_json"] }
+azalea-codec = { path = "..", features = ["serde_json"] }
 serde_json.workspace = true
