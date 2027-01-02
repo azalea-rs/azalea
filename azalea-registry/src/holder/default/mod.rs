@@ -61,12 +61,11 @@ pub static VANILLA_TAGS: LazyLock<TagContents> = LazyLock::new(|| {
 pub static VANILLA_SYNCHRONIZED_REGISTRY_NAMES: LazyLock<Box<[Identifier]>> =
     LazyLock::new(|| read_registry_names(SYNCHRONIZED_REGISTRIES_JSON));
 
-static SYNCHRONIZED_REGISTRIES_JSON: &'static str = include_str!("synchronized_registries.json");
-static UNSYNCHRONIZED_REGISTRIES_JSON: &'static str =
-    include_str!("unsynchronized_registries.json");
+static SYNCHRONIZED_REGISTRIES_JSON: &str = include_str!("synchronized_registries.json");
+static UNSYNCHRONIZED_REGISTRIES_JSON: &str = include_str!("unsynchronized_registries.json");
 
-static SYNCHRONIZED_TAGS_JSON: &'static str = include_str!("synchronized_tags.json");
-static UNSYNCHRONIZED_TAGS_JSON: &'static str = include_str!("unsynchronized_tags.json");
+static SYNCHRONIZED_TAGS_JSON: &str = include_str!("synchronized_tags.json");
+static UNSYNCHRONIZED_TAGS_JSON: &str = include_str!("unsynchronized_tags.json");
 
 fn read_registry_contents(data: &str) -> RegistryContents {
     let json = serde_json::from_str::<serde_json::Value>(data).unwrap();

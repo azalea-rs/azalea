@@ -15,6 +15,7 @@ is breaking anyways, semantic versioning is not followed.
 ### Fixed
 
 - Deadlock in `SwarmBuilder`s `client_handler_task`. (@HungryMuttis)
+- The `player_loaded` packet is now delayed by a few ticks, matching vanilla behavior.
 
 ## [0.18.0+mc26.4.1] - 2026-12-31
 

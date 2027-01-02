@@ -417,6 +417,13 @@ impl GamePacketHandler<'_> {
     pub fn player_position(&mut self, p: &ClientboundPlayerPosition) {
         debug!("Got player position packet {p:?}");
 
+        // vanilla handles this in the main thread which means it won't always
+        // be ordered relative to netty thread packets, but "fixing" this sounds
+        // like a good way to introduce bugs and it requires us to introduce
+        // non-determinism on purpose which is somewhat hard to test. if there
+        // really is an anticheat that checks this then they probably just
+        // deserve to ban us atp 🥀
+
         as_system::<(
             Query<(&mut Physics, &mut LookDirection, &mut Position)>,
             Commands,

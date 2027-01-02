@@ -47,7 +47,8 @@ use uuid::Uuid;
 
 use crate::{
     InConfigState, LocalPlayerBundle, connection::RawConnection, disconnect::DisconnectEvent,
-    local_player::WorldHolder, packet::game::SendGamePacketEvent, player::GameProfileComponent,
+    loading::DefaultClientLoadedTicks, local_player::WorldHolder,
+    packet::game::SendGamePacketEvent, player::GameProfileComponent,
 };
 
 /// A way to simulate a client in a server, used for some internal tests.
@@ -76,6 +77,8 @@ impl Simulation {
         app.world_mut().entity_mut(entity).insert((
             InConfigState,
             GameProfileComponent(GameProfile::new(Uuid::from_u128(1234), "azalea".to_owned())),
+            // easier to test this way
+            DefaultClientLoadedTicks(0),
         ));
         tick_app(&mut app);
 
