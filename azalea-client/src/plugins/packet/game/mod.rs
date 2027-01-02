@@ -350,8 +350,8 @@ impl GamePacketHandler<'_> {
     pub fn chunk_batch_finished(&mut self, p: &ClientboundChunkBatchFinished) {
         debug!("Got chunk batch finished {p:?}");
 
-        as_system::<MessageWriter<_>>(self.ecs, |mut events| {
-            events.write(chunks::ChunkBatchFinishedEvent {
+        as_system::<Commands>(self.ecs, |mut commands| {
+            commands.trigger(chunks::ChunkBatchFinishedEvent {
                 entity: self.player,
                 batch_size: p.batch_size,
             });

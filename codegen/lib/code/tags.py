@@ -2,12 +2,8 @@ import json
 
 from lib.code.registry import registry_name_to_enum_name
 from lib.utils import (
-    identifier_to_namespace,
-    identifier_to_path,
     to_snake_case,
-    upper_first_letter,
     get_dir_location,
-    to_camel_case,
 )
 
 TAG_KEYS_DIR = get_dir_location("../azalea-registry/src/tags/mod.rs")
@@ -20,16 +16,24 @@ UNSYNCHRONIZED_TAGS_DIR = get_dir_location(
 
 
 def generate_tags(tags: dict, builtin_registries: dict, registry_groups: dict):
+    # all registries that aren't `world`, `dimension`, or `reloadable`. this is kinda hard to follow
+    # in vanilla but this is from RegistrySynchronization.NETWORKABLE_REGISTRIES
+    non_networkable_registries = set()
+    non_networkable_registries.update(registry_groups["world"])
+    non_networkable_registries.update(registry_groups["dimension"])
+    non_networkable_registries.update(registry_groups["reloadable"])
+    non_networkable_registries.difference_update(registry_groups["synchronized"])
+
     with open(SYNCHRONIZED_TAGS_DIR, "w") as f:
         filtered = {}
         for k, v in tags.items():
-            if f"minecraft:{k}" in registry_groups["synchronized"]:
+            if f"minecraft:{k}" not in non_networkable_registries:
                 filtered[k] = v
         f.write(json.dumps(filtered, indent=2))
     with open(UNSYNCHRONIZED_TAGS_DIR, "w") as f:
         filtered = {}
         for k, v in tags.items():
-            if f"minecraft:{k}" not in registry_groups["synchronized"]:
+            if f"minecraft:{k}" in non_networkable_registries:
                 filtered[k] = v
         f.write(json.dumps(filtered, indent=2))
 

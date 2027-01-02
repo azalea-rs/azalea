@@ -86,6 +86,10 @@ impl TagContents {
             // Registry can safely be assumed to be correct here
             .map(|r| unsafe { r.to_typed_unchecked::<R>() })
     }
+
+    pub fn iter(&self) -> std::slice::Iter<'_, (Identifier, Tags)> {
+        self.registry_map_sorted.iter()
+    }
 }
 impl Tags {
     pub fn new(map: Vec<(TagKey, UntypedTagElements)>) -> Self {
@@ -114,6 +118,17 @@ impl Tags {
     }
     pub fn get(&self, key: &TagKey) -> Option<&UntypedTagElements> {
         self.tag_map.get(key)
+    }
+
+    /// Empty the elements of every tag in this map.
+    ///
+    /// This is used when sending tags for a synchronized registry over the
+    /// network.
+    pub fn empty_elements(mut self) -> Self {
+        for (_, v) in &mut self.tag_map {
+            v.clear();
+        }
+        self
     }
 }
 

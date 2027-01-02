@@ -140,14 +140,14 @@ mod registry_contents_macro {
                     self.extra.get(id).map(|r| r.map.keys().cloned().collect()).unwrap_or_default()
                 }
 
-                pub fn get(&self, id: &Identifier, key: &Identifier) -> Option<NbtTag> {
-                    if id.namespace() == "minecraft" {
-                        match id.path() {
+                pub fn get(&self, registry_id: &Identifier, key: &Identifier) -> Option<NbtTag> {
+                    if registry_id.namespace() == "minecraft" {
+                        match registry_id.path() {
                             $(
                                 stringify!($registry) => {
                                     let v = self.$registry.map.get(key)?.clone();
                                     let Ok(r) = v.codec_write() else {
-                                        warn!("codec_write failed when getting registry item {id} {key}");
+                                        warn!("codec_write failed when getting registry item {registry_id} {key}");
                                         return None;
                                     };
                                     return Some(r);
@@ -157,7 +157,7 @@ mod registry_contents_macro {
                         }
                     }
 
-                    self.extra.get(id).and_then(|r| r.map.get(key).cloned())
+                    self.extra.get(registry_id).and_then(|r| r.map.get(key).cloned())
                 }
 
                 /// Returns the identifiers of the registries that we know about, plus the
@@ -176,7 +176,9 @@ mod registry_contents_macro {
 
                 pub fn extend(&mut self, other: RegistryContents) {
                     $(
-                        self.$registry = other.$registry;
+                        if !other.$registry.map.is_empty() {
+                            self.$registry = other.$registry;
+                        }
                     )*
                     self.extra.extend(*other.extra);
                 }

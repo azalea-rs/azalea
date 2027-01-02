@@ -24,20 +24,16 @@ use crate::{
 pub struct ChunksPlugin;
 impl Plugin for ChunksPlugin {
     fn build(&self, app: &mut App) {
-        app.add_systems(
-            Update,
-            (
-                handle_chunk_batch_start_event,
-                handle_receive_chunk_event,
-                handle_chunk_batch_finished_event,
+        app.add_observer(handle_chunk_batch_finished_event)
+            .add_systems(
+                Update,
+                (handle_chunk_batch_start_event, handle_receive_chunk_event)
+                    .chain()
+                    .before(InventorySystems)
+                    .before(perform_respawn),
             )
-                .chain()
-                .before(InventorySystems)
-                .before(perform_respawn),
-        )
-        .add_message::<ReceiveChunkEvent>()
-        .add_message::<ChunkBatchStartEvent>()
-        .add_message::<ChunkBatchFinishedEvent>();
+            .add_message::<ReceiveChunkEvent>()
+            .add_message::<ChunkBatchStartEvent>();
     }
 }
 
@@ -58,7 +54,7 @@ pub struct ChunkBatchInfo {
 pub struct ChunkBatchStartEvent {
     pub entity: Entity,
 }
-#[derive(Message)]
+#[derive(EntityEvent)]
 pub struct ChunkBatchFinishedEvent {
     pub entity: Entity,
     pub batch_size: u32,
@@ -140,21 +136,19 @@ pub fn handle_chunk_batch_start_event(
 }
 
 pub fn handle_chunk_batch_finished_event(
-    mut query: Query<&mut ChunkBatchInfo>,
-    mut events: MessageReader<ChunkBatchFinishedEvent>,
+    e: On<ChunkBatchFinishedEvent>,
     mut commands: Commands,
+    mut query: Query<&mut ChunkBatchInfo>,
 ) {
-    for event in events.read() {
-        if let Ok(mut chunk_batch_info) = query.get_mut(event.entity) {
-            chunk_batch_info.batch_finished(event.batch_size);
-            let desired_chunks_per_tick = chunk_batch_info.desired_chunks_per_tick();
-            commands.trigger(SendGamePacketEvent::new(
-                event.entity,
-                ServerboundChunkBatchReceived {
-                    desired_chunks_per_tick,
-                },
-            ));
-        }
+    if let Ok(mut chunk_batch_info) = query.get_mut(e.entity) {
+        chunk_batch_info.batch_finished(e.batch_size);
+        let desired_chunks_per_tick = chunk_batch_info.desired_chunks_per_tick();
+        commands.trigger(SendGamePacketEvent::new(
+            e.entity,
+            ServerboundChunkBatchReceived {
+                desired_chunks_per_tick,
+            },
+        ));
     }
 }
 

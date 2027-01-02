@@ -33,14 +33,14 @@ pub static VANILLA_SYNCHRONIZED_REGISTRIES: LazyLock<Registries> = LazyLock::new
 ///
 /// Also see [`VANILLA_REGISTRIES`].
 pub static VANILLA_SYNCHRONIZED_REGISTRY_CONTENTS: LazyLock<RegistryContents> =
-    LazyLock::new(uncached_read_synchronized_registries);
+    LazyLock::new(|| read_registry_contents(SYNCHRONIZED_REGISTRIES_JSON));
 
 /// All vanilla registries, including unsynchronized ones.
 ///
 /// Also see [`VANILLA_SYNCHRONIZED_REGISTRY_CONTENTS`].
 pub static VANILLA_REGISTRY_CONTENTS: LazyLock<RegistryContents> = LazyLock::new(|| {
     let mut r = VANILLA_SYNCHRONIZED_REGISTRY_CONTENTS.clone();
-    r.extend(uncached_read_unsynchronized_registries());
+    r.extend(read_registry_contents(UNSYNCHRONIZED_REGISTRIES_JSON));
     r
 });
 
@@ -48,28 +48,39 @@ pub static VANILLA_REGISTRY_CONTENTS: LazyLock<RegistryContents> = LazyLock::new
 ///
 /// Also see [`VANILLA_REGISTRIES`].
 pub static VANILLA_SYNCHRONIZED_TAGS: LazyLock<TagContents> =
-    LazyLock::new(uncached_read_synchronized_tags);
+    LazyLock::new(|| read_tags(SYNCHRONIZED_TAGS_JSON));
 /// All vanilla tags, including unsynchronized ones.
 ///
 /// Also see [`VANILLA_SYNCHRONIZED_TAGS`].
 pub static VANILLA_TAGS: LazyLock<TagContents> = LazyLock::new(|| {
     let mut r = VANILLA_SYNCHRONIZED_TAGS.clone();
-    r.extend(uncached_read_unsynchronized_tags());
+    r.extend(read_tags(UNSYNCHRONIZED_TAGS_JSON));
     r
 });
+
+pub static VANILLA_SYNCHRONIZED_REGISTRY_NAMES: LazyLock<Box<[Identifier]>> =
+    LazyLock::new(|| read_registry_names(SYNCHRONIZED_REGISTRIES_JSON));
+
+static SYNCHRONIZED_REGISTRIES_JSON: &'static str = include_str!("synchronized_registries.json");
+static UNSYNCHRONIZED_REGISTRIES_JSON: &'static str =
+    include_str!("unsynchronized_registries.json");
+
+static SYNCHRONIZED_TAGS_JSON: &'static str = include_str!("synchronized_tags.json");
+static UNSYNCHRONIZED_TAGS_JSON: &'static str = include_str!("unsynchronized_tags.json");
 
 fn read_registry_contents(data: &str) -> RegistryContents {
     let json = serde_json::from_str::<serde_json::Value>(data).unwrap();
     RegistryContents::codec_read(&json).unwrap()
 }
-fn uncached_read_synchronized_registries() -> RegistryContents {
-    read_registry_contents(include_str!("synchronized_registries.json"))
+fn read_registry_names(data: &str) -> Box<[Identifier]> {
+    let json = serde_json::from_str::<serde_json::Value>(data).unwrap();
+    json.as_object()
+        .unwrap()
+        .keys()
+        .map(Identifier::new)
+        .collect()
 }
-fn uncached_read_unsynchronized_registries() -> RegistryContents {
-    read_registry_contents(include_str!("unsynchronized_registries.json"))
-}
-
-fn uncached_read_tags(data: &str) -> TagContents {
+fn read_tags(data: &str) -> TagContents {
     let json = serde_json::from_str::<serde_json::Value>(data).unwrap();
     let builder = TagBuilders::codec_read(&json).unwrap();
     let mut registry_map = Vec::default();
@@ -89,12 +100,6 @@ fn uncached_read_tags(data: &str) -> TagContents {
         registry_map.push((registry, Tags::new(tag_map)));
     }
     TagContents::new(registry_map)
-}
-fn uncached_read_synchronized_tags() -> TagContents {
-    uncached_read_tags(include_str!("synchronized_tags.json"))
-}
-fn uncached_read_unsynchronized_tags() -> TagContents {
-    uncached_read_tags(include_str!("unsynchronized_tags.json"))
 }
 
 #[derive(Codec)]

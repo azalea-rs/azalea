@@ -111,6 +111,13 @@ impl UntypedTagElements {
         self.len() == 0
     }
 
+    /// Remove all elements from the tag.
+    pub fn clear(&mut self) {
+        // i think in vanilla this implies that we should be using the tags from
+        // the known registries
+        self.entries.clear();
+    }
+
     fn assert_valid_for_registry<R: Registry>(&self) {
         for r in &self.entries {
             if let UntypedRegistryEnumRef::Other(_) = r.as_enum() {
